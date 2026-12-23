@@ -10,6 +10,7 @@ import io.sentry.protocol.DebugMeta
 import io.sentry.protocol.SentryException
 import io.sentry.protocol.SentryStackFrame
 import io.sentry.protocol.SentryStackTrace
+import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -34,13 +35,14 @@ class TelemetryTest {
     private val app = ApplicationProvider.getApplicationContext<Application>()
     private val received = LinkedBlockingQueue<String>()
     @Volatile private var delay = 0L
+    @Volatile private var status = 200
     private var server = serve(0)
     private fun serve(port: Int) = HttpServer.create(InetSocketAddress("127.0.0.1", port), 0).apply {
         createContext("/") { call ->
             val body = call.requestBody.let { if (call.requestHeaders.getFirst("Content-Encoding") == "gzip") GZIPInputStream(it) else it }
             received += body.readBytes().decodeToString()
             Thread.sleep(delay)
-            call.sendResponseHeaders(200, 2)
+            call.sendResponseHeaders(status, 2)
             call.responseBody.use { it.write("{}".toByteArray()) }
         }
         start()
@@ -50,7 +52,7 @@ class TelemetryTest {
     @After
     fun stop() {
         Telemetry.crashReports(app, false)
-        Telemetry.usageStats(false)
+        Telemetry.choose(prefs, usage = false, crashes = false)
         server.stop(0)
     }
 
@@ -114,23 +116,94 @@ class TelemetryTest {
         assertNull(received.poll(3, TimeUnit.SECONDS))
     }
 
-    @Test
-    fun `statistics go out only while the switch is on`() {
+    private val prefs get() = app.getSharedPreferences(Prefs.NAME, android.content.Context.MODE_PRIVATE)
+    private fun date(text: String) = java.text.SimpleDateFormat("yyyy-MM-dd HH", java.util.Locale.US).parse(text)!!.time
+
+    // the page and the text of the next message, or null
+    private fun next(seconds: Long = 1) = received.poll(seconds, TimeUnit.SECONDS)?.let { JSONObject(it).getJSONObject("payload") }
+
+    // the day is written after the answer of the server
+    private fun use(time: String, page: String?) {
+        Telemetry.used(date(time))
+        assertEquals(time, page, next(if (page == null) 1 else 20)?.getString("url"))
+        repeat(50) { if (page != null && prefs[Prefs.USAGE_DAY] != time.take(10)) Thread.sleep(100) }
+    }
+
+    private fun usageStart() {
         Telemetry.umamiUrl = "http://127.0.0.1:${server.address.port}/"
         Telemetry.umamiWebsite = "site"
-        Telemetry.screen("before")
-        assertNull(received.poll(1, TimeUnit.SECONDS))
-        Telemetry.usageStats(true)
-        Telemetry.screen("settings")
-        assertTrue("/settings" in received.poll(20, TimeUnit.SECONDS)!!)
-        Telemetry.usageStats(false)
-        Telemetry.event("video")
-        assertNull(received.poll(1, TimeUnit.SECONDS))
+        Telemetry.start(app)
+    }
+
+    @Test
+    fun `one message per day of use, and its page counts new devices and devices of a month`() {
+        usageStart()
+        Prefs.USAGE_STATS.write(prefs, true)
+        use("2026-12-30 09", "/new")
+        use("2026-12-30 23", null)
+        use("2026-12-31 00", "/day")
+        use("2027-01-02 10", "/month")
+        use("2027-01-03 10", "/day")
+        // the clock of a TV box is behind until it finds the time
+        use("2015-01-01 01", null)
+    }
+
+    @Test
+    fun `the message has the model, but nothing that connects two messages`() {
+        usageStart()
+        Prefs.USAGE_STATS.write(prefs, true)
+        Telemetry.used(date("2026-12-30 09"))
+        val first = next(20)!!
+        assertEquals(setOf("website", "hostname", "url", "title", "os", "device", "ip", "id"), first.keys().asSequence().toSet())
+        assertEquals("${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}", first.getString("title"))
+        assertEquals("127.0.0.1", first.getString("ip"))
+        repeat(50) { if (prefs[Prefs.USAGE_DAY].isEmpty()) Thread.sleep(100) }
+        Telemetry.used(date("2026-12-31 09"))
+        assertNotEquals(first.getString("id"), next(20)!!.getString("id"))
+    }
+
+    @Test
+    fun `statistics go out only while the switch is on`() {
+        usageStart()
+        Telemetry.used()
+        assertNull(next())
+        Telemetry.choose(prefs, usage = true, crashes = false)
+        assertEquals("/new", next(20)!!.getString("url"))
+        Telemetry.choose(prefs, usage = false, crashes = false)
+        assertEquals("", prefs[Prefs.USAGE_DAY])
+        Telemetry.used(System.currentTimeMillis() + 3 * DAY)
+        assertNull(next())
+        assertEquals("", prefs[Prefs.USAGE_DAY])
+    }
+
+    @Test
+    fun `a day without an answer of the server stays open`() {
+        usageStart()
+        Prefs.USAGE_STATS.write(prefs, true)
+        status = 500
+        Telemetry.used(date("2026-12-30 09"))
+        assertEquals("/new", next(20)!!.getString("url"))
+        status = 200
+        var again: JSONObject? = null
+        repeat(20) { if (again == null) { Telemetry.used(date("2026-12-30 10")); again = next() } }
+        assertEquals("/new", again!!.getString("url"))
+    }
+
+    @Test
+    fun `a yes to the text of version 1_1_0 is asked again, a no stays a no`() {
+        Prefs.USAGE_STATS.write(prefs, true)
+        Prefs.CRASH_REPORTS.write(prefs, true)
+        Prefs.TELEMETRY_CHOICE.write(prefs, "text 1, 1798045357606")
+        usageStart()
+        assertEquals("", prefs[Prefs.TELEMETRY_CHOICE])
+        assertEquals(false to true, prefs[Prefs.USAGE_STATS] to prefs[Prefs.CRASH_REPORTS])
+        Prefs.TELEMETRY_CHOICE.write(prefs, "text 1, 1798045357606")
+        usageStart()
+        assertEquals("text 1, 1798045357606", prefs[Prefs.TELEMETRY_CHOICE])
     }
 
     @Test
     fun `off works in the running app, also after the garbage collector ran`() {
-        val prefs = app.getSharedPreferences(Prefs.NAME, android.content.Context.MODE_PRIVATE)
         Telemetry.choose(prefs, usage = false, crashes = true)
         Telemetry.start(app)
         repeat(5) { Thread.sleep(100); System.gc() }
@@ -145,21 +218,5 @@ class TelemetryTest {
         assertFalse(Sentry.isEnabled())
         assertTrue(app.packageManager.getPackageInfo(app.packageName, android.content.pm.PackageManager.GET_PROVIDERS)
             .providers.orEmpty().none { "sentry" in it.name.lowercase() })
-    }
-
-    @Test
-    fun `statistics hide the address, and the visitor changes each day and after off`() {
-        Telemetry.usageStats(true)
-        val first = Telemetry.payload("/settings", null, 5 * DAY).getJSONObject("payload")
-        assertEquals("127.0.0.1", first.getString("ip"))
-        assertEquals("/settings", first.getString("url"))
-        assertNull(first.opt("name"))
-        assertEquals("video", Telemetry.payload("/", "video", 5 * DAY).getJSONObject("payload").getString("name"))
-        fun visitor(day: Long) = Telemetry.payload("/", null, day * DAY).getJSONObject("payload").getString("id")
-        assertEquals(first.getString("id"), visitor(5))
-        val next = visitor(6)
-        assertNotEquals(first.getString("id"), next)
-        Telemetry.usageStats(false)
-        assertNotEquals(next, visitor(6))
     }
 }

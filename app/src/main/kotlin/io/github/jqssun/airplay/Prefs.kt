@@ -146,6 +146,8 @@ object Prefs {
     val OWN_MDNS = bool("own_mdns", false, restart = true)
     val USAGE_STATS = bool("usage_stats", false)
     val CRASH_REPORTS = bool("crash_reports", false)
+    // the day of the last usage message, as 2026-12-23
+    val USAGE_DAY = str("usage_day", "")
     // when the user answered, and to which text; empty: not asked yet
     val TELEMETRY_CHOICE = str("telemetry_choice", "")
 }

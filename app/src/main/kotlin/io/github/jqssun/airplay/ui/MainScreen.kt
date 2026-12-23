@@ -49,7 +49,6 @@ import androidx.core.view.WindowInsetsControllerCompat
 import io.github.jqssun.airplay.BuildConfig
 import io.github.jqssun.airplay.Prefs
 import io.github.jqssun.airplay.R
-import io.github.jqssun.airplay.Telemetry
 import io.github.jqssun.airplay.ui.gestures.BrightnessState
 import io.github.jqssun.airplay.ui.gestures.DoubleTapIndicator
 import io.github.jqssun.airplay.ui.gestures.GestureInfoText
@@ -85,7 +84,6 @@ fun MainScreen(
     onLocalNetwork: () -> Unit = {}
 ) {
     var tab by remember { mutableStateOf(Tab.OVERVIEW) }
-    LaunchedEffect(tab) { Telemetry.screen(tab.name.lowercase()) }
     var fullscreen by remember { mutableStateOf(false) }
     val pin by viewModel.pinCode.collectAsState()
     val connections by viewModel.connectionCount.collectAsState()
@@ -581,7 +579,7 @@ fun MainScreen(
     val telemetryChoice by viewModel.pref(Prefs.TELEMETRY_CHOICE).collectAsState()
     // kept here: a short connection takes the question away for a moment, but not the ticks
     val usageTick = rememberSaveable { mutableStateOf(false) }
-    val crashTick = rememberSaveable { mutableStateOf(false) }
+    val crashTick = rememberSaveable { mutableStateOf(viewModel.pref(Prefs.CRASH_REPORTS).value) }
     if (telemetryChoice.isEmpty() && tab == Tab.OVERVIEW && connections == 0 && pin == null) {
         TelemetryQuestion(usageTick, crashTick, viewModel::chooseTelemetry)
     }

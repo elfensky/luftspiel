@@ -1,0 +1,3 @@
+"Share usage" now sends much less: at most one message per day, only to count devices. It holds the model of the device, and if it is the first message this month or ever. It no longer tells which screens you open or that something plays.
+
+If you turned it on in 1.1.0, the app asks once more. It is off until you turn it on.

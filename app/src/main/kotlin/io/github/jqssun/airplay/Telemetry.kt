@@ -25,6 +25,9 @@ import okhttp3.Response
 import org.json.JSONObject
 import java.io.File
 import java.io.IOException
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import java.util.UUID
 
 /**
@@ -33,9 +36,8 @@ import java.util.UUID
  */
 object Telemetry {
     private const val TAG = "Telemetry"
-    private const val DAY_MS = 86_400_000L
     // raise it when the text of the question changes
-    private const val TEXT_VERSION = 1
+    private const val TEXT_VERSION = 2
 
     // a field: Android holds the listeners of the settings weakly, so a local scope stops at the next garbage collection
     private val io = CoroutineScope(Dispatchers.IO)
@@ -43,74 +45,79 @@ object Telemetry {
     private var device = "mobile"
     internal var umamiUrl = BuildConfig.UMAMI_URL
     internal var umamiWebsite = BuildConfig.UMAMI_WEBSITE
-    private var usage = false
-    // one run of the app on one day; never stored
-    private var visitor = UUID.randomUUID()
-    private var visitorDay = 0L
+    private var prefs: SharedPreferences? = null
+    private var sending = false
 
     fun start(app: Application) {
         val prefs = app.getSharedPreferences(Prefs.NAME, Context.MODE_PRIVATE)
+        this.prefs = prefs
         device = if (app.isTvDevice()) "tv" else "mobile"
+        // 1.1.0 asked for other data: a yes to that text is not a yes to this one, so ask again
+        if (prefs[Prefs.USAGE_STATS] && prefs[Prefs.TELEMETRY_CHOICE].startsWith("text 1,")) {
+            Prefs.USAGE_STATS.write(prefs, false)
+            Prefs.TELEMETRY_CHOICE.write(prefs, "")
+        }
         // not in the flow below: a crash directly after the start must count too
         crashReports(app, prefs[Prefs.CRASH_REPORTS])
         prefs.observe { this[Prefs.CRASH_REPORTS] }.onEach { crashReports(app, it) }.launchIn(io)
-        prefs.observe { this[Prefs.USAGE_STATS] }.onEach(::usageStats).launchIn(io)
     }
 
     /** Keeps the time and the version of the question with the answer, as proof of the consent. */
+    @Synchronized
     fun choose(prefs: SharedPreferences, usage: Boolean, crashes: Boolean) {
         Prefs.USAGE_STATS.write(prefs, usage)
         Prefs.CRASH_REPORTS.write(prefs, crashes)
         Prefs.TELEMETRY_CHOICE.write(prefs, "text $TEXT_VERSION, ${System.currentTimeMillis()}")
+        if (usage) return used()
+        if (sending) http.dispatcher.cancelAll()
+        Prefs.USAGE_DAY.write(prefs, "")
     }
 
-    fun screen(name: String) = send("/$name", null)
-
-    fun event(name: String) = send("/", name)
-
+    /**
+     * The user opened the app or plays something. Sends one message for the first use of a day, so that messages
+     * count devices without an ID: all of a day, "/month" and "/new" of a month, "/new" since the start.
+     */
     @Synchronized
-    internal fun usageStats(on: Boolean) {
-        if (usage && !on) {
-            http.dispatcher.cancelAll()
-            visitorDay = 0
-        }
-        usage = on
-    }
-
-    // one lock with "off", so that nothing slips through after it
-    @Synchronized
-    private fun send(path: String, event: String?) {
-        if (!usage) return
-        val body = payload(path, event).toString()
+    fun used(now: Long = System.currentTimeMillis()) {
+        val prefs = prefs ?: return
+        val day = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(now))
+        val last = prefs[Prefs.USAGE_DAY]
+        // "<=": the clock of a TV box can be behind after a start
+        if (!prefs[Prefs.USAGE_STATS] || sending || day <= last) return
+        val body = payload(if (last.isEmpty()) "/new" else if (last.take(7) != day.take(7)) "/month" else "/day").toString()
         if (umamiWebsite.isEmpty()) {
             Log.d(TAG, "not sent, this build has no website ID: $body")
             return
         }
-        // no queue: what fails is lost, so nothing can go out after the user turned it off
+        sending = true
         http.newCall(
             Request.Builder().url(umamiUrl)
-                // Umami drops a request that does not look like a browser
-                .header("User-Agent", "Mozilla/5.0 (Linux; Android ${Build.VERSION.RELEASE}) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36")
+                // Umami drops a request that does not look like a browser; this is what Chrome sends for each device
+                .header("User-Agent", "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36")
                 .post(body.toRequestBody("application/json".toMediaType())).build()
         ).enqueue(object : Callback {
-            override fun onFailure(call: Call, e: IOException) {}
-            override fun onResponse(call: Call, response: Response) = response.close()
+            override fun onFailure(call: Call, e: IOException) = sent(null)
+            override fun onResponse(call: Call, response: Response) = response.use { sent(day.takeIf { _ -> it.isSuccessful }) }
         })
     }
 
-    internal fun payload(path: String, event: String?, now: Long = System.currentTimeMillis()): JSONObject {
-        if (now / DAY_MS != visitorDay) {
-            visitorDay = now / DAY_MS
-            visitor = UUID.randomUUID()
-        }
-        val payload = JSONObject()
-            .put("website", umamiWebsite).put("hostname", "luftspiel.app").put("url", path)
-            .put("tag", BuildConfig.VERSION_NAME).put("os", "Android ${Build.VERSION.RELEASE}").put("device", device)
-            // Umami then uses neither the real address nor the place that belongs to it
-            .put("ip", "127.0.0.1").put("id", visitor.toString())
-        if (event != null) payload.put("name", event)
-        return JSONObject().put("type", "event").put("payload", payload)
+    // after a failure the day stays open, and the next use tries again
+    @Synchronized
+    private fun sent(day: String?) {
+        sending = false
+        val prefs = prefs ?: return
+        if (day != null && prefs[Prefs.USAGE_STATS]) Prefs.USAGE_DAY.write(prefs, day)
     }
+
+    private fun payload(path: String): JSONObject = JSONObject().put("type", "event").put(
+        "payload", JSONObject()
+            .put("website", umamiWebsite).put("hostname", "luftspiel.app")
+            .put("url", path).put("title", "${Build.MANUFACTURER} ${Build.MODEL}").put("os", "Android").put("device", device)
+            // Umami then uses neither the real address nor the place that belongs to it
+            .put("ip", "127.0.0.1")
+            // new for each message: without it, Umami counts all devices as one visitor
+            .put("id", UUID.randomUUID().toString())
+    )
 
     internal fun crashReports(app: Application, on: Boolean, dsn: String = BuildConfig.GLITCHTIP_DSN) {
         if (on) {
