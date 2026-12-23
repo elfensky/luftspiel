@@ -95,6 +95,18 @@ class TelemetryTest {
     }
 
     @Test
+    fun `off works in the running app, also after the garbage collector ran`() {
+        val prefs = app.getSharedPreferences(Prefs.NAME, android.content.Context.MODE_PRIVATE)
+        Telemetry.choose(prefs, usage = false, crashes = true)
+        Telemetry.start(app)
+        repeat(5) { Thread.sleep(100); System.gc() }
+        val waiting = File(app.cacheDir, "sentry").apply { mkdirs() }
+        Telemetry.choose(prefs, usage = false, crashes = false)
+        repeat(50) { if (waiting.exists()) Thread.sleep(100) }
+        assertFalse(waiting.exists())
+    }
+
+    @Test
     fun `nothing starts on its own`() {
         assertFalse(Sentry.isEnabled())
         assertTrue(app.packageManager.getPackageInfo(app.packageName, android.content.pm.PackageManager.GET_PROVIDERS)

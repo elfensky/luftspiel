@@ -72,6 +72,8 @@ android {
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfigs.findByName("release")?.let { signingConfig = it }
             ndk { abiFilters += allAbis }
+            buildConfigField("String", "UMAMI_WEBSITE", "\"3c00c1f9-5baa-4840-8e0d-3fcda1167334\"")
+            buildConfigField("String", "GLITCHTIP_DSN", "\"https://ca1d12ab0acb4d2d8383c61ca042cb25@glitchtip.lav.ren/8\"")
         }
         // debuggable build with HWASan (arm64) + UBSan in native code
         create("sanitize") {

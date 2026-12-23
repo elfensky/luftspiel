@@ -43,6 +43,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import io.github.jqssun.airplay.BuildConfig
@@ -610,6 +611,9 @@ private fun TelemetryQuestion(onChoose: (usage: Boolean, crashes: Boolean) -> Un
     var crashes by rememberSaveable { mutableStateOf(false) }
     AlertDialog(
         onDismissRequest = { onChoose(false, false) },
+        // the default width can be 320dp on a TV, so small that the text must scroll, and a remote cannot do that
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+        modifier = Modifier.padding(24.dp),
         title = { Text(stringResource(R.string.telemetry_title)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {

@@ -23,12 +23,12 @@ The app asks once, and works the same when you refuse. Each setting counts for i
 | | Share usage | Send crash reports |
 |---|---|---|
 | Purpose | To know which parts of the app people use | To find and repair faults |
-| Sent | The screen that you open in the app (start, settings, logs), and that music, a video or mirroring started. The version of the app and of Android, and TV or mobile. A random number that changes each day and at each start of the app | After a crash: the type of the error, the place in the code and the loaded program libraries. The version of the app and of Android, GitHub or Google Play version, the manufacturer, model and processor type of the device, and the time |
+| Sent | The screen that you open in the app (start, settings, logs), and that music, a video or mirroring started. The version of the app and of Android, TV or mobile, and the time. A random number that changes each day and at each start of the app | After a crash: the type of the error, the place in the code and the loaded program libraries. The version of the app and of Android, GitHub or Google Play version, the manufacturer, model and processor type of the device, and the time |
 | Kept | 13 months, then only totals per month | 90 days |
 
 Neither contains titles, video addresses, the name of the receiver, data of the sender, the log, or the text of an error message. The number cannot connect one day with another, and is not in a crash report.
 
-The data goes to servers of DRUNIK BV in Belgium. Like each internet connection, it shows your IP address to these servers and to Cloudflare, which passes the connection on. The usage statistics do not store it. A crash report stores a shortened form. The security log of the server keeps the full address for at most 14 days. DRUNIK BV does not sell the data and does not use it for ads.
+The data goes to servers of DRUNIK BV in Belgium. Like each internet connection, it shows your IP address to these servers and to Cloudflare, which passes the connection on. The usage statistics do not store it. A crash report stores at most a shortened form. The security log of the server keeps the full address for at most 14 days. DRUNIK BV does not sell the data and does not use it for ads.
 
 **To stop:** turn the setting off in Settings > Privacy. The app then sends nothing more, and deletes a crash report that still waits. The app keeps the time of your answer on the device.
 

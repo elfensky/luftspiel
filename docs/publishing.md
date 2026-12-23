@@ -28,6 +28,7 @@ GitHub keeps a build for 90 days. After that, publish a new version. Do not use 
 
 - `Telemetry.kt` sends usage to Umami and crashes to GlitchTip, only after a yes. `docs/privacy.md` and the data safety form list the fields: change all three together.
 - The release build has the ID of the Umami website and the address (DSN) of the GlitchTip project. Both are public in each APK, so they are not secrets. A debug build has none and writes the statistics to the log. To test the whole way, build with `-PumamiUrl=… -PumamiWebsite=… -PglitchtipDsn=…`.
+- A crash report of a release has the real names of classes and functions, but R8 changes the line numbers. To get them back, build the tag with `./gradlew assembleRelease` (add `-Pplay` for a report from Google Play). Then run `retrace app/build/outputs/mapping/release/mapping.txt report.txt`, a tool of the Android command-line tools. The file name in the report, `r8-map-id-…`, must be the same as `pg_map_id` in the mapping file.
 - In the GlitchTip project, keep "Scrub IP addresses" on: the privacy policy depends on it.
 
 ## Google Play: once, by hand

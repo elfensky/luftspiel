@@ -14,6 +14,7 @@ import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
@@ -21,6 +22,9 @@ import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertWidthIsAtLeast
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -195,6 +199,8 @@ class AppScreensTest {
         start()
         rule.onNodeWithText("Help to improve Luftspiel?").assertIsDisplayed()
         rule.onNodeWithText("Save my choice").assertIsDisplayed()
+        // a remote moves between the boxes only, so text that must scroll stays out of reach
+        assertEquals(0f, rule.onNode(hasScrollAction() and hasAnyAncestor(isDialog())).fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange].maxValue())
         picture("tv-telemetry", ShadowDialog.getLatestDialog().window!!.decorView)
         rule.onNodeWithText("No thanks").performClick()
         rule.onNodeWithText("Help to improve Luftspiel?").assertDoesNotExist()

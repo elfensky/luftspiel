@@ -78,8 +78,8 @@ Version 1.1.0. Until now, only a person who writes an issue shows what fails. Bo
 - [x] Umami: opened screens, and the start of music, video and mirroring.
 - [x] GlitchTip: crashes of the Kotlin code and of the native code. The message of an error is left out, because it can hold a video address.
 - [x] One question at the first start, and the group "Privacy" in the settings.
-- [ ] Umami website and GlitchTip project for Luftspiel, and their addresses in the release build.
-- [ ] Test on a TV box: a native crash arrives after the next start, and "off" stops everything.
+- [x] Umami website and GlitchTip project for Luftspiel, and their addresses in the release build.
+- [x] Test on a TV box: a native crash arrives after the next start, and "off" stops everything.
 - [ ] Data safety form of Google Play, before the first version there with this feature.
 
 Not selected: freezes (ANR), playback errors that do not stop the app, and a stored ID to count returning users.

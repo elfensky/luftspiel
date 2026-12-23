@@ -37,6 +37,8 @@ object Telemetry {
     // raise it when the text of the question changes
     private const val TEXT_VERSION = 1
 
+    // a field: Android holds the listeners of the settings weakly, so a local scope stops at the next garbage collection
+    private val io = CoroutineScope(Dispatchers.IO)
     private val http by lazy { OkHttpClient() }
     private var device = "mobile"
     @Volatile private var usage = false
@@ -49,7 +51,6 @@ object Telemetry {
         device = if (app.isTvDevice()) "tv" else "mobile"
         // not in the flow below: a crash directly after the start must count too
         crashReports(app, prefs[Prefs.CRASH_REPORTS])
-        val io = CoroutineScope(Dispatchers.IO)
         prefs.observe { this[Prefs.CRASH_REPORTS] }.onEach { crashReports(app, it) }.launchIn(io)
         prefs.observe { this[Prefs.USAGE_STATS] }.onEach(::usageStats).launchIn(io)
     }
