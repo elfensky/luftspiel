@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import okhttp3.Call
 import okhttp3.Callback
+import okhttp3.EventListener
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -38,15 +39,21 @@ object Telemetry {
     private const val TAG = "Telemetry"
     // raise it when the text of the question changes
     private const val TEXT_VERSION = 2
+    private const val ASK_AGAIN = "ask again, "
 
     // a field: Android holds the listeners of the settings weakly, so a local scope stops at the next garbage collection
     private val io = CoroutineScope(Dispatchers.IO)
-    private val http by lazy { OkHttpClient() }
+    private val http by lazy {
+        OkHttpClient.Builder().eventListener(object : EventListener() {
+            override fun requestHeadersStart(call: Call) = leaves()
+        }).build()
+    }
     private var device = "mobile"
     internal var umamiUrl = BuildConfig.UMAMI_URL
     internal var umamiWebsite = BuildConfig.UMAMI_WEBSITE
     private var prefs: SharedPreferences? = null
-    private var sending = false
+    // the day of the message that is under way
+    private var sending = ""
 
     fun start(app: Application) {
         val prefs = app.getSharedPreferences(Prefs.NAME, Context.MODE_PRIVATE)
@@ -55,12 +62,16 @@ object Telemetry {
         // 1.1.0 asked for other data: a yes to that text is not a yes to this one, so ask again
         if (prefs[Prefs.USAGE_STATS] && prefs[Prefs.TELEMETRY_CHOICE].startsWith("text 1,")) {
             Prefs.USAGE_STATS.write(prefs, false)
-            Prefs.TELEMETRY_CHOICE.write(prefs, "")
+            Prefs.TELEMETRY_CHOICE.write(prefs, ASK_AGAIN + prefs[Prefs.TELEMETRY_CHOICE])
         }
         // not in the flow below: a crash directly after the start must count too
         crashReports(app, prefs[Prefs.CRASH_REPORTS])
         prefs.observe { this[Prefs.CRASH_REPORTS] }.onEach { crashReports(app, it) }.launchIn(io)
+        prefs.observe { this[Prefs.USAGE_STATS] }.onEach { usageOff(prefs) }.launchIn(io)
     }
+
+    // the old answer stays: it is still the proof for the crash reports
+    fun mustAsk(choice: String) = choice.isEmpty() || choice.startsWith(ASK_AGAIN)
 
     /** Keeps the time and the version of the question with the answer, as proof of the consent. */
     @Synchronized
@@ -68,8 +79,13 @@ object Telemetry {
         Prefs.USAGE_STATS.write(prefs, usage)
         Prefs.CRASH_REPORTS.write(prefs, crashes)
         Prefs.TELEMETRY_CHOICE.write(prefs, "text $TEXT_VERSION, ${System.currentTimeMillis()}")
-        if (usage) return used()
-        if (sending) http.dispatcher.cancelAll()
+        if (usage) used() else usageOff(prefs)
+    }
+
+    @Synchronized
+    private fun usageOff(prefs: SharedPreferences) {
+        if (prefs[Prefs.USAGE_STATS]) return
+        if (sending.isNotEmpty()) http.dispatcher.cancelAll()
         Prefs.USAGE_DAY.write(prefs, "")
     }
 
@@ -82,31 +98,41 @@ object Telemetry {
         val prefs = prefs ?: return
         val day = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(now))
         val last = prefs[Prefs.USAGE_DAY]
-        // "<=": the clock of a TV box can be behind after a start
-        if (!prefs[Prefs.USAGE_STATS] || sending || day <= last) return
+        // "<=": the clock of a TV box can be behind after a start. A clock that was ahead stops the messages until that day
+        if (!prefs[Prefs.USAGE_STATS] || sending.isNotEmpty() || day <= last) return
         val body = payload(if (last.isEmpty()) "/new" else if (last.take(7) != day.take(7)) "/month" else "/day").toString()
         if (umamiWebsite.isEmpty()) {
             Log.d(TAG, "not sent, this build has no website ID: $body")
             return
         }
-        sending = true
+        sending = day
         http.newCall(
             Request.Builder().url(umamiUrl)
                 // Umami drops a request that does not look like a browser; this is what Chrome sends for each device
                 .header("User-Agent", "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36")
                 .post(body.toRequestBody("application/json".toMediaType())).build()
         ).enqueue(object : Callback {
-            override fun onFailure(call: Call, e: IOException) = sent(null)
-            override fun onResponse(call: Call, response: Response) = response.use { sent(day.takeIf { _ -> it.isSuccessful }) }
+            override fun onFailure(call: Call, e: IOException) = done(null)
+            override fun onResponse(call: Call, response: Response) = response.use { done(if (it.isSuccessful) null else last) }
         })
     }
 
-    // after a failure the day stays open, and the next use tries again
+    // not after the answer: a message can arrive although its answer is late or lost, and must not go out twice
     @Synchronized
-    private fun sent(day: String?) {
-        sending = false
-        val prefs = prefs ?: return
-        if (day != null && prefs[Prefs.USAGE_STATS]) Prefs.USAGE_DAY.write(prefs, day)
+    private fun leaves() {
+        if (sending.isNotEmpty()) writeDay(sending)
+    }
+
+    // without a connection, or when the server refuses, the day stays open and the next use tries again
+    @Synchronized
+    private fun done(openAgain: String?) {
+        sending = ""
+        if (openAgain != null) writeDay(openAgain)
+    }
+
+    @Synchronized
+    private fun writeDay(day: String) {
+        prefs?.let { if (it[Prefs.USAGE_STATS]) Prefs.USAGE_DAY.write(it, day) }
     }
 
     private fun payload(path: String): JSONObject = JSONObject().put("type", "event").put(

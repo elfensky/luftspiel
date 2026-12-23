@@ -49,6 +49,7 @@ import androidx.core.view.WindowInsetsControllerCompat
 import io.github.jqssun.airplay.BuildConfig
 import io.github.jqssun.airplay.Prefs
 import io.github.jqssun.airplay.R
+import io.github.jqssun.airplay.Telemetry
 import io.github.jqssun.airplay.ui.gestures.BrightnessState
 import io.github.jqssun.airplay.ui.gestures.DoubleTapIndicator
 import io.github.jqssun.airplay.ui.gestures.GestureInfoText
@@ -580,8 +581,12 @@ fun MainScreen(
     // kept here: a short connection takes the question away for a moment, but not the ticks
     val usageTick = rememberSaveable { mutableStateOf(false) }
     val crashTick = rememberSaveable { mutableStateOf(viewModel.pref(Prefs.CRASH_REPORTS).value) }
-    if (telemetryChoice.isEmpty() && tab == Tab.OVERVIEW && connections == 0 && pin == null) {
-        TelemetryQuestion(usageTick, crashTick, viewModel::chooseTelemetry)
+    if (Telemetry.mustAsk(telemetryChoice) && tab == Tab.OVERVIEW && connections == 0 && pin == null) {
+        TelemetryQuestion(
+            usageTick, crashTick, viewModel::chooseTelemetry,
+            // "Back" is no answer about crash reports: an earlier yes stays
+            onDismiss = { viewModel.chooseTelemetry(usage = false, crashes = viewModel.pref(Prefs.CRASH_REPORTS).value) }
+        )
     }
 
     // pin dialog
@@ -607,11 +612,16 @@ fun MainScreen(
 
 /** Nothing is on before the user chooses it, and "No thanks" is as easy as the other button. */
 @Composable
-private fun TelemetryQuestion(usageTick: MutableState<Boolean>, crashTick: MutableState<Boolean>, onChoose: (usage: Boolean, crashes: Boolean) -> Unit) {
+private fun TelemetryQuestion(
+    usageTick: MutableState<Boolean>,
+    crashTick: MutableState<Boolean>,
+    onChoose: (usage: Boolean, crashes: Boolean) -> Unit,
+    onDismiss: () -> Unit
+) {
     var usage by usageTick
     var crashes by crashTick
     AlertDialog(
-        onDismissRequest = { onChoose(false, false) },
+        onDismissRequest = onDismiss,
         // the default width can be 320dp on a TV, so small that the text must scroll, and a remote cannot do that
         properties = DialogProperties(usePlatformDefaultWidth = false),
         modifier = Modifier.padding(24.dp),

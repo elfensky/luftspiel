@@ -35,7 +35,7 @@ GitHub keeps a build for 90 days. After that, publish a new version. Do not use 
   | Devices in a month | Views of `/month` and `/new` in that month, added |
   | New devices | Views of `/new` |
   | How often a device uses the app | All views of a month, divided by the devices in that month: days of use |
-  | Models | Page titles, with the filter that the question needs |
+  | Devices of each model | Page titles, with the filter `/month` and then `/new`, added. Without a filter: days of use of each model |
 
   "Visitors" for more than one day is not the number of devices, because a message has no ID. Only devices with a yes are in these numbers. A device counts as new again after "off" and "on", or a new installation.
 - The release build has the ID of the Umami website and the address (DSN) of the GlitchTip project. Both are public in each APK, so they are not secrets. A debug build has none and writes the statistics to the log. To test the whole way, build with `-PumamiUrl=… -PumamiWebsite=… -PglitchtipDsn=…`.

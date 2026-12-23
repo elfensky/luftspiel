@@ -122,11 +122,11 @@ class TelemetryTest {
     // the page and the text of the next message, or null
     private fun next(seconds: Long = 1) = received.poll(seconds, TimeUnit.SECONDS)?.let { JSONObject(it).getJSONObject("payload") }
 
-    // the day is written after the answer of the server
-    private fun use(time: String, page: String?) {
-        Telemetry.used(date(time))
-        assertEquals(time, page, next(if (page == null) 1 else 20)?.getString("url"))
-        repeat(50) { if (page != null && prefs[Prefs.USAGE_DAY] != time.take(10)) Thread.sleep(100) }
+    // more than once: the app ignores a use while the message before it waits for its answer
+    private fun use(time: String, page: String?): JSONObject? {
+        val messages = (1..5).mapNotNull { Telemetry.used(date(time)); next() }
+        assertEquals(time, listOfNotNull(page), messages.map { it.getString("url") })
+        return messages.firstOrNull()
     }
 
     private fun usageStart() {
@@ -152,14 +152,11 @@ class TelemetryTest {
     fun `the message has the model, but nothing that connects two messages`() {
         usageStart()
         Prefs.USAGE_STATS.write(prefs, true)
-        Telemetry.used(date("2026-12-30 09"))
-        val first = next(20)!!
+        val first = use("2026-12-30 09", "/new")!!
         assertEquals(setOf("website", "hostname", "url", "title", "os", "device", "ip", "id"), first.keys().asSequence().toSet())
         assertEquals("${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}", first.getString("title"))
         assertEquals("127.0.0.1", first.getString("ip"))
-        repeat(50) { if (prefs[Prefs.USAGE_DAY].isEmpty()) Thread.sleep(100) }
-        Telemetry.used(date("2026-12-31 09"))
-        assertNotEquals(first.getString("id"), next(20)!!.getString("id"))
+        assertNotEquals(first.getString("id"), use("2026-12-31 09", "/day")!!.getString("id"))
     }
 
     @Test
@@ -177,7 +174,30 @@ class TelemetryTest {
     }
 
     @Test
-    fun `a day without an answer of the server stays open`() {
+    fun `a message with a late answer does not go out twice`() {
+        usageStart()
+        Prefs.USAGE_STATS.write(prefs, true)
+        delay = 11_000 // more than the timeout of the client
+        Telemetry.used(date("2026-12-30 09"))
+        assertEquals("/new", next(20)!!.getString("url"))
+        Thread.sleep(10_500)
+        Telemetry.used(date("2026-12-30 10"))
+        assertNull(next(3))
+    }
+
+    @Test
+    fun `off while a message is under way leaves no day behind`() {
+        usageStart()
+        delay = 1_000
+        Telemetry.choose(prefs, usage = true, crashes = false)
+        next(20)!!
+        Telemetry.choose(prefs, usage = false, crashes = false)
+        Thread.sleep(1_500)
+        assertEquals("", prefs[Prefs.USAGE_DAY])
+    }
+
+    @Test
+    fun `a day without a good answer of the server stays open`() {
         usageStart()
         Prefs.USAGE_STATS.write(prefs, true)
         status = 500
@@ -195,11 +215,12 @@ class TelemetryTest {
         Prefs.CRASH_REPORTS.write(prefs, true)
         Prefs.TELEMETRY_CHOICE.write(prefs, "text 1, 1798045357606")
         usageStart()
-        assertEquals("", prefs[Prefs.TELEMETRY_CHOICE])
+        assertTrue(Telemetry.mustAsk(prefs[Prefs.TELEMETRY_CHOICE]) && "1798045357606" in prefs[Prefs.TELEMETRY_CHOICE])
         assertEquals(false to true, prefs[Prefs.USAGE_STATS] to prefs[Prefs.CRASH_REPORTS])
         Prefs.TELEMETRY_CHOICE.write(prefs, "text 1, 1798045357606")
         usageStart()
         assertEquals("text 1, 1798045357606", prefs[Prefs.TELEMETRY_CHOICE])
+        assertFalse(Telemetry.mustAsk(prefs[Prefs.TELEMETRY_CHOICE]))
     }
 
     @Test
