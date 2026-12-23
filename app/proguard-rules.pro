@@ -6,3 +6,7 @@
 
 # Keep NativeBridge native methods
 -keep class io.github.jqssun.airplay.bridge.NativeBridge { *; }
+
+# a crash report must show real names; the source is public, so hidden names protect nothing
+-dontobfuscate
+-keepattributes SourceFile,LineNumberTable

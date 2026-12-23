@@ -10,10 +10,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
 import androidx.annotation.OptIn as AndroidxOptIn
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
@@ -21,6 +25,7 @@ import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.rounded.BrightnessHigh
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -34,6 +39,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import android.content.Context
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -42,6 +48,7 @@ import androidx.core.view.WindowInsetsControllerCompat
 import io.github.jqssun.airplay.BuildConfig
 import io.github.jqssun.airplay.Prefs
 import io.github.jqssun.airplay.R
+import io.github.jqssun.airplay.Telemetry
 import io.github.jqssun.airplay.ui.gestures.BrightnessState
 import io.github.jqssun.airplay.ui.gestures.DoubleTapIndicator
 import io.github.jqssun.airplay.ui.gestures.GestureInfoText
@@ -77,6 +84,7 @@ fun MainScreen(
     onLocalNetwork: () -> Unit = {}
 ) {
     var tab by remember { mutableStateOf(Tab.OVERVIEW) }
+    LaunchedEffect(tab) { Telemetry.screen(tab.name.lowercase()) }
     var fullscreen by remember { mutableStateOf(false) }
     val pin by viewModel.pinCode.collectAsState()
     val connections by viewModel.connectionCount.collectAsState()
@@ -568,6 +576,12 @@ fun MainScreen(
         }
     }
 
+    // once, and never over something that plays
+    val telemetryChoice by viewModel.pref(Prefs.TELEMETRY_CHOICE).collectAsState()
+    if (telemetryChoice.isEmpty() && tab == Tab.OVERVIEW && connections == 0 && pin == null) {
+        TelemetryQuestion(viewModel::chooseTelemetry)
+    }
+
     // pin dialog
     if (pin != null) {
         AlertDialog(
@@ -587,6 +601,39 @@ fun MainScreen(
         )
     }
 
+}
+
+/** Nothing is on before the user chooses it, and "No thanks" is as easy as the other button. */
+@Composable
+private fun TelemetryQuestion(onChoose: (usage: Boolean, crashes: Boolean) -> Unit) {
+    var usage by rememberSaveable { mutableStateOf(false) }
+    var crashes by rememberSaveable { mutableStateOf(false) }
+    AlertDialog(
+        onDismissRequest = { onChoose(false, false) },
+        title = { Text(stringResource(R.string.telemetry_title)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                Text(stringResource(R.string.telemetry_desc), Modifier.padding(bottom = 8.dp))
+                TelemetryOption(R.string.setting_usage_stats, R.string.setting_usage_stats_desc, usage) { usage = it }
+                TelemetryOption(R.string.setting_crash_reports, R.string.setting_crash_reports_desc, crashes) { crashes = it }
+                Text(stringResource(R.string.telemetry_policy, stringResource(R.string.privacy_url).removePrefix("https://")))
+            }
+        },
+        dismissButton = { TextButton({ onChoose(false, false) }, Modifier.dpadFocus()) { Text(stringResource(R.string.btn_no_thanks)) } },
+        confirmButton = { TextButton({ onChoose(usage, crashes) }, Modifier.dpadFocus()) { Text(stringResource(R.string.btn_save_choice)) } }
+    )
+}
+
+@Composable
+private fun TelemetryOption(@StringRes title: Int, @StringRes description: Int, checked: Boolean, onChange: (Boolean) -> Unit) = Row(
+    Modifier.fillMaxWidth().dpadFocus().toggleable(checked, role = Role.Checkbox, onValueChange = onChange).padding(vertical = 12.dp),
+    verticalAlignment = Alignment.CenterVertically
+) {
+    Checkbox(checked, onCheckedChange = null, Modifier.padding(horizontal = 12.dp))
+    Column {
+        Text(stringResource(title), color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.titleMedium)
+        Text(stringResource(description))
+    }
 }
 
 @Composable

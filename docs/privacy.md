@@ -1,8 +1,8 @@
 # Privacy policy of Luftspiel
 
-Last change: 2026-12-23. This policy is for the Android app Luftspiel (`ren.lav.luftspiel`).
+Last change: 2026-12-23. This policy is for the Android app Luftspiel (`ren.lav.luftspiel`), from version 1.1.0. DRUNIK BV (Belgium) makes the app and is responsible for the data.
 
-**The app sends no data to its developer.** It has no account, no ads, no analytics and no crash reports.
+**The app sends no data to its developer unless you turn it on.** It has no account and no ads. Two settings are off at the start: "Share usage" and "Send crash reports".
 
 ## Data that the app uses
 
@@ -16,12 +16,30 @@ Last change: 2026-12-23. This policy is for the Android app Luftspiel (`ren.lav.
 
 The app turns off backups and the transfer to a new device, so Android does not copy these data.
 
+## Data that you can choose to send
+
+The app asks once, and works the same when you refuse. Each setting counts for itself. The legal basis is your consent (GDPR article 6(1)(a)).
+
+| | Share usage | Send crash reports |
+|---|---|---|
+| Purpose | To know which parts of the app people use | To find and repair faults |
+| Sent | The screen that you open in the app (start, settings, logs), and that music, a video or mirroring started. The version of the app and of Android, and TV or mobile. A random number that changes each day and at each start of the app | After a crash: the type of the error, the place in the code and the loaded program libraries. The version of the app and of Android, GitHub or Google Play version, the manufacturer, model and processor type of the device, and the time |
+| Kept | 13 months, then only totals per month | 90 days |
+
+Neither contains titles, video addresses, the name of the receiver, data of the sender, the log, or the text of an error message. The number cannot connect one day with another, and is not in a crash report.
+
+The data goes to servers of DRUNIK BV in Belgium. Like each internet connection, it shows your IP address to these servers and to Cloudflare, which passes the connection on. The usage statistics do not store it. A crash report stores a shortened form. The security log of the server keeps the full address for at most 14 days. DRUNIK BV does not sell the data and does not use it for ads.
+
+**To stop:** turn the setting off in Settings > Privacy. The app then sends nothing more, and deletes a crash report that still waits. The app keeps the time of your answer on the device.
+
+**Your rights:** you can ask for access to your data or for their deletion, and you can complain to your data protection authority, in Belgium the [GBA/APD](https://www.dataprotectionauthority.be). The data have no name, so describe the time and the device in your question.
+
 ## Connections
 
 - **Your own network:** the app shows the name of the receiver to devices in your network, and exchanges sound, video and commands with the device that plays.
 - **Internet:** when an app on your Apple device sends a video address, Luftspiel loads the video from that address. That server then sees your IP address, as with each video player. Its own privacy policy applies.
 
-The app shares no data with other parties. You can export the log and send it to a person that you choose.
+Except for the two settings above, the app shares no data with other parties. You can export the log and send it to a person that you choose.
 
 ## Delete the data
 

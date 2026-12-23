@@ -11,6 +11,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.media3.common.Player
 import io.github.jqssun.airplay.Pref
 import io.github.jqssun.airplay.Prefs
+import io.github.jqssun.airplay.Telemetry
 import io.github.jqssun.airplay.audio.TrackInfo
 import io.github.jqssun.airplay.get
 import io.github.jqssun.airplay.observe
@@ -121,6 +122,7 @@ class MainViewModel @Inject constructor(app: Application) : AndroidViewModel(app
     } as StateFlow<T>
 
     fun <T : Any> set(p: Pref<T>, v: T) { p.write(prefs, v) }
+    fun chooseTelemetry(usage: Boolean, crashes: Boolean) = Telemetry.choose(prefs, usage, crashes)
 
     private val _debugInfo = MutableStateFlow(DebugInfo())
     val debugInfo: StateFlow<DebugInfo> = _debugInfo.asStateFlow()

@@ -33,11 +33,18 @@ android {
         applicationId = "ren.lav.luftspiel"
         minSdk = 23
         targetSdk = 37
-        versionCode = 10001
-        versionName = "1.0.1"
+        versionCode = 10100
+        versionName = "1.1.0"
 
         // -Pplay: the build for Google Play, without the video download and the donation link (docs/publishing.md)
         buildConfigField("boolean", "PLAY", "${providers.gradleProperty("play").isPresent}")
+
+        // Addresses, not secrets. A debug build has none and writes the statistics to the log instead;
+        // for a test, give -PumamiUrl, -PumamiWebsite and -PglitchtipDsn.
+        fun address(name: String, value: String) = buildConfigField("String", name, "\"$value\"")
+        address("UMAMI_URL", providers.gradleProperty("umamiUrl").getOrElse("https://umami.lav.ren/api/send"))
+        address("UMAMI_WEBSITE", providers.gradleProperty("umamiWebsite").getOrElse(""))
+        address("GLITCHTIP_DSN", providers.gradleProperty("glitchtipDsn").getOrElse(""))
 
         externalNativeBuild {
             cmake {
@@ -136,6 +143,8 @@ dependencies {
     implementation(libs.media3.transformer)
     implementation(libs.kotlinx.coroutines)
     implementation(libs.oboe)
+    implementation(libs.sentry.android.core)
+    implementation(libs.sentry.android.ndk)
 
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)

@@ -71,6 +71,19 @@ Decided on 2026-12-22, done in version 1.0.0. All parts changed in one version, 
 - [x] Test on a TV box: install beside the old app, remove the old app, then connect. Done on 2026-12-23 with the signed 1.0.1 on the Mi Box S. The test found that a video played hidden behind the screen saver: corrected in 1.0.1.
 - [x] Last release under the old name (.21) with a link to Luftspiel. The old repository is archived since 2026-12-23.
 
+## Usage statistics and crash reports
+
+Version 1.1.0. Until now, only a person who writes an issue shows what fails. Both parts are off until the user turns them on, on own servers and without a stored ID. The fields are in the [privacy policy](privacy.md).
+
+- [x] Umami: opened screens, and the start of music, video and mirroring.
+- [x] GlitchTip: crashes of the Kotlin code and of the native code. The message of an error is left out, because it can hold a video address.
+- [x] One question at the first start, and the group "Privacy" in the settings.
+- [ ] Umami website and GlitchTip project for Luftspiel, and their addresses in the release build.
+- [ ] Test on a TV box: a native crash arrives after the next start, and "off" stops everything.
+- [ ] Data safety form of Google Play, before the first version there with this feature.
+
+Not selected: freezes (ANR), playback errors that do not stop the app, and a stored ID to count returning users.
+
 ## Stores
 
 - [ ] F-Droid: merge request to fdroiddata, from version 1.0.1. F-Droid asks for 6 months of public development, with exceptions, so it can refuse for now.

@@ -144,4 +144,8 @@ object Prefs {
     val USB_ONLY = bool("usb_only", false, restart = true)
     // answer mDNS in the app, on one LAN link and IPv4 only, instead of NsdManager
     val OWN_MDNS = bool("own_mdns", false, restart = true)
+    val USAGE_STATS = bool("usage_stats", false)
+    val CRASH_REPORTS = bool("crash_reports", false)
+    // when the user answered, and to which text; empty: not asked yet
+    val TELEMETRY_CHOICE = str("telemetry_choice", "")
 }

@@ -24,11 +24,18 @@
 
 GitHub keeps a build for 90 days. After that, publish a new version. Do not use a `skip ci` marker: it also skips the tag.
 
+## Usage statistics and crash reports
+
+- `Telemetry.kt` sends usage to Umami and crashes to GlitchTip, only after a yes. `docs/privacy.md` and the data safety form list the fields: change all three together.
+- The release build has the ID of the Umami website and the address (DSN) of the GlitchTip project. Both are public in each APK, so they are not secrets. A debug build has none and writes the statistics to the log. To test the whole way, build with `-PumamiUrl=… -PumamiWebsite=… -PglitchtipDsn=…`.
+- In the GlitchTip project, keep "Scrub IP addresses" on: the privacy policy depends on it.
+
 ## Google Play: once, by hand
 
 1. Create the app in the Play Console with the package ID `ren.lav.luftspiel`. In App signing, choose the own key before the first upload.
 2. Upload the first bundle (`play/luftspiel-play.aab` of the build) to the internal test track. The API accepts uploads only after this.
 3. Fill in the forms: trader status of the account, data safety, content rating, foreground service (media playback, connected device), and "Display over other apps". Google removes an app without the data safety form, also when the app collects nothing.
+   Data safety, from version 1.1.0: "App interactions" (purpose: analytics), and "Crash logs" and "Diagnostics" (purpose: app functionality). Each is collected, not shared, optional, and encrypted in transit. A user can ask for deletion.
    The [privacy policy](https://github.com/elfensky/luftspiel/blob/main/docs/privacy.md) is [necessary for each app](https://support.google.com/googleplay/android-developer/answer/10144311). Change it when the app uses other data. The app shows the same address under "Report a problem".
 4. Turn on Android TV under the form factors. Google then checks the TV quality rules.
 5. Create a service account in Google Cloud and invite it in the Play Console with the permission to release to test tracks. Its JSON key is the repository secret `PLAY_KEY`. Without this secret, CI skips Google Play.

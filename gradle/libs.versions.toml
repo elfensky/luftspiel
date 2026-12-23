@@ -12,6 +12,7 @@ datastore = "1.1.1"
 coroutines = "1.9.0"
 media3 = "1.11.1"
 oboe = "1.9.3"
+sentry = "8.69.1"
 junit = "4.13.2"
 # the version media3-test-utils-robolectric (media3 above) is built and tested against
 robolectric = "4.16"
@@ -51,6 +52,10 @@ robolectric = { group = "org.robolectric", name = "robolectric", version.ref = "
 androidx-test-core = { group = "androidx.test", name = "core", version.ref = "androidx-test-core" }
 
 kotlinx-coroutines = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-android", version.ref = "coroutines" }
+
+# only these two: the package "sentry-android" also brings screen recording
+sentry-android-core = { group = "io.sentry", name = "sentry-android-core", version.ref = "sentry" }
+sentry-android-ndk = { group = "io.sentry", name = "sentry-android-ndk", version.ref = "sentry" }
 
 oboe = { group = "com.google.oboe", name = "oboe", version.ref = "oboe" }
 
