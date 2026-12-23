@@ -73,7 +73,7 @@ def check(host, package, adb="adb", port=7000, timeout=30, serial=None):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("host", help="same device as the selected ADB transport")
-    parser.add_argument("--package", default="ren.lav.airplay.dev")
+    parser.add_argument("--package", default="ren.lav.luftspiel.dev")
     parser.add_argument("--adb", default="adb")
     parser.add_argument("--serial")
     parser.add_argument("--port", type=int, default=7000)

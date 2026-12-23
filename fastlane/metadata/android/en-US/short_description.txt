@@ -1,1 +1,1 @@
-AirPlay receiver implementation for Android with video and audio support.
+Send music, video or your screen from an iPhone, iPad or Mac to your TV.

@@ -225,6 +225,7 @@ class MainViewModel @Inject constructor(app: Application) : AndroidViewModel(app
         synchronized(_logLock) {
             _logList.clear()
             runCatching { logFile.delete() }
+            runCatching { File(getApplication<Application>().cacheDir, "airplay_logs.txt").delete() } // the copy of exportLogs()
         }
         _logs.value = emptyList()
     }
@@ -366,7 +367,7 @@ class MainViewModel @Inject constructor(app: Application) : AndroidViewModel(app
 
     fun toggleVideoDownload() {
         val svc = service ?: return
-        if (_videoDownloadProgress.value != null) svc.videoDownloader.cancel() else svc.downloadVideo()
+        if (_videoDownloadProgress.value != null) svc.videoDownloader?.cancel() else svc.downloadVideo()
         showVideoOverlay()
     }
 
@@ -402,7 +403,7 @@ class MainViewModel @Inject constructor(app: Application) : AndroidViewModel(app
             }
             _videoPlaybackActive.value = videoActive
             _videoSessionPending.value = it.videoSessionPending() && !soundOnly
-            _videoDownloadProgress.value = it.videoDownloader.progress.value
+            _videoDownloadProgress.value = it.videoDownloader?.progress?.value
             if (videoActive) {
                 val info = it.videoPlaybackInfo.value
                 _videoPositionMs.value = info.positionMs

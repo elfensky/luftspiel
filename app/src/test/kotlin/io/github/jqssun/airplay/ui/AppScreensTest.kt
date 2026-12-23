@@ -179,8 +179,9 @@ class AppScreensTest {
         start()
         keys("roddddd")
         rule.onNodeWithText("Report a problem").assertIsFocused()
-        rule.onNodeWithContentDescription("QR code for the GitHub page").assertIsDisplayed()
+        rule.onNodeWithContentDescription("QR code for the issues page on GitHub").assertIsDisplayed()
         rule.onNodeWithContentDescription("QR code for an email to support").assertIsDisplayed()
+        rule.onNodeWithText("Privacy policy").assertIsDisplayed()
         picture("tv-report")
     }
 
@@ -190,10 +191,12 @@ class AppScreensTest {
         start()
         rule.onNodeWithText("Settings").performClick()
         rule.onNodeWithText("GitHub").performScrollTo().performClick()
-        assertEquals("https://github.com/elfensky/android-airplay-server", shadowOf(rule.activity).nextStartedActivity.dataString)
+        assertEquals("https://github.com/elfensky/luftspiel/issues", shadowOf(rule.activity).nextStartedActivity.dataString)
         picture("phone-report")
         rule.onNodeWithText("Email").performClick()
         assertEquals("mailto:support@drunik.be", shadowOf(rule.activity).nextStartedActivity.dataString)
+        rule.onNodeWithText("Privacy policy").performScrollTo().performClick()
+        assertEquals("https://github.com/elfensky/luftspiel/blob/main/docs/privacy.md", shadowOf(rule.activity).nextStartedActivity.dataString)
     }
 
     @Test
@@ -229,6 +232,29 @@ class AppScreensTest {
         keys("roddrdlo")
         assertEquals(Prefs.RIGHT, viewModel.pref(Prefs.COVER_SIDE).value)
         picture("tv-cover-side")
+    }
+
+    @Test
+    fun `a TV offers its tiles as app icons`() {
+        remote()
+        start()
+        keys("rodd")
+        rule.onNodeWithText("Sun").performScrollTo().performClick()
+        rule.onNodeWithText("Minimal app icon").performScrollTo().performClick()
+        rule.waitForIdle()
+        assertEquals(Prefs.SUN to true, viewModel.pref(Prefs.APP_ICON).value to viewModel.pref(Prefs.APP_ICON_MINIMAL).value)
+        picture("tv-app-icon")
+    }
+
+    @Test
+    @Config(qualifiers = PHONE)
+    fun `a phone offers its icons, without the name of the TV tile`() {
+        start()
+        rule.onNodeWithText("Settings").performClick()
+        rule.onNodeWithText("Sun").performScrollTo().performClick()
+        assertEquals(Prefs.SUN, viewModel.pref(Prefs.APP_ICON).value)
+        rule.onNodeWithText("Minimal app icon").assertDoesNotExist()
+        picture("phone-app-icon")
     }
 
     @Test

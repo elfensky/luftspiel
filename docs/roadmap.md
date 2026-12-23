@@ -1,21 +1,12 @@
-# Fork roadmap
+# Roadmap
 
-This file holds the order of the work and the reason for that order. [FORK.md](../FORK.md) describes what the fork contains today.
-
-**State on 2026-12-22:** v0.0.36-elfensky.16 is the latest release: the new look, the donation link, and an app that opens at the first sound, picture, video or PIN, not at each connection. The APK that CI built was tested on the Mi Box S first, as an update of .15. Upstream has merged nothing since v0.0.36 (2026-10-19).
+This file holds the order of the work and the reason for that order. [differences.md](differences.md) describes what Luftspiel contains today, [publishing.md](publishing.md) how a release works. Until version 1.0.0 the project was a fork with the name "AirPlay Server (fork)": the sections of 2026-12-22 below use its names, versions and pull requests.
 
 **Checks before each release:** native tests, JVM unit tests, `assembleRelease`, one test on a real TV box, and a code review.
 
 ## Decided on 2026-12-22
 
-- **Each version gets a build, not each version gets a release.** `release/elfensky` is the integration branch (`main` mirrors upstream). Each code change enters through a pull request that raises the version. CI then tags the version and keeps its APK as a build artifact: an in-between development version. A public release is a separate, manual start of the workflow on the version tag. It publishes the APK that CI built for that tag, so the tested file is the released file:
-
-  ```bash
-  gh workflow run apk.yml --ref v0.0.36-elfensky.<N>
-  ```
-
-  Always give `--ref`. Without it, GitHub starts the old workflow of `main`, which publishes. GitHub keeps a build for 90 days. After that, publish a new version. Do not use a `skip ci` marker: it also skips the tag.
-
+- **Each version gets a build, not each version gets a release.** The steps are in [publishing.md](publishing.md).
 - **The public release .10** contains phase 3. Phase 2 needed no change.
 
 ## Phase 1: a test loop without public releases
@@ -71,31 +62,21 @@ Open findings of the .11 and .12 tests, all older than these versions:
 
 ## Rename to Luftspiel
 
-Decided on 2026-12-22, for later: no date is set. The name is German for "air" and "play". All parts change in one version, so that people see one change and install again only once. It comes before a Google Play release, because an app on Google Play cannot change its package ID.
+Decided on 2026-12-22, done in version 1.0.0. All parts changed in one version, so that people install again only once. It came before a Google Play release, because an app on Google Play cannot change its package ID.
 
-- [ ] App name "Luftspiel" in the launcher, the notification, the settings and the debug build.
-- [ ] New icon and TV banner.
-- [ ] New package ID. Proposed: `ren.lav.luftspiel`. An installed app cannot update to it: each user installs the new app, removes the old one and sets it up again. Say this in the last release under the old name.
-- [ ] Listing title "Luftspiel: AirPlay for your TV" (30 characters, the limit of Google Play), with a new short and full description.
-- [ ] A repository that GitHub does not mark as a fork: the normal GitHub search does not show forks. Keep the commit history, the licence and the credit to the original project. Description: "Free AirPlay receiver for Android TV and TV boxes". Add topics.
-- [ ] New name, links and ADB commands in README.md, FORK.md, `docs/` and `tools/`.
-- [ ] Test on a TV box: install beside the old app, remove the old app, then connect. Both apps use port 7000.
+- [x] Name, package ID `ren.lav.luftspiel`, listing texts, links and ADB commands.
+- [x] An own repository instead of a renamed fork: the normal GitHub search does not show forks, and a fork that leaves its network loses its issues, pull requests and stars.
+- [x] A build for Google Play, and CI that publishes.
+- [x] New icon and TV banner, with four icons in the setting "App icon" and a switch for a TV tile without the name. Tested on the Mi Box S. Not tested on Android 10 and later, where the system can remove the open app from the recent apps after a change.
+- [ ] Test on a TV box: install beside the old app, remove the old app, then connect.
+- [ ] Last release under the old name with a link to Luftspiel. Then archive the old repository.
 
-## Google Play for TVs
+## Stores
 
-Goal: people with a Google TV or Android TV install the app from Google Play, without a computer. No Google rule against AirPlay receivers was found on 2026-12-22, and [another fork](https://play.google.com/store/apps/details?id=com.airback) is already there for TVs.
+- [ ] F-Droid: merge request to fdroiddata. F-Droid asks for 6 months of public development, with exceptions, so it can refuse for now.
+- [ ] Google Play: the steps by hand in [publishing.md](publishing.md#google-play-once-by-hand). The rule of 12 testers for 14 days is for personal accounts only, and does not apply here.
 
-- [ ] Ask upstream first to offer its Google Play app on TVs ([#65](https://github.com/jqssun/android-airplay-server/issues/65)). That is the smallest solution, but it does not bring the fixes of this fork.
-- [ ] If upstream does not do that, publish this fork. Before that:
-  - [ ] Remove the video download from the Play version. Google [lists it as a violation](https://support.google.com/googleplay/android-developer/answer/9888072) when a streaming app saves copyrighted content without permission.
-  - [ ] Finish the [rename to Luftspiel](#rename-to-luftspiel): own name, icon and package ID. AirPlay is a trademark of Apple: say in the listing that the app is not affiliated with Apple.
-  - [ ] After the rename to Luftspiel (Andrei, 2026-12-22): turn on GitHub Issues, and link the issues page in the settings group "Report a problem". Until then that link opens the repository, and reports come by mail.
-  - [ ] Show in the listing what is different: the TV music view and the fixes. Google [rejects apps](https://support.google.com/googleplay/android-developer/answer/9899034) that only repeat another app.
-  - [ ] Name the GPL licence, the source and the original authors in the listing.
-  - [ ] Check the TV quality review, the forms for the foreground service and for "Display over other apps", and the [test rule](https://support.google.com/googleplay/android-developer/answer/14151465): 12 testers for 14 days for a personal account made after 2023-11-13.
-  - [ ] Decide the signing key. Google Play signs with a key that it holds, unless the own key is uploaded. With another key, a Play version cannot update an installed GitHub version.
-
-Known risk: UxPlay calls the legal status of its FairPlay library unclear. A complaint can remove the app from Google Play.
+Known risk: UxPlay calls the legal status of its FairPlay library unclear. A complaint can remove the app from a store.
 
 ## Later, not selected
 
@@ -136,4 +117,4 @@ Other items:
 - [#76](https://github.com/jqssun/android-airplay-server/pull/76), [#78](https://github.com/jqssun/android-airplay-server/pull/78) Sharper 4K mirroring, straight to the screen. No 4K TV for the test.
 - [#116](https://github.com/jqssun/android-airplay-server/issues/116) Wrong mirroring colours on some Fire TV devices. No test device.
 - [#82](https://github.com/jqssun/android-airplay-server/issues/82) Mac mirroring: the audio offset changes at each connection.
-- [#115](https://github.com/jqssun/android-airplay-server/issues/115), [#117](https://github.com/jqssun/android-airplay-server/issues/117) AirPlay video does not start. The fork logs the player error (#103), so a log from a reporter comes first.
+- [#115](https://github.com/jqssun/android-airplay-server/issues/115), [#117](https://github.com/jqssun/android-airplay-server/issues/117) AirPlay video does not start. Luftspiel logs the player error (#103), so a log from a reporter comes first.

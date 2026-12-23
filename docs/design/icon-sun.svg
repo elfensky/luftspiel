@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="108" height="108" viewBox="0 0 108 108">
+  <title>Luftspiel icon, sun</title>
+  <rect width="108" height="108" fill="#17393B"/>
+  <path fill="#E9F4F2" stroke="#E9F4F2" stroke-width="4" stroke-linejoin="round" d="M30,45V40A5,5 0,0 1,35 35H73A5,5 0,0 1,78 40V68A5,5 0,0 1,73 73H58A28,28 0,0 0,30 45Z"/>
+  <path fill="#F5C24B" stroke="#F5C24B" stroke-width="4" stroke-linejoin="round" d="M30,55A18,18 0,0 1,48 73H30Z"/>
+</svg>

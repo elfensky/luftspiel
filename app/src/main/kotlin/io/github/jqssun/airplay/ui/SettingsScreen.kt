@@ -39,7 +39,6 @@ import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -51,10 +50,12 @@ import androidx.core.graphics.toColorInt
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import io.github.jqssun.airplay.BuildConfig
 import io.github.jqssun.airplay.Prefs
 import io.github.jqssun.airplay.R
 import io.github.jqssun.airplay.appSettingsIntent
 import io.github.jqssun.airplay.deviceName
+import io.github.jqssun.airplay.openLink
 import io.github.jqssun.airplay.viewmodel.MainViewModel
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
@@ -84,6 +85,8 @@ fun SettingsScreen(viewModel: MainViewModel, onLogs: () -> Unit, onBack: () -> U
     val overscanned by viewModel.pref(Prefs.OVERSCANNED).collectAsState()
     val theme by viewModel.pref(Prefs.THEME).collectAsState()
     val accent by viewModel.pref(Prefs.ACCENT).collectAsState()
+    val appIcon by viewModel.pref(Prefs.APP_ICON).collectAsState()
+    val appIconMinimal by viewModel.pref(Prefs.APP_ICON_MINIMAL).collectAsState()
     val requirePin by viewModel.pref(Prefs.REQUIRE_PIN).collectAsState()
     val allowNewConn by viewModel.pref(Prefs.ALLOW_NEW_CONN).collectAsState()
     val usbOnly by viewModel.pref(Prefs.USB_ONLY).collectAsState()
@@ -360,6 +363,31 @@ fun SettingsScreen(viewModel: MainViewModel, onLogs: () -> Unit, onBack: () -> U
             )
 
             SettingAccent(value = accent, onValueChange = { viewModel.set(Prefs.ACCENT, it) })
+
+            val tv = isTv()
+            SettingPictures(
+                title = stringResource(R.string.setting_app_icon),
+                description = stringResource(R.string.setting_app_icon_desc),
+                value = appIcon,
+                options = listOf(
+                    Prefs.PLAY to R.string.chip_icon_play,
+                    Prefs.SUN to R.string.chip_icon_sun,
+                    Prefs.LIGHT to R.string.chip_light,
+                    Prefs.DARK to R.string.chip_dark,
+                ).map { (key, label) -> Choice(key, stringResource(label), if (tv) launcherBanner(key, appIconMinimal) else launcherIcon(key)) },
+                onValueChange = { viewModel.set(Prefs.APP_ICON, it) }
+            )
+
+            if (tv) {
+                SettingSwitch(
+                    title = stringResource(R.string.setting_app_icon_minimal),
+                    description = stringResource(R.string.setting_app_icon_minimal_desc),
+                    checked = appIconMinimal,
+                    onCheckedChange = { viewModel.set(Prefs.APP_ICON_MINIMAL, it) },
+                    off = Effect(stringResource(R.string.app_icon_minimal_off), launcherBanner(appIcon, minimal = false)),
+                    on = Effect(stringResource(R.string.app_icon_minimal_on), launcherBanner(appIcon, minimal = true))
+                )
+            }
         }
         group(R.string.section_decode) {
             SettingChips(
@@ -640,8 +668,12 @@ fun SettingsScreen(viewModel: MainViewModel, onLogs: () -> Unit, onBack: () -> U
                 )
             }
         }
-        group(R.string.section_report) { ReportBugs() }
-        group(R.string.section_donate) { Donate() }
+        group(R.string.section_report) {
+            ReportBugs()
+            Privacy()
+        }
+        // Google Play does not allow links to other ways to pay
+        if (!BuildConfig.PLAY) group(R.string.section_donate) { Donate() }
     }
 }
 
@@ -654,12 +686,13 @@ private fun _openOverlaySettings(ctx: Context) {
     try {
         ctx.startActivity(overlay.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     } catch (_: ActivityNotFoundException) {
-        ctx.startActivity(ctx.appSettingsIntent().addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        ctx.startActivity(ctx.appSettingsIntent())
     }
 }
 
-private val GROUPS = listOf(
-    R.string.section_server, R.string.section_connection, R.string.section_display, R.string.section_decode, R.string.section_developer, R.string.section_report, R.string.section_donate
+private val GROUPS = listOfNotNull(
+    R.string.section_server, R.string.section_connection, R.string.section_display, R.string.section_decode, R.string.section_developer, R.string.section_report,
+    if (BuildConfig.PLAY) null else R.string.section_donate
 )
 
 /** On a wide screen the groups stand on the left and one of them shows. On a phone they follow each other. */
@@ -1037,9 +1070,9 @@ private fun SettingChips(
 private fun ReportBugs() {
     val url = stringResource(R.string.report_url)
     val mail = stringResource(R.string.report_mail)
-    val links = LocalUriHandler.current
-    val openGithub = { runCatching { links.openUri(url) }; Unit }
-    val openMail = { runCatching { links.openUri("mailto:$mail") }; Unit }
+    val ctx = LocalContext.current
+    val openGithub = { ctx.openLink(url) }
+    val openMail = { ctx.openLink("mailto:$mail") }
     val tv = isTv()
     ListItem(
         headlineContent = { Text(stringResource(R.string.report_title)) },
@@ -1062,6 +1095,18 @@ private fun ReportBugs() {
     )
 }
 
+/** Google Play wants the policy in the app too. A TV often has no browser, so the address is readable. */
+@Composable
+private fun Privacy() {
+    val url = stringResource(R.string.privacy_url)
+    val ctx = LocalContext.current
+    ListItem(
+        modifier = Modifier.dpadFocus(RectangleShape).clickable(role = Role.Button) { ctx.openLink(url) },
+        headlineContent = { Text(stringResource(R.string.privacy_title)) },
+        supportingContent = { Text(stringResource(R.string.privacy_desc) + " " + url.removePrefix("https://")) }
+    )
+}
+
 @Composable
 private fun ReportCode(@DrawableRes code: Int, description: String, label: String, onClick: () -> Unit) = Column(
     Modifier.dpadFocus().clickable(role = Role.Button, onClick = onClick).padding(8.dp),
@@ -1074,9 +1119,11 @@ private fun ReportCode(@DrawableRes code: Int, description: String, label: Strin
 /** A phone opens the link; a TV often has no browser, so a phone scans the code. */
 @Composable
 private fun Donate() {
+    // R8 then removes the texts and the pictures from the Google Play build
+    if (BuildConfig.PLAY) return
     val url = stringResource(R.string.donate_url)
-    val links = LocalUriHandler.current
-    val open = { runCatching { links.openUri(url) }; Unit }
+    val ctx = LocalContext.current
+    val open = { ctx.openLink(url) }
     val tv = isTv()
     ListItem(
         modifier = if (tv) Modifier.dpadFocus(RectangleShape).clickable(role = Role.Button, onClick = open) else Modifier,

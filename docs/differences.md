@@ -1,14 +1,11 @@
-# About this fork
+# What is different from android-airplay-server
 
-> [!IMPORTANT]
-> **This is the last version with this name.** The app is now **Luftspiel**: [github.com/elfensky/luftspiel](https://github.com/elfensky/luftspiel). Luftspiel cannot update this app, because it has a new package ID. Install Luftspiel, set it up, then remove this app. Settings and paired senders do not carry over.
-
-This fork of [jqssun/android-airplay-server](https://github.com/jqssun/android-airplay-server) adds open upstream pull requests that are not merged yet. Their code is reviewed, and the review fixes are included.
+Luftspiel continues [jqssun/android-airplay-server](https://github.com/jqssun/android-airplay-server) ("upstream" below). It adds upstream pull requests that are not merged there. Their code is reviewed, and the review fixes are included.
 
 - **Base:** upstream v0.0.36 (`a46cca0`, 2026-10-19).
-- **Package ID:** `ren.lav.airplay`, app name "AirPlay Server (fork)". It installs beside the upstream app. Run only one of the two, because each one advertises a receiver. Settings do not carry over.
-- **Signing:** the fork's own key. An upstream or F-Droid build cannot update it.
-- **Download:** the APK of the [latest release](https://github.com/elfensky/android-airplay-server/releases/latest).
+- **Package ID:** `ren.lav.luftspiel`. It installs beside the upstream app. Run only one of the two, because both use port 7000. Settings do not carry over.
+- **Earlier name:** until 2026-12-23 this was "AirPlay Server (fork)", with the package ID `ren.lav.airplay` and versions 0.0.36-elfensky.1 to .21. Numbers such as .13 below are those versions.
+- **Signing:** the same key as the fork. An upstream build cannot update Luftspiel.
 
 ## Upstream pull requests included
 
@@ -42,14 +39,14 @@ Features:
 ## Upstream pull requests not included
 
 - Same goal as #98, which is included: [#21](https://github.com/jqssun/android-airplay-server/pull/21), [#62](https://github.com/jqssun/android-airplay-server/pull/62), [#64](https://github.com/jqssun/android-airplay-server/pull/64), [#88](https://github.com/jqssun/android-airplay-server/pull/88).
-- [#96](https://github.com/jqssun/android-airplay-server/pull/96) and the rest of [#95](https://github.com/jqssun/android-airplay-server/pull/95): this fork has its own TV and music screens.
+- [#96](https://github.com/jqssun/android-airplay-server/pull/96) and the rest of [#95](https://github.com/jqssun/android-airplay-server/pull/95): Luftspiel has its own TV and music screens.
 - [#22](https://github.com/jqssun/android-airplay-server/pull/22): a timer that ends an abandoned video. It can end a video that is only paused.
-- [#15](https://github.com/jqssun/android-airplay-server/pull/15): a mix of many changes. The fork covers most of them in another way.
+- [#15](https://github.com/jqssun/android-airplay-server/pull/15): a mix of many changes. Luftspiel covers most of them in another way.
 - [#76](https://github.com/jqssun/android-airplay-server/pull/76) and [#78](https://github.com/jqssun/android-airplay-server/pull/78): sharper 4K mirroring. The best candidate for later. It needs a test on a 4K TV.
 - [#60](https://github.com/jqssun/android-airplay-server/pull/60): only for HiMedia boxes. No test device.
 - [#74](https://github.com/jqssun/android-airplay-server/pull/74) and [#77](https://github.com/jqssun/android-airplay-server/pull/77): screen extension. Too large to review and support here.
 
-## Changes in this fork
+## Changes in Luftspiel
 
 - New setting "When AirPlay stops": previous screen (default, the behaviour of #98), home screen, or stay. The home-screen intent comes from [#85](https://github.com/jqssun/android-airplay-server/pull/85) (by philsaino). It acts only while the receiver is on screen.
 - The DACP one-shot query (#108) no longer stops the app on a network error.
@@ -67,7 +64,7 @@ Features:
 - A video playlist whose address has no `.m3u8` plays ([#111](https://github.com/jqssun/android-airplay-server/issues/111), patch from the reporter of the issue).
 - After a pause from the TV, the app stays on "paused" ([#84](https://github.com/jqssun/android-airplay-server/issues/84)). The position also stops at the right time.
 - The TV remote controls the sender in every session. Before, it did nothing in about 1 of 16 sessions, when the sender's remote-control ID started with a zero.
-- New full-screen music view for TVs. It opens when a sender plays only sound: the album cover fills the height of the screen, with title, artist and album beside it. Any remote key shows the controls, and Back returns to the normal screen. The setting "Enter fullscreen automatically" controls it, and "Album cover side" puts the cover left, right, or on changing sides against OLED burn-in. Design: [docs/tv-music-screen.md](docs/tv-music-screen.md).
+- New full-screen music view for TVs. It opens when a sender plays only sound: the album cover fills the height of the screen, with title, artist and album beside it. Any remote key shows the controls, and Back returns to the normal screen. The setting "Enter fullscreen automatically" controls it, and "Album cover side" puts the cover left, right, or on changing sides against OLED burn-in. Design: [tv-music-screen.md](tv-music-screen.md).
 - The cover of an earlier album no longer stays when the next track has no cover, or a cover that cannot be read.
 - A very large cover no longer stops the app. Before, any device on the network could stop it with one picture.
 - When mirroring stops and the sender stays connected, the black full-screen picture goes away.
@@ -75,13 +72,14 @@ Features:
 - New look for the start, settings, log and phone music screens, in the style of the TV music view: large text, and the receiver's name as the title, because people look for it on their iPhone. Buttons at the top replace the bar at the bottom. A wide screen shows the settings in groups. Android's own colours no longer change the look. The theme setting (#66) stays.
 - Themes: light, dark, and black for OLED screens, or the setting of the device. An accent colour for buttons and switches: eight colours or any colour code. The app changes its lightness where text needs it. The controls on a video or a cover stay white. A track without a cover shows on the accent colour.
 - The music screens continue the album cover: if most of the edge of the cover has one colour, the area beside it takes that colour and the cover fades into it, with black text on a light colour. Any other cover keeps a darker area with a clear edge. The setting "Music background" can always use the separate area.
+- App icon: four icons in the settings, and on a TV a switch for a tile without the name. The home screen changes after you leave the app. Android 6 and 7 also have an icon now.
 - The settings show what they do: small pictures of each choice, and for each switch what happens when it is off and on.
 - The logs are in the settings, in the group "Developer", and no longer on the start screen.
 - The app opens, and other players pause, when a sender starts sound, picture, video or a PIN. Before, each short connection to the port did this, also from the Apple devices that check a receiver when it starts (#69).
 - Music that a sender plays as a video stream without a picture, for example from Plex, shows the music view. Before, the TV stayed black. The buttons on the TV also work: play and pause, 10 s back and forward, and the next or previous song on the sender.
 - The receiver tells the sender when a song or video has ended. Before, Plex did not start the next song.
-- The settings have a "Report a problem" group: the mail address support@drunik.be and the GitHub page of this fork, as buttons on a phone and as QR codes on a TV.
-- The settings have a "Donate" group for [Ko-fi](https://ko-fi.com/elfensky): a button on a phone or tablet, a QR code on a TV. A donation unlocks nothing: all features stay free.
+- The settings have a "Report a problem" group: the mail address support@drunik.be and the issues page on GitHub, as buttons on a phone and as QR codes on a TV.
+- The settings have a "Donate" group for [Ko-fi](https://ko-fi.com/elfensky): a button on a phone or tablet, a QR code on a TV. A donation unlocks nothing: all features stay free. The Google Play version does not have this group.
 - PIN pairing: the receiver remembers a sender only after the proof of the PIN. Steps in the wrong order no longer stop the app.
 - The UxPlay patches have unique numbers (0010 to 0016).
 
@@ -91,7 +89,7 @@ Features:
 - The receiver remembers at most 16 senders that paired with the PIN. To forget them, clear the app's data in the Android settings.
 - Plex usually converts its music and then sends no title and no cover, so the music view shows "Unknown".
 - The Immich app on an iPhone does not send its videos over AirPlay: it stays on the loading symbol and sends no request to the receiver. Use Google Cast in Immich.
-- Plex on an iPad can stop at a song change: the sender adds the next song with `playlistInsert`, which UxPlay does not support ([docs/roadmap.md](docs/roadmap.md)).
+- Plex on an iPad can stop at a song change: the sender adds the next song with `playlistInsert`, which UxPlay does not support ([roadmap.md](roadmap.md)).
 - The remote-control lookup (#108) accepts any answer on the local network. A hostile device on the same network could pause or skip the sender's playback.
 - On Android 6, the Let's Encrypt roots of #112 do not apply. Android reads that configuration only from Android 7.
 - A direct HTTP(S) video, for example from Safari (#86), does not apply the sender's audio language choice (#94). The YouTube app is not affected.

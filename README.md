@@ -1,64 +1,52 @@
-# AirPlay Receiver for Android
+<p align="center"><img src="fastlane/metadata/android/en-US/images/icon.png" alt="" width="128"></p>
 
-> [!NOTE]
-> **This is a fork.** It adds open upstream pull requests that are not merged yet, with review fixes. Package ID `ren.lav.airplay`: it installs beside the upstream app. What it contains and its known limits: [FORK.md](FORK.md). Download: [latest release](https://github.com/elfensky/android-airplay-server/releases/latest).
->
-> The app is free, and all features stay free. If you like this fork, you can [support it on Ko-fi](https://ko-fi.com/elfensky).
+# Luftspiel
 
-[![Stars](https://img.shields.io/github/stars/jqssun/android-airplay-server)](https://github.com/jqssun/android-airplay-server)
-[![GitHub](https://img.shields.io/github/downloads/jqssun/android-airplay-server/total?label=GitHub&logo=GitHub)](https://github.com/jqssun/android-airplay-server/releases)
-[![license](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://github.com/jqssun/android-airplay-server/blob/main/LICENSE)
-[![build](https://img.shields.io/github/actions/workflow/status/jqssun/android-airplay-server/apk.yml?label=build)](https://github.com/jqssun/android-airplay-server/actions/workflows/apk.yml)
-[![release](https://img.shields.io/github/v/release/jqssun/android-airplay-server)](https://github.com/jqssun/android-airplay-server/releases)
+Free AirPlay receiver for Android TV, TV boxes, tablets and phones. Send music, video or the whole screen from an iPhone, an iPad or a Mac to your TV. No account, no ads, no tracking ([privacy policy](docs/privacy.md)).
 
-A fully featured free and open-source implementation of AirPlay for Android that turns your device into an AirPlay-compatible display and speaker, based on [UxPlay](https://github.com/FDH2/UxPlay). It is the first open-source AirPlay 2 receiver for Android and Android TV, and works with iOS/iPadOS, macOS devices as well as other sender implementations.
+[![Release](https://img.shields.io/github/v/release/elfensky/luftspiel)](https://github.com/elfensky/luftspiel/releases/latest)
+[![Build](https://img.shields.io/github/actions/workflow/status/elfensky/luftspiel/apk.yml?branch=main&label=build)](https://github.com/elfensky/luftspiel/actions/workflows/apk.yml)
+[![License](https://img.shields.io/badge/license-GPLv3-blue.svg)](LICENSE)
 
-Upstream builds (package `io.github.jqssun.airplay`, not this fork):
+![An album cover fills the left half of the TV, with title, artist, album and progress on the right](docs/images/tv-music.jpg)
 
-[<img height="48" alt="Get it on Google Play" src="https://jqssun.github.io/images/badges/google-play-store.svg">](https://play.google.com/store/apps/details?id=io.github.jqssun.airplay)
-[<img height="48" alt="Get it on F-Droid" src="https://jqssun.github.io/images/badges/fdroid.svg">](https://f-droid.org/packages/io.github.jqssun.airplay)
-[<img height="48" alt="Get it on GitHub" src="https://jqssun.github.io/images/badges/github.svg">](https://github.com/jqssun/android-airplay-server/releases/latest)
+## Install
 
-<video loop src='https://github.com/user-attachments/assets/79ed7c0c-0102-43cc-8816-4f00ce6a4199' alt="demo" width="200" style="display: block; margin: auto;"></video>
+Download the APK of the [latest release](https://github.com/elfensky/luftspiel/releases/latest) and open it on the device. It needs Android 6 or later. Then:
 
-## Music on a TV
+1. Open Luftspiel. The large text is the name of your receiver.
+2. Open the AirPlay menu on the iPhone, iPad or Mac, in the same network.
+3. Choose that name.
 
-When a sender plays only sound, a TV shows a full-screen music view (this fork only, not in the upstream builds). Any remote key shows the controls, and Back returns to the normal screen. The setting "Album cover side" puts the cover left (default), right, or on alternating sides against OLED burn-in.
+If you used "AirPlay Server (fork)" before: install Luftspiel, set it up, then remove the old app. Luftspiel cannot take over its settings, and only one of the two can run.
 
-| | |
+## Screens
+
+| The remote shows the controls | Settings with a picture of each choice |
 |---|---|
-| ![Album cover on the left, title, artist, album and progress on the right](docs/images/tv-music-cover.jpg) | ![The same view with rewind, previous, pause, next and fast forward buttons](docs/images/tv-music-controls.jpg) |
-| ![A long title in smaller text](docs/images/tv-music-long-title.jpg) | ![A track without a cover, with large text](docs/images/tv-music-no-cover.jpg) |
+| ![The same music view with rewind, previous, pause, next and fast forward buttons](docs/images/tv-music-controls.jpg) | ![Groups of settings on the left, the settings of one group on the right](docs/images/tv-settings.jpg) |
 
-The app of version 0.0.36-elfensky.15 rendered these pictures. The covers are drawings, not the real album art.
+| Start screen on a TV |
+|---|
+| ![The name of the receiver in large text, with buttons for stop and settings](docs/images/tv-home.jpg) |
 
-Some apps, such as Plex, send music as a video stream without a picture. It has the same music view. The view shows the title and the cover when the stream contains them. Plex usually converts the music and then sends neither, so the view shows "Unknown".
+| Music on a phone | Start screen on a phone | Settings on a phone |
+|---|---|---|
+| ![Album cover, title, controls and two volume sliders](docs/images/phone-music.jpg) | ![Start screen with the name of the receiver](docs/images/phone-home.jpg) | ![Settings in one list](docs/images/phone-settings.jpg) |
 
-### Music from one app, pictures from another
-
-AirPlay music continues in the background. So a TV with Google Cast can show pictures at the same time:
-
-1. Play the music with AirPlay to this receiver, for example from Plexamp on an iPad.
-2. Cast the photos with Google Cast to the same TV, for example from Immich on a phone.
-
-The music comes from this app, the pictures come from the Google Cast app of the TV. The setting "Run in background" must be on. Seen on a Mi Box S with Plexamp and Immich. Videos in Immich also need Google Cast: over AirPlay the Immich app stays on its loading symbol. A video over Google Cast can stop the music, because both use the sound output. That case is not tested.
-
-## Compatibility
-
-- Android 7.0+, including Android TV
-- AirPlay devices on the same subnet, including iOS/iPadOS, macOS devices, or other sender implementations
+The app itself rendered these pictures. The cover is a drawing and the song does not exist.
 
 ## Features
 
 - Screen mirroring with H.264 and H.265 (HEVC) video decoding
 - Audio streaming with AAC-ELD, AAC-LC and ALAC audio decoding
-- Video playback with support for HLS, downloads, and remote controls
+- Video playback with support for HLS, downloads (not in the Google Play version), and remote controls
 - Music playback with track information, cover art, and remote controls, full screen on a TV
 - Support for Android TV with directional pad navigation and seeking controls
 - Support for Picture-in-Picture, automatic resolution and mode switching
-- Optional PIN authentication
+- Optional PIN pairing: a paired sender stays paired
 - Video resolution, overscan, and frame rate control
-- Light, dark and black (OLED) themes with an accent color of your choice
+- Light, dark and black (OLED) themes with an accent color of your choice, and a choice of app icons
 - Audio latency control and support for software decoder fallback
 - Video lip sync offset for soundbars and AV receivers that delay audio (e.g. over HDMI ARC)
 - Debug overlay with real-time statistics (FPS, bitrate, codec, resolution, frame count, audio volume, etc.)
@@ -67,7 +55,18 @@ The music comes from this app, the pictures come from the Google Cast app of the
 - Automatic screen wake when launch-on-connect brings the receiver forward. On supported TV boxes, this can also wake the TV over HDMI-CEC when enabled on both devices; manual app opens do not request screen wake.
 
 > [!WARNING]
-> DRM content (e.g. from the Apple TV application) is not supported.
+> Protected (DRM) content does not play, for example from the Apple TV app.
+
+Known limits: [docs/differences.md](docs/differences.md#known-limits).
+
+## Music from one app, pictures from another
+
+AirPlay music continues in the background. So a TV with Google Cast can show pictures at the same time:
+
+1. Play the music with AirPlay to this receiver, for example from Plexamp on an iPad.
+2. Cast the photos with Google Cast to the same TV, for example from Immich on a phone.
+
+The music comes from this app, the pictures come from the Google Cast app of the TV. The setting "Run in background" must be on. Seen on a Mi Box S with Plexamp and Immich. Videos in Immich also need Google Cast: over AirPlay the Immich app stays on its loading symbol. A video over Google Cast can stop the music, because both use the sound output. That case is not tested.
 
 ## Configure from ADB
 
@@ -75,25 +74,23 @@ On devices without a display, settings can also be changed over ADB. The receive
 
 ```bash
 export KEY="server_name" VALUE="Speaker"
-am broadcast -n ren.lav.airplay/io.github.jqssun.airplay.SettingsReceiver -a io.github.jqssun.airplay.SET_SETTING --es key "$KEY" --es value "$VALUE"
+am broadcast -n ren.lav.luftspiel/io.github.jqssun.airplay.SettingsReceiver -a io.github.jqssun.airplay.SET_SETTING --es key "$KEY" --es value "$VALUE"
 ```
 
 To list all settings with their current values as JSON:
 
 ```bash
-am start -n ren.lav.airplay/io.github.jqssun.airplay.MainActivity
-am broadcast -n ren.lav.airplay/io.github.jqssun.airplay.SettingsReceiver -a io.github.jqssun.airplay.LIST_SETTINGS
+am start -n ren.lav.luftspiel/io.github.jqssun.airplay.MainActivity
+am broadcast -n ren.lav.luftspiel/io.github.jqssun.airplay.SettingsReceiver -a io.github.jqssun.airplay.LIST_SETTINGS
 ```
 
-## Screens
+## Report a problem
 
-| Start screen on a TV | Settings on a TV |
-|---|---|
-| ![The name of the receiver in large text, with buttons for stop and settings](docs/images/tv-home.jpg) | ![Groups of settings on the left, the settings of one group on the right](docs/images/tv-settings.jpg) |
+Open an [issue](https://github.com/elfensky/luftspiel/issues) or write to support@drunik.be. Say which device you use, what you sent and from which app. A log helps: Settings > Developer > Logs > Export.
 
-| Phone | Music on a phone | Settings on a phone |
-|---|---|---|
-| ![Start screen with the name of the receiver](docs/images/phone-home.jpg) | ![Album cover, title, controls and two volume sliders](docs/images/phone-music.jpg) | ![Settings in one list](docs/images/phone-settings.jpg) |
+## Support
+
+The app is free, and all features stay free. If you like it, you can [support it on Ko-fi](https://ko-fi.com/elfensky).
 
 ## Implementation
 
@@ -109,7 +106,7 @@ adb shell settings put global tether_force_usb_functions 1
 flowchart LR
     AppleDevice["Apple Device (Sender)"]
     UxPlay["UxPlay (C/JNI)<br/>RAOP + mDNS<br/>FairPlay + HLS"]
-    AndroidApp["Android (Receiver)<br/>MediaCodec + AudioTrack<br/>ExoPlayer (HLS)"]
+    AndroidApp["Android (Receiver)<br/>MediaCodec + Oboe<br/>ExoPlayer (HLS)"]
 
     AppleDevice -- "RAOP / HLS" --> UxPlay
     UxPlay --> AndroidApp
@@ -122,14 +119,18 @@ git submodule update --init --recursive
 ./gradlew assembleDebug
 ```
 
-Check out the [CI](https://github.com/jqssun/android-airplay-server/blob/main/.github/workflows/apk.yml) for more details on reproducible builds.
+The [CI](.github/workflows/apk.yml) shows the full build. [docs/publishing.md](docs/publishing.md) describes the releases and the version for Google Play.
 
 ## Credits
+
+Luftspiel continues [android-airplay-server](https://github.com/jqssun/android-airplay-server) by [jqssun](https://github.com/jqssun), with the open pull requests of its contributors and its own changes: [docs/differences.md](docs/differences.md). The commit history keeps every author.
 
 - [UxPlay](https://github.com/FDH2/UxPlay) for the AirPlay/RAOP server implementation
 - [FFmpeg](https://ffmpeg.org) for the lossless audio decoder
 - [Next Player](https://github.com/anilbeesetti/nextplayer) for the video player
 
+License: [GPLv3](LICENSE).
+
 ---
 
-Disclaimer: This project is not affiliated with Apple Inc.
+Luftspiel is not affiliated with Apple Inc. AirPlay, iPhone, iPad and Mac are trademarks of Apple Inc.

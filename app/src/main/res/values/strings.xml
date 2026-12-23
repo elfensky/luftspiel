@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">AirPlay Server (fork)</string>
+    <string name="app_name">Luftspiel</string>
 
     <!-- Notification -->
     <string name="notification_channel">AirPlay Service</string>
-    <string name="notification_title">AirPlay Server Running</string>
+    <string name="notification_title">Luftspiel is running</string>
     <string name="notification_text">Accepting AirPlay connections</string>
     <string name="notification_pin_title">AirPlay PIN Required</string>
     <string name="notification_pin_text">PIN: %1$s</string>
@@ -121,6 +121,14 @@
     <string name="chip_right">Right</string>
     <string name="chip_swap">Swap</string>
     <string name="setting_theme">Theme</string>
+    <string name="setting_app_icon">App icon</string>
+    <string name="setting_app_icon_desc">The home screen shows it after you leave this app. That can take some seconds, and the app can move to another place in the list.</string>
+    <string name="chip_icon_play">Play</string>
+    <string name="chip_icon_sun">Sun</string>
+    <string name="setting_app_icon_minimal">Minimal app icon</string>
+    <string name="setting_app_icon_minimal_desc">Leaves the name out of the tile on the home screen</string>
+    <string name="app_icon_minimal_off">Logo and name</string>
+    <string name="app_icon_minimal_on">Only the logo</string>
     <string name="setting_theme_desc">System follows the device dark mode setting. Black turns the pixels of an OLED screen off.</string>
     <string name="setting_accent">Accent color</string>
     <string name="setting_accent_desc">Color of buttons and switches. The app makes it lighter or darker where text needs it.</string>
@@ -263,15 +271,18 @@
 
     <!-- Settings: Donate -->
     <string name="report_title">Something not working?</string>
-    <string name="report_desc">Email us what you did and what happened, with an optional log from Developer &gt; Logs &gt; Export. View the source code on GitHub.</string>
+    <string name="report_desc">Tell us on GitHub or by email what you did and what happened. A log helps: Developer &gt; Logs &gt; Export.</string>
     <string name="report_scan">Scan a code with your phone.</string>
     <string name="report_email">Email</string>
     <string name="report_github">GitHub</string>
-    <string name="report_qr_github">QR code for the GitHub page</string>
+    <string name="report_qr_github">QR code for the issues page on GitHub</string>
     <string name="report_qr_mail">QR code for an email to support</string>
-    <string name="report_url" translatable="false">https://github.com/elfensky/android-airplay-server</string>
+    <string name="report_url" translatable="false">https://github.com/elfensky/luftspiel/issues</string>
     <string name="report_mail" translatable="false">support@drunik.be</string>
-    <string name="donate_title">Support this fork</string>
+    <string name="privacy_title">Privacy policy</string>
+    <string name="privacy_desc">Luftspiel has no account, no ads and no tracking. It sends no data to its developer. The log stays on this device until you export it. Full text:</string>
+    <string name="privacy_url" translatable="false">https://github.com/elfensky/luftspiel/blob/main/docs/privacy.md</string>
+    <string name="donate_title">Support Luftspiel</string>
     <string name="donate_desc">The app is free, and all features stay free. If you like it, you can give a small amount on Ko-fi.</string>
     <string name="donate_scan">Scan the code with your phone.</string>
     <string name="donate_button">Buy me a coffee</string>
