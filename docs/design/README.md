@@ -6,15 +6,14 @@ The mark is a screen that is open at the bottom, with a play shape that comes up
 
 ## Versions
 
-| Version | Icon | TV banner | Sources here |
+| Version | Icon | TV banner | TV banner without the name |
 |---|---|---|---|
-| Play (default) | `ic_launcher` | `banner` | `icon-play.svg`, `banner-play.svg` |
-| Sun | `ic_launcher_sun` | `banner_sun` | `icon-sun.svg`, `banner-sun.svg` |
-| Minimal: no name in the banner | `ic_launcher` | `banner_minimal` | `banner-minimal.svg` |
-| Light: black on white | `ic_launcher_light` | `banner_light` | `icon-light.svg`, `banner-light.svg` |
-| Light minimal: no name in the banner | `ic_launcher_light` | `banner_light_minimal` | `banner-light-minimal.svg` |
-| Dark: white on black | `ic_launcher_dark` | `banner_dark` | `icon-dark.svg`, `banner-dark.svg` |
-| Dark minimal: no name in the banner | `ic_launcher_dark` | `banner_dark_minimal` | `banner-dark-minimal.svg` |
+| Play (default) | `ic_launcher` | `banner` | `banner_minimal` |
+| Sun | `ic_launcher_sun` | `banner_sun` | `banner_sun_minimal` |
+| Light: black on white | `ic_launcher_light` | `banner_light` | `banner_light_minimal` |
+| Dark: white on black | `ic_launcher_dark` | `banner_dark` | `banner_dark_minimal` |
+
+The sources here are `icon-<version>.svg` and `banner-<version>.svg`. Without the name: `banner-minimal.svg` for play, `banner-<version>-minimal.svg` for the others.
 
 `feature-graphic.svg` is the source of the store picture `featureGraphic.png`. `icon.png` comes from `icon-play.svg` (the visible 72 of 108 units), and `tvBanner.png` from `banner-play.svg`.
 
