@@ -12,7 +12,9 @@ The mark is a screen that is open at the bottom, with a play shape that comes up
 | Sun | `ic_launcher_sun` | `banner_sun` | `icon-sun.svg`, `banner-sun.svg` |
 | Minimal: no name in the banner | `ic_launcher` | `banner_minimal` | `banner-minimal.svg` |
 | Light: black on white | `ic_launcher_light` | `banner_light` | `icon-light.svg`, `banner-light.svg` |
+| Light minimal: no name in the banner | `ic_launcher_light` | `banner_light_minimal` | `banner-light-minimal.svg` |
 | Dark: white on black | `ic_launcher_dark` | `banner_dark` | `icon-dark.svg`, `banner-dark.svg` |
+| Dark minimal: no name in the banner | `ic_launcher_dark` | `banner_dark_minimal` | `banner-dark-minimal.svg` |
 
 `feature-graphic.svg` is the source of the store picture `featureGraphic.png`. `icon.png` comes from `icon-play.svg` (the visible 72 of 108 units), and `tvBanner.png` from `banner-play.svg`.
 

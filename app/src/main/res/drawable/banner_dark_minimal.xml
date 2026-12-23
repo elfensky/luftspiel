@@ -1,0 +1,29 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="320dp"
+    android:height="180dp"
+    android:viewportWidth="320"
+    android:viewportHeight="180">
+    <path
+        android:fillColor="#000000"
+        android:pathData="M0,0h320v180H0z" />
+    <group
+        android:scaleX="2.2"
+        android:scaleY="2.2"
+        android:translateX="41.2"
+        android:translateY="-28.8">
+        <!-- screen, open at the bottom -->
+        <path
+            android:pathData="M30,60V42A9,9 0,0 1,39 33H69A9,9 0,0 1,78 42V60"
+            android:strokeColor="#FFFFFF"
+            android:strokeWidth="8"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+        <!-- play -->
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M54,58.5L70,74.5H38Z"
+            android:strokeColor="#FFFFFF"
+            android:strokeWidth="9"
+            android:strokeLineJoin="round" />
+    </group>
+</vector>
