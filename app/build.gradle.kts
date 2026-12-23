@@ -30,11 +30,14 @@ android {
     }
 
     defaultConfig {
-        applicationId = "ren.lav.airplay"
+        applicationId = "ren.lav.luftspiel"
         minSdk = 23
         targetSdk = 37
-        versionCode = 3621
-        versionName = "0.0.36-elfensky.21"
+        versionCode = 10000
+        versionName = "1.0.0"
+
+        // -Pplay: the build for Google Play, without the video download and the donation link (docs/publishing.md)
+        buildConfigField("boolean", "PLAY", "${providers.gradleProperty("play").isPresent}")
 
         externalNativeBuild {
             cmake {
@@ -58,6 +61,7 @@ android {
         }
         release {
             isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfigs.findByName("release")?.let { signingConfig = it }
             ndk { abiFilters += allAbis }
@@ -87,6 +91,7 @@ android {
     }
 
     buildFeatures {
+        buildConfig = true
         compose = true
         prefab = true
     }

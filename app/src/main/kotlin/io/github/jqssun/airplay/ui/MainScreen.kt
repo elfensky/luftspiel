@@ -39,6 +39,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import io.github.jqssun.airplay.BuildConfig
 import io.github.jqssun.airplay.Prefs
 import io.github.jqssun.airplay.R
 import io.github.jqssun.airplay.ui.gestures.BrightnessState
@@ -419,7 +420,7 @@ fun MainScreen(
                         title = videoTitle,
                         videoUrl = videoLocation,
                         downloadProgress = downloadProgress,
-                        showDownload = durationMs > 0,
+                        showDownload = !BuildConfig.PLAY && durationMs > 0,
                         onBackClick = { viewModel.stopVideoPlayback() },
                         onSpeedClick = {
                             overlayVisible = false

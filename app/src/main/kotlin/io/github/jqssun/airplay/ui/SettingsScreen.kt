@@ -51,6 +51,7 @@ import androidx.core.graphics.toColorInt
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import io.github.jqssun.airplay.BuildConfig
 import io.github.jqssun.airplay.Prefs
 import io.github.jqssun.airplay.R
 import io.github.jqssun.airplay.appSettingsIntent
@@ -641,7 +642,8 @@ fun SettingsScreen(viewModel: MainViewModel, onLogs: () -> Unit, onBack: () -> U
             }
         }
         group(R.string.section_report) { ReportBugs() }
-        group(R.string.section_donate) { Donate() }
+        // Google Play does not allow links to other ways to pay
+        if (!BuildConfig.PLAY) group(R.string.section_donate) { Donate() }
     }
 }
 
@@ -658,8 +660,9 @@ private fun _openOverlaySettings(ctx: Context) {
     }
 }
 
-private val GROUPS = listOf(
-    R.string.section_server, R.string.section_connection, R.string.section_display, R.string.section_decode, R.string.section_developer, R.string.section_report, R.string.section_donate
+private val GROUPS = listOfNotNull(
+    R.string.section_server, R.string.section_connection, R.string.section_display, R.string.section_decode, R.string.section_developer, R.string.section_report,
+    if (BuildConfig.PLAY) null else R.string.section_donate
 )
 
 /** On a wide screen the groups stand on the left and one of them shows. On a phone they follow each other. */

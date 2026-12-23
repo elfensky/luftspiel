@@ -1,15 +1,12 @@
-name: Generate APK
+name: Build
 
-# The file keeps the upstream name: GitHub offers a manual start only for a workflow that also exists on `main`.
 on:
   # check only: no secrets, no artifact
   pull_request:
-    branches:
-      - "release/**"
-  # development version: signed APK as a build artifact, then a version tag
+    branches: [main]
+  # development version: signed APK and Google Play bundle as build artifacts, then a version tag
   push:
-    branches:
-      - "release/**"
+    branches: [main]
   # public release: gh workflow run apk.yml --ref v<version>
   workflow_dispatch:
 
@@ -73,17 +70,14 @@ jobs:
             build.gradle.kts
           cache-read-only: ${{ github.event_name == 'pull_request' }}
 
-      # Only a push to the release branch saves caches. A pull request reads them.
+      # Only a push to `main` saves caches. A pull request reads them.
       # The commits of the submodules and the build files are in the key: CMake never builds a changed OpenSSL again by itself.
       - name: Key of the native cache
         id: native-key
         run: |
           cpp=HEAD:app/src/main/cpp
           inputs=$(git rev-parse $cpp/CMakeLists.txt $cpp/cmake $cpp/third_party/openssl-cmake $cpp/third_party/ffmpeg)
-          # OpenSSL writes its build date into libcrypto.so. The date of its submodule makes a cached and a clean build the same.
-          epoch=$(git -C app/src/main/cpp/third_party/openssl-cmake log -1 --pretty=%ct)
-          echo "SOURCE_DATE_EPOCH=$epoch" >> "$GITHUB_ENV"
-          echo "key=native-$(echo "$inputs $epoch" | sha256sum | cut -c1-16)-" >> "$GITHUB_OUTPUT"
+          echo "key=native-$(echo "$inputs" | sha256sum | cut -c1-16)-" >> "$GITHUB_OUTPUT"
 
       - name: OpenSSL and FFmpeg from an earlier build
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -120,24 +114,36 @@ jobs:
           echo "$STORE" | base64 -d > upload.jks
           echo "$LOCAL" | base64 -d > local.properties
 
+      # The build for Google Play goes first. Its two checks also run on the full build, which has both parts:
+      # so a check that finds nothing at all fails.
       - name: Build
         run: |
+          has_donation() { unzip -p "$1" 'base/resources.pb' | grep -aq ko-fi; }
+          has_download() { grep -q '^androidx.media3.transformer.Transformer ' app/build/outputs/mapping/release/mapping.txt; }
+          aab=app/build/outputs/bundle/release/app-release.aab
+
+          ./gradlew bundleRelease -Pplay --stacktrace
+          mkdir -p out/play out/apk
+          cp $aab out/play/luftspiel-play.aab
+          ! has_donation $aab || { echo "::error::the Google Play build has the donation link"; exit 1; }
+          ! has_download || { echo "::error::the Google Play build has the video download"; exit 1; }
+
           ./gradlew assembleRelease bundleRelease --stacktrace
           rm -f upload.jks local.properties
+          cp app/build/outputs/apk/release/app-release*.apk out/apk/luftspiel.apk
+          has_donation $aab && has_download || { echo "::error::the full build misses a part, or the checks are broken"; exit 1; }
 
       - name: Version
         id: version
         run: echo "version=$(sed -n 's/.*versionName = "\(.*\)".*/\1/p' app/build.gradle.kts)" >> "$GITHUB_OUTPUT"
 
-      - name: Keep the signed APK
+      - name: Keep the signed files
         if: github.event_name == 'push'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: airplay-server
+          name: luftspiel
           if-no-files-found: error
-          path: |
-            app/build/outputs/apk/release/app-release.apk
-            app/build/outputs/bundle/release/app-release.aab
+          path: out
 
       # a source folder of OpenSSL exists only when this run compiled it
       - name: Native cache is new
@@ -222,7 +228,23 @@ jobs:
         run: |
           run=$(gh run list --workflow apk.yml --event push --commit "$GITHUB_SHA" --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty')
           [ -n "$run" ] || { echo "::error::no successful build of $GITHUB_SHA"; exit 1; }
-          gh run download "$run" --name airplay-server --dir out
+          gh run download "$run" --name luftspiel --dir out
+          code=$(sed -n 's/.*versionCode = \(.*\)/\1/p' app/build.gradle.kts)
+          mv out/apk/luftspiel.apk "out/luftspiel-${GITHUB_REF_NAME#v}.apk"
           # fails when the release exists: a published APK never changes
-          gh release create "$GITHUB_REF_NAME" --verify-tag --latest --title "$GITHUB_REF_NAME" --notes-file FORK.md \
-            out/apk/release/app-release.apk out/bundle/release/app-release.aab
+          gh release create "$GITHUB_REF_NAME" --verify-tag --latest --title "Luftspiel ${GITHUB_REF_NAME#v}" \
+            --notes-file "fastlane/metadata/android/en-US/changelogs/$code.txt" "out/luftspiel-${GITHUB_REF_NAME#v}.apk"
+
+      # docs/publishing.md: the first bundle goes to Google Play by hand, and the key comes from the Play Console
+      - name: Publish (Google Play, internal test)
+        env:
+          PLAY_KEY: ${{ secrets.PLAY_KEY }}
+          # an app that is not public yet accepts only "draft"
+          STATUS: ${{ vars.PLAY_RELEASE_STATUS || 'draft' }}
+        run: |
+          [ -n "$PLAY_KEY" ] || { echo "no Google Play key: skipped" >> "$GITHUB_STEP_SUMMARY"; exit 0; }
+          sudo gem install fastlane --version 2.243.0 --no-document
+          key=$(mktemp) && printf '%s' "$PLAY_KEY" > "$key"
+          fastlane supply --package_name ren.lav.luftspiel --json_key "$key" --metadata_path fastlane/metadata/android --aab out/play/luftspiel-play.aab \
+            --track internal --release_status "$STATUS"
+          rm -f "$key"

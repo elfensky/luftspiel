@@ -1,0 +1,6 @@
+First version with the name Luftspiel, and a new icon. Before, it was "AirPlay Server (fork)": install Luftspiel, then remove the old app.
+
+- Senders that paired with the PIN stay paired after a restart.
+- The receiver uses the name of the device until you choose another one.
+- Lip sync setting for video with a soundbar.
+- A TV no longer turns the screen for a tall video.

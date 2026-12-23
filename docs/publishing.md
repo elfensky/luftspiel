@@ -1,0 +1,38 @@
+# Builds and releases
+
+| Version | Where | Differences |
+|---|---|---|
+| Full | GitHub, F-Droid | - |
+| Google Play (`-Pplay`) | Google Play | No video download, no "Donate" group |
+
+- **Video download:** Google Play [lists it as a violation](https://support.google.com/googleplay/android-developer/answer/9888072) when an app saves copyrighted content without permission.
+- **Donation link:** the [payments policy](https://support.google.com/googleplay/android-developer/answer/9858738) forbids links to other ways to pay, also in the store listing. It names exceptions for tips, but not clearly for a Ko-fi link. So the Google Play version has no link. CI fails if the link or the downloader is in that build.
+- One signing key signs both versions, if the key is also set in the Play Console. An installed GitHub version can then update from Google Play, and the reverse.
+
+## Release
+
+1. A pull request to `main` raises `versionCode` and `versionName`, and adds `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt` (at most 500 characters).
+2. After the merge, CI builds both versions, signs them and makes the tag `v<version>`. This is a development version.
+3. Install that APK on a TV box and test it: `gh run download <run> --name luftspiel`.
+4. Publish the tested files:
+
+   ```bash
+   gh workflow run apk.yml --ref v<version>
+   ```
+
+   Always give `--ref`. The workflow makes the GitHub release and sends the bundle and the store listing to the internal test track of Google Play. The step to the public track is a button in the Play Console.
+
+GitHub keeps a build for 90 days. After that, publish a new version. Do not use a `skip ci` marker: it also skips the tag.
+
+## Google Play: once, by hand
+
+1. Create the app in the Play Console with the package ID `ren.lav.luftspiel`. In App signing, choose the own key before the first upload.
+2. Upload the first bundle (`play/luftspiel-play.aab` of the build) to the internal test track. The API accepts uploads only after this.
+3. Fill in the forms: data safety, content rating, foreground service (media playback, connected device), and "Display over other apps".
+4. Turn on Android TV under the form factors. Google then checks the TV quality rules.
+5. Create a service account in Google Cloud and invite it in the Play Console with the permission to release to test tracks. Its JSON key is the repository secret `PLAY_KEY`. Without this secret, CI skips Google Play.
+6. After the first public version, set the repository variable `PLAY_RELEASE_STATUS` to `completed`.
+
+## F-Droid: once
+
+F-Droid builds the full version from the tag. The recipe `metadata/ren.lav.luftspiel.yml` goes to [fdroiddata](https://gitlab.com/fdroid/fdroiddata) as a merge request. The build files hold the checksum and the build date of OpenSSL, so F-Droid can compare its build with the released APK.
