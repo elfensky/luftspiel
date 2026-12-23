@@ -40,9 +40,11 @@ class TelemetryTest {
     private fun serve(port: Int) = HttpServer.create(InetSocketAddress("127.0.0.1", port), 0).apply {
         createContext("/") { call ->
             val body = call.requestBody.let { if (call.requestHeaders.getFirst("Content-Encoding") == "gzip") GZIPInputStream(it) else it }
+            // before the test sees the message: it can change the next answer at once
+            val answer = status
             received += body.readBytes().decodeToString()
             Thread.sleep(delay)
-            call.sendResponseHeaders(status, 2)
+            call.sendResponseHeaders(answer, 2)
             call.responseBody.use { it.write("{}".toByteArray()) }
         }
         start()
@@ -201,6 +203,7 @@ class TelemetryTest {
         usageStart()
         Prefs.USAGE_STATS.write(prefs, true)
         status = 500
+        delay = 300
         Telemetry.used(date("2026-12-30 09"))
         assertEquals("/new", next(20)!!.getString("url"))
         status = 200
