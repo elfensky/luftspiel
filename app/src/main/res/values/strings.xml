@@ -281,11 +281,11 @@
     <string name="report_url" translatable="false">https://github.com/elfensky/luftspiel/issues</string>
     <string name="report_mail" translatable="false">support@drunik.be</string>
     <string name="setting_usage_stats">Share usage</string>
-    <string name="setting_usage_stats_desc">Which screens you open, and that music, a video or mirroring started, with the version of the app and of Android. Never what you play.</string>
+    <string name="setting_usage_stats_desc">At most one message per day: that the app was used, on which model, and if it is the first message this month or ever. Never what you play.</string>
     <string name="setting_crash_reports">Send crash reports</string>
     <string name="setting_crash_reports_desc">After a crash: the place in the code, the model of this device, and the version of the app and of Android. Never what you play.</string>
     <string name="telemetry_title">Help to improve Luftspiel?</string>
-    <string name="telemetry_desc">DRUNIK BV makes this app and wants to know what people use and where it fails. The data goes to its own server for at most 13 months, is never sold and is not for ads. Both are optional, and you can change them at any time in Settings &gt; Privacy.</string>
+    <string name="telemetry_desc">DRUNIK BV makes this app and wants to know how many devices use it and where it fails. The data goes to its own server for at most 13 months, is never sold and is not for ads. Both are optional, and you can change them at any time in Settings &gt; Privacy.</string>
     <string name="telemetry_policy">Privacy policy: %1$s</string>
     <string name="btn_no_thanks">No thanks</string>
     <string name="btn_save_choice">Save my choice</string>
