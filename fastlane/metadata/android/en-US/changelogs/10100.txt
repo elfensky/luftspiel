@@ -1,0 +1,3 @@
+The app now asks once if it may send usage statistics and crash reports to its developer. Both are off until you turn them on, and you can change them in Settings > Privacy.
+
+They never contain what you play, addresses or names. The privacy policy lists each field.

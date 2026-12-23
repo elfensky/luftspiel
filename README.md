@@ -2,7 +2,7 @@
 
 # Luftspiel
 
-Free AirPlay receiver for Android TV, TV boxes, tablets and phones. Send music, video or the whole screen from an iPhone, an iPad or a Mac to your TV. No account, no ads, no tracking ([privacy policy](docs/privacy.md)).
+Free AirPlay receiver for Android TV, TV boxes, tablets and phones. Send music, video or the whole screen from an iPhone, an iPad or a Mac to your TV. No account and no ads. Usage statistics and crash reports are off until you turn them on ([privacy policy](docs/privacy.md)).
 
 [![Release](https://img.shields.io/github/v/release/elfensky/luftspiel)](https://github.com/elfensky/luftspiel/releases/latest)
 [![Build](https://img.shields.io/github/actions/workflow/status/elfensky/luftspiel/apk.yml?branch=main&label=build)](https://github.com/elfensky/luftspiel/actions/workflows/apk.yml)

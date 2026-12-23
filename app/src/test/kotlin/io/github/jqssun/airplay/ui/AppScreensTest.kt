@@ -10,9 +10,11 @@ import android.graphics.Color
 import android.media.AudioManager
 import android.os.Looper
 import android.provider.Settings
+import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
@@ -20,6 +22,9 @@ import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertWidthIsAtLeast
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -56,6 +61,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowDialog
 import java.io.File
 
 private const val TV = "w960dp-h540dp-land-television-xhdpi"
@@ -88,7 +94,10 @@ class AppScreensTest {
     }).around(rule)
 
     private val viewModel by lazy {
-        MainViewModel(ApplicationProvider.getApplicationContext()).apply { set(Prefs.SERVER_NAME, "Living room") }
+        MainViewModel(ApplicationProvider.getApplicationContext()).apply {
+            set(Prefs.SERVER_NAME, "Living room")
+            chooseTelemetry(usage = false, crashes = false)
+        }
     }
 
     // the service fills these states; no service runs here
@@ -140,8 +149,7 @@ class AppScreensTest {
     }
 
     // the picture is in build/app-screens for a look by eye
-    private fun picture(name: String) {
-        val view = rule.activity.window.decorView
+    private fun picture(name: String, view: View = rule.activity.window.decorView) {
         val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
         rule.runOnUiThread { view.draw(Canvas(bitmap)) }
         File("build/app-screens").apply { mkdirs() }.resolve("$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
@@ -177,12 +185,46 @@ class AppScreensTest {
     fun `a TV shows both codes for a bug report`() {
         remote()
         start()
-        keys("roddddd")
+        keys("rodddddd")
         rule.onNodeWithText("Report a problem").assertIsFocused()
         rule.onNodeWithContentDescription("QR code for the issues page on GitHub").assertIsDisplayed()
         rule.onNodeWithContentDescription("QR code for an email to support").assertIsDisplayed()
-        rule.onNodeWithText("Privacy policy").assertIsDisplayed()
         picture("tv-report")
+    }
+
+    @Test
+    fun `a TV asks once and sends nothing without a yes`() {
+        remote()
+        viewModel.set(Prefs.TELEMETRY_CHOICE, "")
+        start()
+        rule.onNodeWithText("Help to improve Luftspiel?").assertIsDisplayed()
+        rule.onNodeWithText("Save my choice").assertIsDisplayed()
+        // a remote moves between the boxes only, so text that must scroll stays out of reach
+        assertEquals(0f, rule.onNode(hasScrollAction() and hasAnyAncestor(isDialog())).fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange].maxValue())
+        picture("tv-telemetry", ShadowDialog.getLatestDialog().window!!.decorView)
+        rule.onNodeWithText("No thanks").performClick()
+        rule.onNodeWithText("Help to improve Luftspiel?").assertDoesNotExist()
+        assertEquals(false to false, viewModel.pref(Prefs.USAGE_STATS).value to viewModel.pref(Prefs.CRASH_REPORTS).value)
+    }
+
+    @Test
+    @Config(qualifiers = SMALL_PHONE)
+    fun `each choice counts for itself, and the settings can take it back`() {
+        viewModel.set(Prefs.TELEMETRY_CHOICE, "")
+        start()
+        rule.onNodeWithText("Send crash reports").performScrollTo().performClick()
+        // another device looks at the receiver for a moment
+        state("connectionCount", 1); rule.waitForIdle()
+        state("connectionCount", 0); rule.waitForIdle()
+        picture("small-phone-telemetry", ShadowDialog.getLatestDialog().window!!.decorView)
+        rule.onNodeWithText("Save my choice").performClick()
+        rule.waitForIdle()
+        assertEquals(false to true, viewModel.pref(Prefs.USAGE_STATS).value to viewModel.pref(Prefs.CRASH_REPORTS).value)
+        rule.onNodeWithText("Settings").performClick()
+        rule.onNodeWithText("Send crash reports").performScrollTo().performClick()
+        rule.waitForIdle()
+        picture("small-phone-privacy")
+        assertEquals(false, viewModel.pref(Prefs.CRASH_REPORTS).value)
     }
 
     @Test
@@ -203,7 +245,7 @@ class AppScreensTest {
     fun `the donation code is on the screen of a TV`() {
         remote()
         start()
-        keys("rodddddd")
+        keys("roddddddd")
         rule.onNodeWithText("Donate").assertIsFocused()
         rule.onNodeWithContentDescription("QR code for the Ko-fi page").assertIsDisplayed()
         rule.onNodeWithText("ko-fi.com/elfensky").assertIsDisplayed()

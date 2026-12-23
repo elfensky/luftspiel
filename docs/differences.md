@@ -48,6 +48,7 @@ Features:
 
 ## Changes in Luftspiel
 
+- Usage statistics and crash reports, off until the user turns them on. The app asks once ([privacy policy](privacy.md)).
 - New setting "When AirPlay stops": previous screen (default, the behaviour of #98), home screen, or stay. The home-screen intent comes from [#85](https://github.com/jqssun/android-airplay-server/pull/85) (by philsaino). It acts only while the receiver is on screen.
 - The DACP one-shot query (#108) no longer stops the app on a network error.
 - An HTTPS video playlist with plain-HTTP segments (#86) plays again.

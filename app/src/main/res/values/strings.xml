@@ -82,6 +82,7 @@
     <string name="section_display">Display</string>
     <string name="section_decode">Playback</string>
     <string name="section_developer">Developer</string>
+    <string name="section_privacy">Privacy</string>
     <string name="section_report">Report a problem</string>
     <string name="section_donate">Donate</string>
 
@@ -279,8 +280,17 @@
     <string name="report_qr_mail">QR code for an email to support</string>
     <string name="report_url" translatable="false">https://github.com/elfensky/luftspiel/issues</string>
     <string name="report_mail" translatable="false">support@drunik.be</string>
+    <string name="setting_usage_stats">Share usage</string>
+    <string name="setting_usage_stats_desc">Which screens you open, and that music, a video or mirroring started, with the version of the app and of Android. Never what you play.</string>
+    <string name="setting_crash_reports">Send crash reports</string>
+    <string name="setting_crash_reports_desc">After a crash: the place in the code, the model of this device, and the version of the app and of Android. Never what you play.</string>
+    <string name="telemetry_title">Help to improve Luftspiel?</string>
+    <string name="telemetry_desc">DRUNIK BV makes this app and wants to know what people use and where it fails. The data goes to its own server for at most 13 months, is never sold and is not for ads. Both are optional, and you can change them at any time in Settings &gt; Privacy.</string>
+    <string name="telemetry_policy">Privacy policy: %1$s</string>
+    <string name="btn_no_thanks">No thanks</string>
+    <string name="btn_save_choice">Save my choice</string>
     <string name="privacy_title">Privacy policy</string>
-    <string name="privacy_desc">Luftspiel has no account, no ads and no tracking. It sends no data to its developer. The log stays on this device until you export it. Full text:</string>
+    <string name="privacy_desc">Luftspiel has no account and no ads. It sends nothing to its developer while the two switches here are off. The log stays on this device until you export it. Full text:</string>
     <string name="privacy_url" translatable="false">https://github.com/elfensky/luftspiel/blob/main/docs/privacy.md</string>
     <string name="donate_title">Support Luftspiel</string>
     <string name="donate_desc">The app is free, and all features stay free. If you like it, you can give a small amount on Ko-fi.</string>

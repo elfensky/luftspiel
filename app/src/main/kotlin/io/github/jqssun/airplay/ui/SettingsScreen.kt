@@ -116,6 +116,8 @@ fun SettingsScreen(viewModel: MainViewModel, onLogs: () -> Unit, onBack: () -> U
     val audioCushionMs by viewModel.pref(Prefs.AUDIO_CUSHION_MS).collectAsState()
     val audioAdaptiveStep by viewModel.pref(Prefs.AUDIO_ADAPTIVE_STEP).collectAsState()
     val oboeBufferFrames by viewModel.pref(Prefs.OBOE_BUFFER_FRAMES).collectAsState()
+    val usageStats by viewModel.pref(Prefs.USAGE_STATS).collectAsState()
+    val crashReports by viewModel.pref(Prefs.CRASH_REPORTS).collectAsState()
     val tri = listOf(
         Prefs.AUTO to stringResource(R.string.chip_auto),
         Prefs.ON to stringResource(R.string.chip_on),
@@ -668,10 +670,24 @@ fun SettingsScreen(viewModel: MainViewModel, onLogs: () -> Unit, onBack: () -> U
                 )
             }
         }
-        group(R.string.section_report) {
-            ReportBugs()
+        group(R.string.section_privacy) {
+            SettingSwitch(
+                title = stringResource(R.string.setting_usage_stats),
+                description = stringResource(R.string.setting_usage_stats_desc),
+                checked = usageStats,
+                onCheckedChange = { viewModel.chooseTelemetry(usage = it, crashes = crashReports) }
+            )
+
+            SettingSwitch(
+                title = stringResource(R.string.setting_crash_reports),
+                description = stringResource(R.string.setting_crash_reports_desc),
+                checked = crashReports,
+                onCheckedChange = { viewModel.chooseTelemetry(usage = usageStats, crashes = it) }
+            )
+
             Privacy()
         }
+        group(R.string.section_report) { ReportBugs() }
         // Google Play does not allow links to other ways to pay
         if (!BuildConfig.PLAY) group(R.string.section_donate) { Donate() }
     }
@@ -691,7 +707,7 @@ private fun _openOverlaySettings(ctx: Context) {
 }
 
 private val GROUPS = listOfNotNull(
-    R.string.section_server, R.string.section_connection, R.string.section_display, R.string.section_decode, R.string.section_developer, R.string.section_report,
+    R.string.section_server, R.string.section_connection, R.string.section_display, R.string.section_decode, R.string.section_developer, R.string.section_privacy, R.string.section_report,
     if (BuildConfig.PLAY) null else R.string.section_donate
 )
 

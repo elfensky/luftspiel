@@ -15,7 +15,8 @@ MADE FOR THE REMOTE
 - Light, dark and black (OLED) themes with an accent color of your choice
 
 PRIVATE AND FREE
-- No account, no ads, no tracking
+- No account and no ads
+- Usage statistics and crash reports are off until you turn them on
 - Optional PIN pairing
 - Free software under the GPLv3 license. Source code: github.com/elfensky/luftspiel
 
