@@ -108,7 +108,9 @@ jobs:
       # The only step that writes the build cache, and it runs before the signing key exists.
       - name: Unit tests, native code, R8 and lint
         run: |
-          ./gradlew --build-cache testDebugUnitTest mergeReleaseNativeLibs minifyReleaseWithR8 lintVitalRelease --stacktrace
+          # Maven Central answers 429 to GitHub's shared machines for large files; Gradle gives up after 3 s by default
+          ./gradlew -Dorg.gradle.internal.repository.max.tentatives=8 -Dorg.gradle.internal.repository.initial.backoff=2000 \
+            --build-cache testDebugUnitTest mergeReleaseNativeLibs minifyReleaseWithR8 lintVitalRelease --stacktrace
 
       - name: Signing key
         if: github.event_name == 'push'
