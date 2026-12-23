@@ -66,16 +66,20 @@ jobs:
         with:
           distribution: "zulu"
           java-version: "21"
-          cache: "gradle"
-          # without app/build.gradle.kts: the version number in it changes in each code pull request
-          cache-dependency-path: |
-            gradle/libs.versions.toml
-            gradle/wrapper/gradle-wrapper.properties
-            settings.gradle.kts
-            build.gradle.kts
-          cache-read-only: ${{ github.event_name == 'pull_request' }}
 
-      # Only a push to `main` saves caches. A pull request reads them.
+      # Only a push to `main` saves caches. A pull request reads them. keep-caches.yml uses two of them, with the same paths.
+      # Not the cache of setup-java: it has no restore-keys, so one new version would download all files again.
+      # The key is without app/build.gradle.kts: the version number in it changes in each code pull request.
+      - name: Gradle and the libraries
+        id: libraries
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/wrapper
+          key: libraries-${{ hashFiles('gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties', 'settings.gradle.kts', 'build.gradle.kts') }}
+          restore-keys: libraries-
+
       # The commits of the submodules and the build files are in the key: CMake never builds a changed OpenSSL again by itself.
       - name: Key of the native cache
         id: native-key
@@ -104,6 +108,7 @@ jobs:
         with:
           path: ~/.m2/repository/org/robolectric
           key: robolectric-${{ hashFiles('gradle/libs.versions.toml', 'app/src/test/resources/**/robolectric.properties') }}
+          restore-keys: robolectric-
 
       # The only step that writes the build cache, and it runs before the signing key exists.
       - name: Unit tests, native code, R8 and lint
@@ -176,6 +181,15 @@ jobs:
         with:
           path: ~/.gradle/caches/build-cache-1
           key: gradle-build-${{ github.run_id }}
+
+      - name: Save Gradle and the libraries
+        if: github.event_name == 'push' && steps.libraries.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/wrapper
+          key: ${{ steps.libraries.outputs.cache-primary-key }}
 
       - name: Save the Android jars for Robolectric
         if: github.event_name == 'push' && steps.robolectric.outputs.cache-hit != 'true'
