@@ -53,6 +53,11 @@ jobs:
           git fetch --no-tags --depth=1 --no-recurse-submodules origin "$base"
           scripts/check-version-raise.sh FETCH_HEAD
 
+      - name: The version has release notes
+        run: |
+          notes=fastlane/metadata/android/en-US/changelogs/$(sed -n 's/.*versionCode = \(.*\)/\1/p' app/build.gradle.kts).txt
+          [ -s "$notes" ] && [ "$(wc -m < "$notes")" -le 500 ] || { echo "::error::$notes: write the changes in 1 to 500 characters"; exit 1; }
+
       - name: Native tests (UxPlay patch series, RTP buffer, timeline)
         run: python3 tests/native/run_tests.py --udp
 
@@ -118,7 +123,7 @@ jobs:
       # so a check that finds nothing at all fails.
       - name: Build
         run: |
-          has_donation() { unzip -p "$1" 'base/resources.pb' | grep -aq ko-fi; }
+          has_donation() { unzip -l "$1" | grep -q ic_kofi_cup || unzip -p "$1" base/resources.pb | grep -aq ko-fi; }
           has_download() { grep -q '^androidx.media3.transformer.Transformer ' app/build/outputs/mapping/release/mapping.txt; }
           aab=app/build/outputs/bundle/release/app-release.aab
 
@@ -130,7 +135,9 @@ jobs:
 
           ./gradlew assembleRelease bundleRelease --stacktrace
           rm -f upload.jks local.properties
-          cp app/build/outputs/apk/release/app-release*.apk out/apk/luftspiel.apk
+          # a pull request has no key; a push must be signed
+          [ "$GITHUB_EVENT_NAME" != push ] || unsigned=
+          cp "app/build/outputs/apk/release/app-release${unsigned--unsigned}.apk" out/apk/luftspiel.apk
           has_donation $aab && has_download || { echo "::error::the full build misses a part, or the checks are broken"; exit 1; }
 
       - name: Version
@@ -235,14 +242,31 @@ jobs:
           gh release create "$GITHUB_REF_NAME" --verify-tag --latest --title "Luftspiel ${GITHUB_REF_NAME#v}" \
             --notes-file "fastlane/metadata/android/en-US/changelogs/$code.txt" "out/luftspiel-${GITHUB_REF_NAME#v}.apk"
 
+  # a job of its own: "Re-run failed jobs" repeats only this part, and fastlane gets no write access to the repository
+  play:
+    if: github.event_name == 'workflow_dispatch'
+    needs: release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
       # docs/publishing.md: the first bundle goes to Google Play by hand, and the key comes from the Play Console
       - name: Publish (Google Play, internal test)
         env:
+          GH_TOKEN: ${{ github.token }}
           PLAY_KEY: ${{ secrets.PLAY_KEY }}
           # an app that is not public yet accepts only "draft"
           STATUS: ${{ vars.PLAY_RELEASE_STATUS || 'draft' }}
         run: |
           [ -n "$PLAY_KEY" ] || { echo "no Google Play key: skipped" >> "$GITHUB_STEP_SUMMARY"; exit 0; }
+          run=$(gh run list --workflow apk.yml --event push --commit "$GITHUB_SHA" --status success --limit 1 --json databaseId --jq '.[0].databaseId')
+          gh run download "$run" --name luftspiel --dir out
+          unset GH_TOKEN
           sudo gem install fastlane --version 2.243.0 --no-document
           key=$(mktemp) && printf '%s' "$PLAY_KEY" > "$key"
           fastlane supply --package_name ren.lav.luftspiel --json_key "$key" --metadata_path fastlane/metadata/android --aab out/play/luftspiel-play.aab \

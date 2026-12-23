@@ -6,7 +6,7 @@
 | Google Play (`-Pplay`) | Google Play | No video download, no "Donate" group |
 
 - **Video download:** Google Play [lists it as a violation](https://support.google.com/googleplay/android-developer/answer/9888072) when an app saves copyrighted content without permission.
-- **Donation link:** the [payments policy](https://support.google.com/googleplay/android-developer/answer/9858738) forbids links to other ways to pay, also in the store listing. It names exceptions for tips, but not clearly for a Ko-fi link. So the Google Play version has no link. CI fails if the link or the downloader is in that build.
+- **Donation link:** the [payments policy](https://support.google.com/googleplay/android-developer/answer/9858738) forbids links to other ways to pay, also in the store listing. It names exceptions for tips, but not clearly for a Ko-fi link. So the Google Play version has no link. CI fails if the link, the cup of Ko-fi or the downloader is in that build.
 - One signing key signs both versions, if the key is also set in the Play Console. An installed GitHub version can then update from Google Play, and the reverse.
 
 ## Release
@@ -20,7 +20,7 @@
    gh workflow run apk.yml --ref v<version>
    ```
 
-   Always give `--ref`. The workflow makes the GitHub release and sends the bundle and the store listing to the internal test track of Google Play. The step to the public track is a button in the Play Console.
+   Always give `--ref`. The workflow makes the GitHub release and sends the bundle to the internal test track of Google Play. The step to the public track is a button in the Play Console. The store listing (texts and pictures) has no track: the workflow updates it for everybody. If only Google Play fails, start "Re-run failed jobs".
 
 GitHub keeps a build for 90 days. After that, publish a new version. Do not use a `skip ci` marker: it also skips the tag.
 

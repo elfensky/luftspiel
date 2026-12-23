@@ -74,7 +74,7 @@ Decided on 2026-12-22, done in version 1.0.0. All parts changed in one version, 
 ## Stores
 
 - [ ] F-Droid: merge request to fdroiddata. F-Droid asks for 6 months of public development, with exceptions, so it can refuse for now.
-- [ ] Google Play: the steps by hand in [publishing.md](publishing.md#google-play-once-by-hand). A personal account made after 2023-11-13 also needs [12 testers for 14 days](https://support.google.com/googleplay/android-developer/answer/14151465).
+- [ ] Google Play: the steps by hand in [publishing.md](publishing.md#google-play-once-by-hand). The rule of 12 testers for 14 days is for personal accounts only, and does not apply here.
 
 Known risk: UxPlay calls the legal status of its FairPlay library unclear. A complaint can remove the app from a store.
 

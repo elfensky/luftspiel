@@ -1077,6 +1077,8 @@ private fun ReportCode(@DrawableRes code: Int, description: String, label: Strin
 /** A phone opens the link; a TV often has no browser, so a phone scans the code. */
 @Composable
 private fun Donate() {
+    // R8 then removes the texts and the pictures from the Google Play build
+    if (BuildConfig.PLAY) return
     val url = stringResource(R.string.donate_url)
     val links = LocalUriHandler.current
     val open = { runCatching { links.openUri(url) }; Unit }

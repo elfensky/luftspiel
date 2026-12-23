@@ -106,7 +106,7 @@ adb shell settings put global tether_force_usb_functions 1
 flowchart LR
     AppleDevice["Apple Device (Sender)"]
     UxPlay["UxPlay (C/JNI)<br/>RAOP + mDNS<br/>FairPlay + HLS"]
-    AndroidApp["Android (Receiver)<br/>MediaCodec + AudioTrack<br/>ExoPlayer (HLS)"]
+    AndroidApp["Android (Receiver)<br/>MediaCodec + Oboe<br/>ExoPlayer (HLS)"]
 
     AppleDevice -- "RAOP / HLS" --> UxPlay
     UxPlay --> AndroidApp

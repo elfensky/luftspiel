@@ -32,7 +32,7 @@
         android:banner="@drawable/banner"
         android:label="@string/app_name"
         android:supportsRtl="true"
-        android:theme="@style/Theme.AirPlayServer">
+        android:theme="@style/Theme.Luftspiel">
 
         <activity
             android:name=".MainActivity"
