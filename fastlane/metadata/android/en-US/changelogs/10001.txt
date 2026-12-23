@@ -1,1 +1,2 @@
-The same app as 1.0.0. The release build changed, so that F-Droid can prove that this app comes from the public source code.
+- A video no longer plays hidden behind the screen saver when Luftspiel is already open on the TV. Tested on Android 9. Android 15 and later limit this.
+- F-Droid can now prove that this app comes from the public source code.

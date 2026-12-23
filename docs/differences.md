@@ -13,7 +13,7 @@ Bug fixes:
 
 - [#75](https://github.com/jqssun/android-airplay-server/pull/75) Fix idle HLS crashes and restore the background receiver (by StixHub)
 - [#103](https://github.com/jqssun/android-airplay-server/pull/103) Redact AirPlay Video URLs in logs (by Siddhant)
-- [#104](https://github.com/jqssun/android-airplay-server/pull/104) Wake the screen when an AirPlay sender connects (by eoleedi)
+- [#104](https://github.com/jqssun/android-airplay-server/pull/104) Wake the screen when an AirPlay sender connects (by eoleedi). From 1.0.1 this also ends the screen saver when the app is already open. Android 15 and later ignore that part, and it is not tested there.
 - [#68](https://github.com/jqssun/android-airplay-server/pull/68) AirPlay Video: fall back to other decoders, then H.264, on decoder errors (by MoonZhe)
 - [#102](https://github.com/jqssun/android-airplay-server/pull/102) Hold at the end of an AirPlay video instead of ending the session (by Siddhant)
 - [#86](https://github.com/jqssun/android-airplay-server/pull/86) Fix direct HLS playback and use HTTP/2 for HTTPS video (by dypaul)
