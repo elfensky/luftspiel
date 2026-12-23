@@ -37,7 +37,7 @@ GitHub keeps a build for 90 days. After that, publish a new version. Do not use 
 2. Upload the first bundle (`play/luftspiel-play.aab` of the build) to the internal test track. The API accepts uploads only after this.
 3. Fill in the forms: trader status of the account, data safety, content rating, foreground service (media playback, connected device), and "Display over other apps". Google removes an app without the data safety form, also when the app collects nothing.
    Data safety, from version 1.1.0: "App interactions" (purpose: analytics), and "Crash logs" and "Diagnostics" (purpose: app functionality). Each is collected, not shared, optional, and encrypted in transit. A user can ask for deletion.
-   The [privacy policy](https://github.com/elfensky/luftspiel/blob/main/docs/privacy.md) is [necessary for each app](https://support.google.com/googleplay/android-developer/answer/10144311). Change it when the app uses other data. The app shows the same address under "Report a problem".
+   The [privacy policy](https://github.com/elfensky/luftspiel/blob/main/docs/privacy.md) is [necessary for each app](https://support.google.com/googleplay/android-developer/answer/10144311). Change it when the app uses other data. The app shows the same address in the settings, under "Privacy".
 4. Turn on Android TV under the form factors. Google then checks the TV quality rules.
 5. Create a service account in Google Cloud and invite it in the Play Console with the permission to release to test tracks. Its JSON key is the repository secret `PLAY_KEY`. Without this secret, CI skips Google Play.
 6. After the first public version, set the repository variable `PLAY_RELEASE_STATUS` to `completed`.

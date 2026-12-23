@@ -579,8 +579,11 @@ fun MainScreen(
 
     // once, and never over something that plays
     val telemetryChoice by viewModel.pref(Prefs.TELEMETRY_CHOICE).collectAsState()
+    // kept here: a short connection takes the question away for a moment, but not the ticks
+    val usageTick = rememberSaveable { mutableStateOf(false) }
+    val crashTick = rememberSaveable { mutableStateOf(false) }
     if (telemetryChoice.isEmpty() && tab == Tab.OVERVIEW && connections == 0 && pin == null) {
-        TelemetryQuestion(viewModel::chooseTelemetry)
+        TelemetryQuestion(usageTick, crashTick, viewModel::chooseTelemetry)
     }
 
     // pin dialog
@@ -606,9 +609,9 @@ fun MainScreen(
 
 /** Nothing is on before the user chooses it, and "No thanks" is as easy as the other button. */
 @Composable
-private fun TelemetryQuestion(onChoose: (usage: Boolean, crashes: Boolean) -> Unit) {
-    var usage by rememberSaveable { mutableStateOf(false) }
-    var crashes by rememberSaveable { mutableStateOf(false) }
+private fun TelemetryQuestion(usageTick: MutableState<Boolean>, crashTick: MutableState<Boolean>, onChoose: (usage: Boolean, crashes: Boolean) -> Unit) {
+    var usage by usageTick
+    var crashes by crashTick
     AlertDialog(
         onDismissRequest = { onChoose(false, false) },
         // the default width can be 320dp on a TV, so small that the text must scroll, and a remote cannot do that

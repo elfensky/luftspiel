@@ -213,6 +213,9 @@ class AppScreensTest {
         viewModel.set(Prefs.TELEMETRY_CHOICE, "")
         start()
         rule.onNodeWithText("Send crash reports").performScrollTo().performClick()
+        // another device looks at the receiver for a moment
+        state("connectionCount", 1); rule.waitForIdle()
+        state("connectionCount", 0); rule.waitForIdle()
         picture("small-phone-telemetry", ShadowDialog.getLatestDialog().window!!.decorView)
         rule.onNodeWithText("Save my choice").performClick()
         rule.waitForIdle()

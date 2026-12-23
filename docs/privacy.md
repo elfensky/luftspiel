@@ -23,7 +23,7 @@ The app asks once, and works the same when you refuse. Each setting counts for i
 | | Share usage | Send crash reports |
 |---|---|---|
 | Purpose | To know which parts of the app people use | To find and repair faults |
-| Sent | The screen that you open in the app (start, settings, logs), and that music, a video or mirroring started. The version of the app and of Android, TV or mobile, and the time. A random number that changes each day and at each start of the app | After a crash: the type of the error, the place in the code and the loaded program libraries. The version of the app and of Android, GitHub or Google Play version, the manufacturer, model and processor type of the device, and the time |
+| Sent | The screen that you open in the app (start, settings, logs), and that music, a video or mirroring started. The version of the app and of Android, TV or mobile, and the time. A random number that changes each day and at each start of the app | After a crash: the type of the error, the place in the code and the loaded program libraries. The version of the app and of Android, GitHub or Google Play version, the manufacturer, model and processor type of the device, and the time. The version of the library that makes the report, and random numbers for this report and this run of the app |
 | Kept | 13 months, then only totals per month | 90 days |
 
 Neither contains titles, video addresses, the name of the receiver, data of the sender, the log, or the text of an error message. The number cannot connect one day with another, and is not in a crash report.

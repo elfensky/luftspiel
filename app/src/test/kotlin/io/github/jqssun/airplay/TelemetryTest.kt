@@ -33,10 +33,13 @@ private const val DAY = 86_400_000L
 class TelemetryTest {
     private val app = ApplicationProvider.getApplicationContext<Application>()
     private val received = LinkedBlockingQueue<String>()
-    private val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0).apply {
+    @Volatile private var delay = 0L
+    private var server = serve(0)
+    private fun serve(port: Int) = HttpServer.create(InetSocketAddress("127.0.0.1", port), 0).apply {
         createContext("/") { call ->
             val body = call.requestBody.let { if (call.requestHeaders.getFirst("Content-Encoding") == "gzip") GZIPInputStream(it) else it }
             received += body.readBytes().decodeToString()
+            Thread.sleep(delay)
             call.sendResponseHeaders(200, 2)
             call.responseBody.use { it.write("{}".toByteArray()) }
         }
@@ -47,6 +50,7 @@ class TelemetryTest {
     @After
     fun stop() {
         Telemetry.crashReports(app, false)
+        Telemetry.usageStats(false)
         server.stop(0)
     }
 
@@ -92,6 +96,36 @@ class TelemetryTest {
         Telemetry.crashReports(app, false)
         assertFalse(Sentry.isEnabled())
         assertFalse(waiting.exists())
+        server = serve(server.address.port)
+        Telemetry.crashReports(app, true, dsn)
+        assertNull(received.poll(3, TimeUnit.SECONDS))
+    }
+
+    @Test
+    fun `off does not wait for a slow server, and sends no more reports to it`() {
+        delay = 1_000
+        Telemetry.crashReports(app, true, dsn)
+        repeat(3) { Sentry.captureException(IllegalStateException()) }
+        received.poll(20, TimeUnit.SECONDS)!!
+        val start = System.nanoTime()
+        Telemetry.crashReports(app, false)
+        val ms = (System.nanoTime() - start) / 1_000_000
+        assertTrue("$ms ms", ms < 900)
+        assertNull(received.poll(3, TimeUnit.SECONDS))
+    }
+
+    @Test
+    fun `statistics go out only while the switch is on`() {
+        Telemetry.umamiUrl = "http://127.0.0.1:${server.address.port}/"
+        Telemetry.umamiWebsite = "site"
+        Telemetry.screen("before")
+        assertNull(received.poll(1, TimeUnit.SECONDS))
+        Telemetry.usageStats(true)
+        Telemetry.screen("settings")
+        assertTrue("/settings" in received.poll(20, TimeUnit.SECONDS)!!)
+        Telemetry.usageStats(false)
+        Telemetry.event("video")
+        assertNull(received.poll(1, TimeUnit.SECONDS))
     }
 
     @Test
@@ -115,6 +149,7 @@ class TelemetryTest {
 
     @Test
     fun `statistics hide the address, and the visitor changes each day and after off`() {
+        Telemetry.usageStats(true)
         val first = Telemetry.payload("/settings", null, 5 * DAY).getJSONObject("payload")
         assertEquals("127.0.0.1", first.getString("ip"))
         assertEquals("/settings", first.getString("url"))

@@ -41,7 +41,9 @@ object Telemetry {
     private val io = CoroutineScope(Dispatchers.IO)
     private val http by lazy { OkHttpClient() }
     private var device = "mobile"
-    @Volatile private var usage = false
+    internal var umamiUrl = BuildConfig.UMAMI_URL
+    internal var umamiWebsite = BuildConfig.UMAMI_WEBSITE
+    private var usage = false
     // one run of the app on one day; never stored
     private var visitor = UUID.randomUUID()
     private var visitorDay = 0L
@@ -66,23 +68,27 @@ object Telemetry {
 
     fun event(name: String) = send("/", name)
 
+    @Synchronized
     internal fun usageStats(on: Boolean) {
+        if (usage && !on) {
+            http.dispatcher.cancelAll()
+            visitorDay = 0
+        }
         usage = on
-        if (on) return
-        http.dispatcher.cancelAll()
-        synchronized(this) { visitorDay = 0 }
     }
 
+    // one lock with "off", so that nothing slips through after it
+    @Synchronized
     private fun send(path: String, event: String?) {
         if (!usage) return
         val body = payload(path, event).toString()
-        if (BuildConfig.UMAMI_WEBSITE.isEmpty()) {
+        if (umamiWebsite.isEmpty()) {
             Log.d(TAG, "not sent, this build has no website ID: $body")
             return
         }
         // no queue: what fails is lost, so nothing can go out after the user turned it off
         http.newCall(
-            Request.Builder().url(BuildConfig.UMAMI_URL)
+            Request.Builder().url(umamiUrl)
                 // Umami drops a request that does not look like a browser
                 .header("User-Agent", "Mozilla/5.0 (Linux; Android ${Build.VERSION.RELEASE}) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36")
                 .post(body.toRequestBody("application/json".toMediaType())).build()
@@ -93,23 +99,19 @@ object Telemetry {
     }
 
     internal fun payload(path: String, event: String?, now: Long = System.currentTimeMillis()): JSONObject {
-        val id = synchronized(this) {
-            if (now / DAY_MS != visitorDay) {
-                visitorDay = now / DAY_MS
-                visitor = UUID.randomUUID()
-            }
-            visitor
+        if (now / DAY_MS != visitorDay) {
+            visitorDay = now / DAY_MS
+            visitor = UUID.randomUUID()
         }
         val payload = JSONObject()
-            .put("website", BuildConfig.UMAMI_WEBSITE).put("hostname", "luftspiel.app").put("url", path)
+            .put("website", umamiWebsite).put("hostname", "luftspiel.app").put("url", path)
             .put("tag", BuildConfig.VERSION_NAME).put("os", "Android ${Build.VERSION.RELEASE}").put("device", device)
             // Umami then uses neither the real address nor the place that belongs to it
-            .put("ip", "127.0.0.1").put("id", id.toString())
+            .put("ip", "127.0.0.1").put("id", visitor.toString())
         if (event != null) payload.put("name", event)
         return JSONObject().put("type", "event").put("payload", payload)
     }
 
-    @Synchronized
     internal fun crashReports(app: Application, on: Boolean, dsn: String = BuildConfig.GLITCHTIP_DSN) {
         if (on) {
             if (dsn.isEmpty()) Log.d(TAG, "no crash reports, this build has no DSN")
@@ -126,13 +128,15 @@ object Telemetry {
                 o.isEnableAutoSessionTracking = false
                 o.isSendClientReports = false
                 o.isCollectAdditionalContext = false
-                // "off" must not first send what waits
-                o.shutdownTimeoutMillis = 0
                 o.setBeforeSend { event, _ -> scrub(event) }
             }
             return
         }
-        if (Sentry.isEnabled()) Sentry.close()
+        if (Sentry.isEnabled()) {
+            // "off" must not first send what waits
+            Sentry.getCurrentScopes().options.run { shutdownTimeoutMillis = 0; flushTimeoutMillis = 0 }
+            Sentry.close()
+        }
         // a crash from before "off" must not go out after a later "on"
         File(app.cacheDir, "sentry").deleteRecursively()
         File(app.filesDir, "INSTALLATION").delete()
