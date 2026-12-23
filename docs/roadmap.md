@@ -73,7 +73,7 @@ Decided on 2026-12-22, done in version 1.0.0. All parts changed in one version, 
 
 ## Stores
 
-- [ ] F-Droid: merge request to fdroiddata, from version 1.0.1. F-Droid asks for 6 months of public development, with exceptions, so it can refuse for now.
+- [ ] F-Droid: apply again on 2027-06-24 ([#6](https://github.com/elfensky/luftspiel/issues/6)). The [first request](https://gitlab.com/fdroid/fdroiddata/-/merge_requests/63818) was closed on 2026-12-23, only because Luftspiel has less than 6 months of public maintenance. The recipe and the identical build are ready.
 - [ ] Google Play: the steps by hand in [publishing.md](publishing.md#google-play-once-by-hand). The rule of 12 testers for 14 days is for personal accounts only, and does not apply here.
 
 Known risk: UxPlay calls the legal status of its FairPlay library unclear. A complaint can remove the app from a store.
