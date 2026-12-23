@@ -181,6 +181,7 @@ class AppScreensTest {
         rule.onNodeWithText("Report a problem").assertIsFocused()
         rule.onNodeWithContentDescription("QR code for the issues page on GitHub").assertIsDisplayed()
         rule.onNodeWithContentDescription("QR code for an email to support").assertIsDisplayed()
+        rule.onNodeWithText("Privacy policy").assertIsDisplayed()
         picture("tv-report")
     }
 
@@ -194,6 +195,8 @@ class AppScreensTest {
         picture("phone-report")
         rule.onNodeWithText("Email").performClick()
         assertEquals("mailto:support@drunik.be", shadowOf(rule.activity).nextStartedActivity.dataString)
+        rule.onNodeWithText("Privacy policy").performScrollTo().performClick()
+        assertEquals("https://github.com/elfensky/luftspiel/blob/main/docs/privacy.md", shadowOf(rule.activity).nextStartedActivity.dataString)
     }
 
     @Test

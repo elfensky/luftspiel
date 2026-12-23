@@ -271,6 +271,9 @@
     <string name="report_qr_mail">QR code for an email to support</string>
     <string name="report_url" translatable="false">https://github.com/elfensky/luftspiel/issues</string>
     <string name="report_mail" translatable="false">support@drunik.be</string>
+    <string name="privacy_title">Privacy policy</string>
+    <string name="privacy_desc">Luftspiel has no account, no ads and no tracking. It sends no data to its developer. The log stays on this device until you export it. Full text:</string>
+    <string name="privacy_url" translatable="false">https://github.com/elfensky/luftspiel/blob/main/docs/privacy.md</string>
     <string name="donate_title">Support Luftspiel</string>
     <string name="donate_desc">The app is free, and all features stay free. If you like it, you can give a small amount on Ko-fi.</string>
     <string name="donate_scan">Scan the code with your phone.</string>

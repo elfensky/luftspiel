@@ -225,6 +225,7 @@ class MainViewModel @Inject constructor(app: Application) : AndroidViewModel(app
         synchronized(_logLock) {
             _logList.clear()
             runCatching { logFile.delete() }
+            runCatching { File(getApplication<Application>().cacheDir, "airplay_logs.txt").delete() } // the copy of exportLogs()
         }
         _logs.value = emptyList()
     }

@@ -641,7 +641,10 @@ fun SettingsScreen(viewModel: MainViewModel, onLogs: () -> Unit, onBack: () -> U
                 )
             }
         }
-        group(R.string.section_report) { ReportBugs() }
+        group(R.string.section_report) {
+            ReportBugs()
+            Privacy()
+        }
         // Google Play does not allow links to other ways to pay
         if (!BuildConfig.PLAY) group(R.string.section_donate) { Donate() }
     }
@@ -1062,6 +1065,18 @@ private fun ReportBugs() {
                 }
             }
         }
+    )
+}
+
+/** Google Play wants the policy in the app too. A TV often has no browser, so the address is readable. */
+@Composable
+private fun Privacy() {
+    val url = stringResource(R.string.privacy_url)
+    val links = LocalUriHandler.current
+    ListItem(
+        modifier = Modifier.dpadFocus(RectangleShape).clickable(role = Role.Button) { runCatching { links.openUri(url) } },
+        headlineContent = { Text(stringResource(R.string.privacy_title)) },
+        supportingContent = { Text(stringResource(R.string.privacy_desc) + " " + url.removePrefix("https://")) }
     )
 }
 
