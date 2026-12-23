@@ -86,6 +86,7 @@ fun SettingsScreen(viewModel: MainViewModel, onLogs: () -> Unit, onBack: () -> U
     val theme by viewModel.pref(Prefs.THEME).collectAsState()
     val accent by viewModel.pref(Prefs.ACCENT).collectAsState()
     val appIcon by viewModel.pref(Prefs.APP_ICON).collectAsState()
+    val appIconMinimal by viewModel.pref(Prefs.APP_ICON_MINIMAL).collectAsState()
     val requirePin by viewModel.pref(Prefs.REQUIRE_PIN).collectAsState()
     val allowNewConn by viewModel.pref(Prefs.ALLOW_NEW_CONN).collectAsState()
     val usbOnly by viewModel.pref(Prefs.USB_ONLY).collectAsState()
@@ -371,14 +372,22 @@ fun SettingsScreen(viewModel: MainViewModel, onLogs: () -> Unit, onBack: () -> U
                 options = listOf(
                     Prefs.PLAY to R.string.chip_icon_play,
                     Prefs.SUN to R.string.chip_icon_sun,
-                    Prefs.MINIMAL to R.string.chip_icon_minimal,
                     Prefs.LIGHT to R.string.chip_light,
                     Prefs.DARK to R.string.chip_dark,
-                // only the banner of a TV has a name to leave out
-                ).filter { (key, _) -> tv || key != Prefs.MINIMAL || appIcon == key }
-                    .map { (key, label) -> Choice(key, stringResource(label), if (tv) launcherBanner(key) else launcherIcon(key)) },
+                ).map { (key, label) -> Choice(key, stringResource(label), if (tv) launcherBanner(key, appIconMinimal) else launcherIcon(key)) },
                 onValueChange = { viewModel.set(Prefs.APP_ICON, it) }
             )
+
+            if (tv) {
+                SettingSwitch(
+                    title = stringResource(R.string.setting_app_icon_minimal),
+                    description = stringResource(R.string.setting_app_icon_minimal_desc),
+                    checked = appIconMinimal,
+                    onCheckedChange = { viewModel.set(Prefs.APP_ICON_MINIMAL, it) },
+                    off = Effect(stringResource(R.string.app_icon_minimal_off), launcherBanner(appIcon, minimal = false)),
+                    on = Effect(stringResource(R.string.app_icon_minimal_on), launcherBanner(appIcon, minimal = true))
+                )
+            }
         }
         group(R.string.section_decode) {
             SettingChips(

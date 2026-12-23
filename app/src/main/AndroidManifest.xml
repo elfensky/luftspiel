@@ -42,7 +42,8 @@
             android:windowSoftInputMode="adjustResize"
             android:launchMode="singleTop" />
 
-        <!-- One entry per app icon, see AppIcon.kt. Never rename them: the launcher keeps favourites by this name. -->
+        <!-- One entry per app icon, with and without the name in the TV banner, see AppIcon.kt.
+             Never rename them: the launcher keeps favourites by this name. -->
         <activity-alias
             android:name=".IconPlay"
             android:targetActivity=".MainActivity"
@@ -50,6 +51,20 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher"
             android:banner="@drawable/banner">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".IconPlayMinimal"
+            android:targetActivity=".MainActivity"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher"
+            android:banner="@drawable/banner_minimal">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -72,12 +87,12 @@
         </activity-alias>
 
         <activity-alias
-            android:name=".IconMinimal"
+            android:name=".IconSunMinimal"
             android:targetActivity=".MainActivity"
             android:enabled="false"
             android:exported="true"
-            android:icon="@mipmap/ic_launcher"
-            android:banner="@drawable/banner_minimal">
+            android:icon="@mipmap/ic_launcher_sun"
+            android:banner="@drawable/banner_sun_minimal">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -100,12 +115,40 @@
         </activity-alias>
 
         <activity-alias
+            android:name=".IconLightMinimal"
+            android:targetActivity=".MainActivity"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_light"
+            android:banner="@drawable/banner_light_minimal">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
             android:name=".IconDark"
             android:targetActivity=".MainActivity"
             android:enabled="false"
             android:exported="true"
             android:icon="@mipmap/ic_launcher_dark"
             android:banner="@drawable/banner_dark">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".IconDarkMinimal"
+            android:targetActivity=".MainActivity"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_dark"
+            android:banner="@drawable/banner_dark_minimal">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />

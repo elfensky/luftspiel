@@ -239,19 +239,21 @@ class AppScreensTest {
         remote()
         start()
         keys("rodd")
-        rule.onNodeWithText("No name").performScrollTo().performClick()
-        assertEquals(Prefs.MINIMAL, viewModel.pref(Prefs.APP_ICON).value)
+        rule.onNodeWithText("Sun").performScrollTo().performClick()
+        rule.onNodeWithText("Minimal app icon").performScrollTo().performClick()
+        rule.waitForIdle()
+        assertEquals(Prefs.SUN to true, viewModel.pref(Prefs.APP_ICON).value to viewModel.pref(Prefs.APP_ICON_MINIMAL).value)
         picture("tv-app-icon")
     }
 
     @Test
     @Config(qualifiers = PHONE)
-    fun `a phone offers its icons, without the one that differs only on a TV`() {
+    fun `a phone offers its icons, without the name of the TV tile`() {
         start()
         rule.onNodeWithText("Settings").performClick()
         rule.onNodeWithText("Sun").performScrollTo().performClick()
         assertEquals(Prefs.SUN, viewModel.pref(Prefs.APP_ICON).value)
-        rule.onNodeWithText("No name").assertDoesNotExist()
+        rule.onNodeWithText("Minimal app icon").assertDoesNotExist()
         picture("phone-app-icon")
     }
 

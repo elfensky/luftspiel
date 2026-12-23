@@ -350,13 +350,12 @@ private fun Scene(modifier: Modifier = Modifier) = Canvas(modifier.fillMaxSize()
 }
 
 /** The tile of the app on a TV. */
-internal fun launcherBanner(icon: String): Picture = {
+internal fun launcherBanner(icon: String, minimal: Boolean): Picture = {
     Image(painterResource(when (icon) {
-        Prefs.SUN -> R.drawable.banner_sun
-        Prefs.MINIMAL -> R.drawable.banner_minimal
-        Prefs.LIGHT -> R.drawable.banner_light
-        Prefs.DARK -> R.drawable.banner_dark
-        else -> R.drawable.banner
+        Prefs.SUN -> if (minimal) R.drawable.banner_sun_minimal else R.drawable.banner_sun
+        Prefs.LIGHT -> if (minimal) R.drawable.banner_light_minimal else R.drawable.banner_light
+        Prefs.DARK -> if (minimal) R.drawable.banner_dark_minimal else R.drawable.banner_dark
+        else -> if (minimal) R.drawable.banner_minimal else R.drawable.banner
     }), null, Modifier.fillMaxSize())
 }
 

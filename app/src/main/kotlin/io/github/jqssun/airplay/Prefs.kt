@@ -113,10 +113,11 @@ object Prefs {
     // auto follows the system; manual override for devices that never report dark mode (e.g. Fire OS)
     val THEME = str("theme", AUTO) { it in setOf(AUTO, LIGHT, DARK, BLACK) }
     val ACCENT = str("accent_color", "#1F8A85") { COLOR.matches(it) }
-    // each one is an activity-alias in the manifest
-    const val PLAY = "play"; const val SUN = "sun"; const val MINIMAL = "minimal"
-    val APP_ICONS = listOf(PLAY, SUN, MINIMAL, LIGHT, DARK)
+    const val PLAY = "play"; const val SUN = "sun"
+    val APP_ICONS = listOf(PLAY, SUN, LIGHT, DARK)
     val APP_ICON = str("app_icon", PLAY) { it in APP_ICONS }
+    // without the name; only the banner of a TV has it
+    val APP_ICON_MINIMAL = bool("app_icon_minimal", false)
     val REQUIRE_PIN = bool("require_pin", false, restart = true)
     val ALLOW_NEW_CONN = bool("allow_new_conn", true, restart = true)
     val AUDIO_LATENCY_MS = int("audio_latency_ms", -1, -1..1000, restart = true)

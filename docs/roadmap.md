@@ -67,7 +67,7 @@ Decided on 2026-12-22, done in version 1.0.0. All parts changed in one version, 
 - [x] Name, package ID `ren.lav.luftspiel`, listing texts, links and ADB commands.
 - [x] An own repository instead of a renamed fork: the normal GitHub search does not show forks, and a fork that leaves its network loses its issues, pull requests and stars.
 - [x] A build for Google Play, and CI that publishes.
-- [x] New icon and TV banner, with four more versions in the setting "App icon". Tested on the Mi Box S. Not tested on Android 10 and later, where the system can remove the open app from the recent apps after a change.
+- [x] New icon and TV banner, with four icons in the setting "App icon" and a switch for a TV tile without the name. Tested on the Mi Box S. Not tested on Android 10 and later, where the system can remove the open app from the recent apps after a change.
 - [ ] Test on a TV box: install beside the old app, remove the old app, then connect.
 - [ ] Last release under the old name with a link to Luftspiel. Then archive the old repository.
 

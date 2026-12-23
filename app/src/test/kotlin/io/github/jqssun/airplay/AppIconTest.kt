@@ -20,12 +20,12 @@ class AppIconTest {
 
     private fun entries(category: String) = app.packageManager
         .queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(category).setPackage(app.packageName), 0)
-        .map { it.activityInfo.name.substringAfterLast(".Icon").lowercase() to it.activityInfo.bannerResource }
+        .map { it.activityInfo.name.substringAfterLast(".Icon") to it.activityInfo.bannerResource }
 
     @Test
     @Config(application = AirPlayApp::class)
     fun `the icon changes when the user leaves the app, but not during a session`() {
-        app.getSharedPreferences(Prefs.NAME, 0).edit().putString(Prefs.APP_ICON.key, Prefs.SUN).commit()
+        app.getSharedPreferences(Prefs.NAME, 0).edit().putString(Prefs.APP_ICON.key, Prefs.SUN).putBoolean(Prefs.APP_ICON_MINIMAL.key, true).commit()
         val screen = Robolectric.buildActivity(MainActivity::class.java).setup()
         val connections = ViewModelProvider(screen.get())[MainViewModel::class.java].let { model ->
             @Suppress("UNCHECKED_CAST")
@@ -33,26 +33,30 @@ class AppIconTest {
         }
         connections.value = 1
         screen.pause().stop()
-        assertEquals(Prefs.PLAY, entries(Intent.CATEGORY_LAUNCHER).single().first)
+        assertEquals("Play", entries(Intent.CATEGORY_LAUNCHER).single().first)
         screen.restart().resume()
         connections.value = 0
-        assertEquals(Prefs.PLAY, entries(Intent.CATEGORY_LAUNCHER).single().first)
+        assertEquals("Play", entries(Intent.CATEGORY_LAUNCHER).single().first)
         screen.pause().stop()
-        assertEquals(Prefs.SUN, entries(Intent.CATEGORY_LAUNCHER).single().first)
+        assertEquals("SunMinimal", entries(Intent.CATEGORY_LAUNCHER).single().first)
     }
 
     @Test
-    fun `each icon leaves exactly one entry for phones and for TVs`() {
-        assertEquals(listOf("play" to R.drawable.banner), entries(Intent.CATEGORY_LEANBACK_LAUNCHER))
+    fun `each choice leaves exactly one entry for phones and for TVs`() {
+        assertEquals(listOf("Play" to R.drawable.banner), entries(Intent.CATEGORY_LEANBACK_LAUNCHER))
         val banners = mapOf(
-            Prefs.SUN to R.drawable.banner_sun, Prefs.MINIMAL to R.drawable.banner_minimal,
-            Prefs.LIGHT to R.drawable.banner_light, Prefs.DARK to R.drawable.banner_dark, Prefs.PLAY to R.drawable.banner
+            Prefs.SUN to listOf("Sun" to R.drawable.banner_sun, "SunMinimal" to R.drawable.banner_sun_minimal),
+            Prefs.LIGHT to listOf("Light" to R.drawable.banner_light, "LightMinimal" to R.drawable.banner_light_minimal),
+            Prefs.DARK to listOf("Dark" to R.drawable.banner_dark, "DarkMinimal" to R.drawable.banner_dark_minimal),
+            Prefs.PLAY to listOf("Play" to R.drawable.banner, "PlayMinimal" to R.drawable.banner_minimal)
         )
         assertEquals(Prefs.APP_ICONS.toSet(), banners.keys)
-        banners.forEach { (icon, banner) ->
-            app.applyAppIcon(icon)
-            assertEquals(listOf(icon to banner), entries(Intent.CATEGORY_LAUNCHER))
-            assertEquals(listOf(icon to banner), entries(Intent.CATEGORY_LEANBACK_LAUNCHER))
+        banners.forEach { (icon, entries) ->
+            entries.forEachIndexed { i, entry ->
+                app.applyAppIcon(icon, minimal = i == 1)
+                assertEquals(listOf(entry), entries(Intent.CATEGORY_LAUNCHER))
+                assertEquals(listOf(entry), entries(Intent.CATEGORY_LEANBACK_LAUNCHER))
+            }
         }
     }
 }
