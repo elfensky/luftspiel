@@ -27,6 +27,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -346,4 +347,29 @@ private fun Scene(modifier: Modifier = Modifier) = Canvas(modifier.fillMaxSize()
     }, color)
     hill(Color(0xFF3E7D5A), 0.25f, 0.5f, 1f)
     hill(Color(0xFF2C5F46), 0f, 0.35f, 0.65f)
+}
+
+/** The tile of the app on a TV. */
+internal fun launcherBanner(icon: String): Picture = {
+    Image(painterResource(when (icon) {
+        Prefs.SUN -> R.drawable.banner_sun
+        Prefs.MINIMAL -> R.drawable.banner_minimal
+        Prefs.LIGHT -> R.drawable.banner_light
+        Prefs.DARK -> R.drawable.banner_dark
+        else -> R.drawable.banner
+    }), null, Modifier.fillMaxSize())
+}
+
+/** The icon of the app on a phone. */
+internal fun launcherIcon(icon: String): Picture = {
+    val (back, front) = when (icon) {
+        Prefs.SUN -> Color(0xFF17393B) to R.drawable.ic_launcher_sun_foreground
+        Prefs.LIGHT -> Color.White to R.drawable.ic_launcher_light_foreground
+        Prefs.DARK -> Color.Black to R.drawable.ic_launcher_dark_foreground
+        else -> Color(0xFF17393B) to R.drawable.ic_launcher_foreground
+    }
+    // a launcher shows 72 of the 108 units
+    Box(Modifier.size(44.dp).clip(CircleShape).background(back), contentAlignment = Alignment.Center) {
+        Image(painterResource(front), null, Modifier.requiredSize(66.dp))
+    }
 }

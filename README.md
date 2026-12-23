@@ -46,7 +46,7 @@ The app itself rendered these pictures. The cover is a drawing and the song does
 - Support for Picture-in-Picture, automatic resolution and mode switching
 - Optional PIN pairing: a paired sender stays paired
 - Video resolution, overscan, and frame rate control
-- Light, dark and black (OLED) themes with an accent color of your choice
+- Light, dark and black (OLED) themes with an accent color of your choice, and five app icons
 - Audio latency control and support for software decoder fallback
 - Video lip sync offset for soundbars and AV receivers that delay audio (e.g. over HDMI ARC)
 - Debug overlay with real-time statistics (FPS, bitrate, codec, resolution, frame count, audio volume, etc.)

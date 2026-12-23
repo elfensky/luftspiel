@@ -1,6 +1,6 @@
 # Luftspiel logo
 
-State: final artwork, chosen on 2026-12-23. The app does not use the four extra versions yet: the "app icon" setting is not built.
+State: final artwork, chosen on 2026-12-23. The setting "App icon" switches between the versions: one `activity-alias` for each, see `AppIcon.kt`.
 
 The mark is a screen that is open at the bottom, with a play shape that comes up into it. The second mark is a screen with a sun in the corner.
 

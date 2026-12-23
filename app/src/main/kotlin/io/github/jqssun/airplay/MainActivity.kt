@@ -341,6 +341,8 @@ class MainActivity : ComponentActivity() {
             viewModel.connectionCount.value == 0) {
             viewModel.stopServer()
         }
+        // here and not in the settings: the change closes this screen
+        if (!isChangingConfigurations && viewModel.connectionCount.value == 0) applyAppIcon(viewModel.pref(Prefs.APP_ICON).value)
     }
 
     override fun onDestroy() {

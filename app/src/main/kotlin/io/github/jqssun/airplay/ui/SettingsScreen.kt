@@ -85,6 +85,7 @@ fun SettingsScreen(viewModel: MainViewModel, onLogs: () -> Unit, onBack: () -> U
     val overscanned by viewModel.pref(Prefs.OVERSCANNED).collectAsState()
     val theme by viewModel.pref(Prefs.THEME).collectAsState()
     val accent by viewModel.pref(Prefs.ACCENT).collectAsState()
+    val appIcon by viewModel.pref(Prefs.APP_ICON).collectAsState()
     val requirePin by viewModel.pref(Prefs.REQUIRE_PIN).collectAsState()
     val allowNewConn by viewModel.pref(Prefs.ALLOW_NEW_CONN).collectAsState()
     val usbOnly by viewModel.pref(Prefs.USB_ONLY).collectAsState()
@@ -361,6 +362,23 @@ fun SettingsScreen(viewModel: MainViewModel, onLogs: () -> Unit, onBack: () -> U
             )
 
             SettingAccent(value = accent, onValueChange = { viewModel.set(Prefs.ACCENT, it) })
+
+            val tv = isTv()
+            SettingPictures(
+                title = stringResource(R.string.setting_app_icon),
+                description = stringResource(R.string.setting_app_icon_desc),
+                value = appIcon,
+                options = listOf(
+                    Prefs.PLAY to R.string.chip_icon_play,
+                    Prefs.SUN to R.string.chip_icon_sun,
+                    Prefs.MINIMAL to R.string.chip_icon_minimal,
+                    Prefs.LIGHT to R.string.chip_light,
+                    Prefs.DARK to R.string.chip_dark,
+                // only the banner of a TV has a name to leave out
+                ).filter { (key, _) -> tv || key != Prefs.MINIMAL || appIcon == key }
+                    .map { (key, label) -> Choice(key, stringResource(label), if (tv) launcherBanner(key) else launcherIcon(key)) },
+                onValueChange = { viewModel.set(Prefs.APP_ICON, it) }
+            )
         }
         group(R.string.section_decode) {
             SettingChips(

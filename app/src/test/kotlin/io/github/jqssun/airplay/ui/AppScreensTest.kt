@@ -235,6 +235,27 @@ class AppScreensTest {
     }
 
     @Test
+    fun `a TV offers its tiles as app icons`() {
+        remote()
+        start()
+        keys("rodd")
+        rule.onNodeWithText("No name").performScrollTo().performClick()
+        assertEquals(Prefs.MINIMAL, viewModel.pref(Prefs.APP_ICON).value)
+        picture("tv-app-icon")
+    }
+
+    @Test
+    @Config(qualifiers = PHONE)
+    fun `a phone offers its icons, without the one that differs only on a TV`() {
+        start()
+        rule.onNodeWithText("Settings").performClick()
+        rule.onNodeWithText("Sun").performScrollTo().performClick()
+        assertEquals(Prefs.SUN, viewModel.pref(Prefs.APP_ICON).value)
+        rule.onNodeWithText("No name").assertDoesNotExist()
+        picture("phone-app-icon")
+    }
+
+    @Test
     fun `a TV shows music in the normal screen`() {
         remote()
         startMusic(tv = true)
