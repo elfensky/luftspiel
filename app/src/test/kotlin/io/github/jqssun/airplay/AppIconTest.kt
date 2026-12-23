@@ -59,4 +59,18 @@ class AppIconTest {
             }
         }
     }
+
+    @Test
+    fun `each entry has its own label that looks the same, or the TV home screen keeps the old tile`() {
+        val labels = Prefs.APP_ICONS.flatMap { icon ->
+            listOf(false, true).map { minimal ->
+                app.applyAppIcon(icon, minimal)
+                app.packageManager.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LEANBACK_LAUNCHER).setPackage(app.packageName), 0)
+                    .single().loadLabel(app.packageManager).toString()
+            }
+        }
+        assertEquals(labels, labels.distinct())
+        // a debug build adds "(dev)" to the first one
+        assertEquals(setOf("Luftspiel"), labels.map { it.replace("\u200B", "").removeSuffix(" (dev)") }.toSet())
+    }
 }
