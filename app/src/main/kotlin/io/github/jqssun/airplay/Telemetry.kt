@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import okhttp3.Call
 import okhttp3.Callback
+import okhttp3.EventListener
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -25,6 +26,9 @@ import okhttp3.Response
 import org.json.JSONObject
 import java.io.File
 import java.io.IOException
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import java.util.UUID
 
 /**
@@ -33,84 +37,113 @@ import java.util.UUID
  */
 object Telemetry {
     private const val TAG = "Telemetry"
-    private const val DAY_MS = 86_400_000L
     // raise it when the text of the question changes
-    private const val TEXT_VERSION = 1
+    private const val TEXT_VERSION = 2
+    private const val ASK_AGAIN = "ask again, "
 
     // a field: Android holds the listeners of the settings weakly, so a local scope stops at the next garbage collection
     private val io = CoroutineScope(Dispatchers.IO)
-    private val http by lazy { OkHttpClient() }
+    private val http by lazy {
+        OkHttpClient.Builder().eventListener(object : EventListener() {
+            override fun requestHeadersStart(call: Call) = leaves()
+        }).build()
+    }
     private var device = "mobile"
     internal var umamiUrl = BuildConfig.UMAMI_URL
     internal var umamiWebsite = BuildConfig.UMAMI_WEBSITE
-    private var usage = false
-    // one run of the app on one day; never stored
-    private var visitor = UUID.randomUUID()
-    private var visitorDay = 0L
+    private var prefs: SharedPreferences? = null
+    // the day of the message that is under way
+    private var sending = ""
 
     fun start(app: Application) {
         val prefs = app.getSharedPreferences(Prefs.NAME, Context.MODE_PRIVATE)
+        this.prefs = prefs
         device = if (app.isTvDevice()) "tv" else "mobile"
+        // 1.1.0 asked for other data: a yes to that text is not a yes to this one, so ask again
+        if (prefs[Prefs.USAGE_STATS] && prefs[Prefs.TELEMETRY_CHOICE].startsWith("text 1,")) {
+            Prefs.USAGE_STATS.write(prefs, false)
+            Prefs.TELEMETRY_CHOICE.write(prefs, ASK_AGAIN + prefs[Prefs.TELEMETRY_CHOICE])
+        }
         // not in the flow below: a crash directly after the start must count too
         crashReports(app, prefs[Prefs.CRASH_REPORTS])
         prefs.observe { this[Prefs.CRASH_REPORTS] }.onEach { crashReports(app, it) }.launchIn(io)
-        prefs.observe { this[Prefs.USAGE_STATS] }.onEach(::usageStats).launchIn(io)
+        prefs.observe { this[Prefs.USAGE_STATS] }.onEach { usageOff(prefs) }.launchIn(io)
     }
 
+    // the old answer stays: it is still the proof for the crash reports
+    fun mustAsk(choice: String) = choice.isEmpty() || choice.startsWith(ASK_AGAIN)
+
     /** Keeps the time and the version of the question with the answer, as proof of the consent. */
+    @Synchronized
     fun choose(prefs: SharedPreferences, usage: Boolean, crashes: Boolean) {
         Prefs.USAGE_STATS.write(prefs, usage)
         Prefs.CRASH_REPORTS.write(prefs, crashes)
         Prefs.TELEMETRY_CHOICE.write(prefs, "text $TEXT_VERSION, ${System.currentTimeMillis()}")
+        if (usage) used() else usageOff(prefs)
     }
 
-    fun screen(name: String) = send("/$name", null)
-
-    fun event(name: String) = send("/", name)
-
     @Synchronized
-    internal fun usageStats(on: Boolean) {
-        if (usage && !on) {
-            http.dispatcher.cancelAll()
-            visitorDay = 0
-        }
-        usage = on
+    private fun usageOff(prefs: SharedPreferences) {
+        if (prefs[Prefs.USAGE_STATS]) return
+        if (sending.isNotEmpty()) http.dispatcher.cancelAll()
+        Prefs.USAGE_DAY.write(prefs, "")
     }
 
-    // one lock with "off", so that nothing slips through after it
+    /**
+     * The user opened the app or plays something. Sends one message for the first use of a day, so that messages
+     * count devices without an ID: all of a day, "/month" and "/new" of a month, "/new" since the start.
+     */
     @Synchronized
-    private fun send(path: String, event: String?) {
-        if (!usage) return
-        val body = payload(path, event).toString()
+    fun used(now: Long = System.currentTimeMillis()) {
+        val prefs = prefs ?: return
+        val day = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(now))
+        val last = prefs[Prefs.USAGE_DAY]
+        // "<=": the clock of a TV box can be behind after a start. A clock that was ahead stops the messages until that day
+        if (!prefs[Prefs.USAGE_STATS] || sending.isNotEmpty() || day <= last) return
+        val body = payload(if (last.isEmpty()) "/new" else if (last.take(7) != day.take(7)) "/month" else "/day").toString()
         if (umamiWebsite.isEmpty()) {
             Log.d(TAG, "not sent, this build has no website ID: $body")
             return
         }
-        // no queue: what fails is lost, so nothing can go out after the user turned it off
+        sending = day
         http.newCall(
             Request.Builder().url(umamiUrl)
-                // Umami drops a request that does not look like a browser
-                .header("User-Agent", "Mozilla/5.0 (Linux; Android ${Build.VERSION.RELEASE}) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36")
+                // Umami drops a request that does not look like a browser; this is what Chrome sends for each device
+                .header("User-Agent", "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36")
                 .post(body.toRequestBody("application/json".toMediaType())).build()
         ).enqueue(object : Callback {
-            override fun onFailure(call: Call, e: IOException) {}
-            override fun onResponse(call: Call, response: Response) = response.close()
+            override fun onFailure(call: Call, e: IOException) = done(null)
+            override fun onResponse(call: Call, response: Response) = response.use { done(if (it.isSuccessful) null else last) }
         })
     }
 
-    internal fun payload(path: String, event: String?, now: Long = System.currentTimeMillis()): JSONObject {
-        if (now / DAY_MS != visitorDay) {
-            visitorDay = now / DAY_MS
-            visitor = UUID.randomUUID()
-        }
-        val payload = JSONObject()
-            .put("website", umamiWebsite).put("hostname", "luftspiel.app").put("url", path)
-            .put("tag", BuildConfig.VERSION_NAME).put("os", "Android ${Build.VERSION.RELEASE}").put("device", device)
-            // Umami then uses neither the real address nor the place that belongs to it
-            .put("ip", "127.0.0.1").put("id", visitor.toString())
-        if (event != null) payload.put("name", event)
-        return JSONObject().put("type", "event").put("payload", payload)
+    // not after the answer: a message can arrive although its answer is late or lost, and must not go out twice
+    @Synchronized
+    private fun leaves() {
+        if (sending.isNotEmpty()) writeDay(sending)
     }
+
+    // without a connection, or when the server refuses, the day stays open and the next use tries again
+    @Synchronized
+    private fun done(openAgain: String?) {
+        sending = ""
+        if (openAgain != null) writeDay(openAgain)
+    }
+
+    @Synchronized
+    private fun writeDay(day: String) {
+        prefs?.let { if (it[Prefs.USAGE_STATS]) Prefs.USAGE_DAY.write(it, day) }
+    }
+
+    private fun payload(path: String): JSONObject = JSONObject().put("type", "event").put(
+        "payload", JSONObject()
+            .put("website", umamiWebsite).put("hostname", "luftspiel.app")
+            .put("url", path).put("title", "${Build.MANUFACTURER} ${Build.MODEL}").put("os", "Android").put("device", device)
+            // Umami then uses neither the real address nor the place that belongs to it
+            .put("ip", "127.0.0.1")
+            // new for each message: without it, Umami counts all devices as one visitor
+            .put("id", UUID.randomUUID().toString())
+    )
 
     internal fun crashReports(app: Application, on: Boolean, dsn: String = BuildConfig.GLITCHTIP_DSN) {
         if (on) {

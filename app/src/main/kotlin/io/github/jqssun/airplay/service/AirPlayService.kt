@@ -715,7 +715,7 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
         _videoTitle.value = ""
         // the song before the video must not come back after it; music that resumes announces itself again
         _setAudioOnly(false)
-        if (!_videoPlaybackActive.value) Telemetry.event("video")
+        Telemetry.used()
         _videoPlaybackActive.value = true
         _mainHandler.removeCallbacks(_endSoundOnly)
         airPlayVideoPlayer.play(location, startPositionSeconds)
@@ -803,7 +803,7 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
         if (!usingScreen) _setPlaying(true)
         if (!usingScreen && !_audioOnly.value) {
             // pure music streaming (not screen mirroring audio)
-            Telemetry.event("music")
+            Telemetry.used()
             _setAudioOnly(true)
         }
         log("Audio format: ct=$ct spf=$spf screen=$usingScreen")
@@ -815,7 +815,7 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
             _videoAspect.value = w / h
             _videoResolution.value = "${w.toInt()}x${h.toInt()}"
             videoRenderer.setResolution(w.toInt(), h.toInt())
-            if (!_mirroringActive.value) Telemetry.event("mirroring")
+            if (!_mirroringActive.value) Telemetry.used()
             _mirroringActive.value = true
         }
         log("Video size: ${srcW}x${srcH} -> ${w}x${h}")

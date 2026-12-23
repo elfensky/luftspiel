@@ -1,6 +1,6 @@
 # Privacy policy of Luftspiel
 
-Last change: 2026-12-23. This policy is for the Android app Luftspiel (`ren.lav.luftspiel`), from version 1.1.0. DRUNIK BV (Belgium) makes the app and is responsible for the data.
+Last change: 2026-12-23. This policy is for the Android app Luftspiel (`ren.lav.luftspiel`), from version 1.1.1. DRUNIK BV (Belgium) makes the app and is responsible for the data.
 
 **The app sends no data to its developer unless you turn it on.** It has no account and no ads. Two settings are off at the start: "Share usage" and "Send crash reports".
 
@@ -22,15 +22,17 @@ The app asks once, and works the same when you refuse. Each setting counts for i
 
 | | Share usage | Send crash reports |
 |---|---|---|
-| Purpose | To know which parts of the app people use | To find and repair faults |
-| Sent | The screen that you open in the app (start, settings, logs), and that music, a video or mirroring started. The version of the app and of Android, TV or mobile, and the time. A random number that changes each day and at each start of the app | After a crash: the type of the error, the place in the code and the loaded program libraries. The version of the app and of Android, GitHub or Google Play version, the manufacturer, model and processor type of the device, and the time. The version of the library that makes the report, and random numbers for this report and this run of the app |
+| Purpose | To know how many devices use the app, how often, and which models | To find and repair faults |
+| Sent | At most one message per day, when you open the app or play something: that the app was used, the manufacturer and model of the device, TV or mobile, and the time. Also if it is the first message of this month or the first ever. A random number that is new for each message | After a crash: the type of the error, the place in the code and the loaded program libraries. The version of the app and of Android, GitHub or Google Play version, the manufacturer, model and processor type of the device, and the time. The version of the library that makes the report, and random numbers for this report and this run of the app |
 | Kept | 13 months, then only totals per month | 90 days |
 
-Neither contains titles, video addresses, the name of the receiver, data of the sender, the log, or the text of an error message. The number cannot connect one day with another, and is not in a crash report.
+Version 1.1.0 sent more with "Share usage": the opened screens, that music, a video or mirroring started, and the versions of the app and of Android. Version 1.1.1 no longer does this, and asks again.
+
+Neither contains titles, video addresses, the name of the receiver, data of the sender, the log, or the text of an error message. The message about the usage has no ID of the device. To send it only once a day, the app keeps the day of the last message on the device.
 
 The data goes to servers of DRUNIK BV in Belgium. Like each internet connection, it shows your IP address to these servers and to Cloudflare, which passes the connection on. The usage statistics do not store it. A crash report stores at most a shortened form. The security log of the server keeps the full address for at most 14 days. DRUNIK BV does not sell the data and does not use it for ads.
 
-**To stop:** turn the setting off in Settings > Privacy. The app then sends nothing more, and deletes a crash report that still waits. The app keeps the time of your answer on the device.
+**To stop:** turn the setting off in Settings > Privacy. The app then sends nothing more, and deletes a crash report that still waits and the day of the last message. The app keeps the time of your answer on the device.
 
 **Your rights:** you can ask for access to your data or for their deletion, and you can complain to your data protection authority, in Belgium the [GBA/APD](https://www.dataprotectionauthority.be). The data have no name, so describe the time and the device in your question.
 

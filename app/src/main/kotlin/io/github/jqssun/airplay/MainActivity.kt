@@ -247,6 +247,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        Telemetry.used()
         _resumedSinceStop = true
     }
 

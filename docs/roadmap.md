@@ -73,9 +73,9 @@ Decided on 2026-12-22, done in version 1.0.0. All parts changed in one version, 
 
 ## Usage statistics and crash reports
 
-Version 1.1.0. Until now, only a person who writes an issue shows what fails. Both parts are off until the user turns them on, on own servers and without a stored ID. The fields are in the [privacy policy](privacy.md).
+Versions 1.1.0 and 1.1.1. Until now, only a person who writes an issue shows what fails. Both parts are off until the user turns them on, on own servers and without a stored ID. The fields are in the [privacy policy](privacy.md).
 
-- [x] Umami: opened screens, and the start of music, video and mirroring.
+- [x] Umami: how many devices use the app, how often, and which models. At most one message per day (1.1.1). 1.1.0 also sent the opened screens and the start of music, video and mirroring: more than the question needs.
 - [x] GlitchTip: crashes of the Kotlin code and of the native code. The message of an error is left out, because it can hold a video address.
 - [x] One question at the first start, and the group "Privacy" in the settings.
 - [x] Umami website and GlitchTip project for Luftspiel, and their addresses in the release build.

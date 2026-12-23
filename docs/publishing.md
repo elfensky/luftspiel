@@ -27,6 +27,17 @@ GitHub keeps a build for 90 days. After that, publish a new version. Do not use 
 ## Usage statistics and crash reports
 
 - `Telemetry.kt` sends usage to Umami and crashes to GlitchTip, only after a yes. `docs/privacy.md` and the data safety form list the fields: change all three together.
+- **Read the numbers in Umami:** each message is a page view. The page tells what is new, and the page title is the model.
+
+  | Question | Where |
+  |---|---|
+  | Devices on a day | Views of that day |
+  | Devices in a month | Views of `/month` and `/new` in that month, added |
+  | New devices | Views of `/new` |
+  | How often a device uses the app | All views of a month, divided by the devices in that month: days of use |
+  | Devices of each model | Page titles, with the filter `/month` and then `/new`, added. Without a filter: days of use of each model |
+
+  "Visitors" for more than one day is not the number of devices, because a message has no ID. Only devices with a yes are in these numbers. A device counts as new again after "off" and "on", or a new installation.
 - The release build has the ID of the Umami website and the address (DSN) of the GlitchTip project. Both are public in each APK, so they are not secrets. A debug build has none and writes the statistics to the log. To test the whole way, build with `-PumamiUrl=… -PumamiWebsite=… -PglitchtipDsn=…`.
 - A crash report of a release has the real names of classes and functions, but R8 changes the line numbers. To get them back, build the tag with `./gradlew assembleRelease` (add `-Pplay` for a report from Google Play). Then run `retrace app/build/outputs/mapping/release/mapping.txt report.txt`, a tool of the Android command-line tools. The file name in the report, `r8-map-id-…`, must be the same as `pg_map_id` in the mapping file.
 - In the GlitchTip project, keep "Scrub IP addresses" on: the privacy policy depends on it.
