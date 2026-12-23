@@ -11,12 +11,8 @@ import android.content.pm.PackageManager
 fun Context.applyAppIcon(icon: String) {
     // the new one first: the launcher must never see the app without an entry
     Prefs.APP_ICONS.sortedByDescending { it == icon }.forEach {
-        val byDefault = it == Prefs.APP_ICON.def
-        val state = when {
-            (it == icon) == byDefault -> PackageManager.COMPONENT_ENABLED_STATE_DEFAULT
-            byDefault -> PackageManager.COMPONENT_ENABLED_STATE_DISABLED
-            else -> PackageManager.COMPONENT_ENABLED_STATE_ENABLED
-        }
+        // both states explicit: Android removes the tasks of an entry only then, and an old one would not open again
+        val state = if (it == icon) PackageManager.COMPONENT_ENABLED_STATE_ENABLED else PackageManager.COMPONENT_ENABLED_STATE_DISABLED
         val entry = ComponentName(this, "io.github.jqssun.airplay.Icon" + it.replaceFirstChar(Char::uppercase))
         packageManager.setComponentEnabledSetting(entry, state, PackageManager.DONT_KILL_APP)
     }

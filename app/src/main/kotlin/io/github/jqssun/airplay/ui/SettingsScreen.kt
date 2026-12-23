@@ -39,7 +39,6 @@ import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -56,6 +55,7 @@ import io.github.jqssun.airplay.Prefs
 import io.github.jqssun.airplay.R
 import io.github.jqssun.airplay.appSettingsIntent
 import io.github.jqssun.airplay.deviceName
+import io.github.jqssun.airplay.openLink
 import io.github.jqssun.airplay.viewmodel.MainViewModel
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
@@ -677,7 +677,7 @@ private fun _openOverlaySettings(ctx: Context) {
     try {
         ctx.startActivity(overlay.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     } catch (_: ActivityNotFoundException) {
-        ctx.startActivity(ctx.appSettingsIntent().addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        ctx.startActivity(ctx.appSettingsIntent())
     }
 }
 
@@ -1061,9 +1061,9 @@ private fun SettingChips(
 private fun ReportBugs() {
     val url = stringResource(R.string.report_url)
     val mail = stringResource(R.string.report_mail)
-    val links = LocalUriHandler.current
-    val openGithub = { runCatching { links.openUri(url) }; Unit }
-    val openMail = { runCatching { links.openUri("mailto:$mail") }; Unit }
+    val ctx = LocalContext.current
+    val openGithub = { ctx.openLink(url) }
+    val openMail = { ctx.openLink("mailto:$mail") }
     val tv = isTv()
     ListItem(
         headlineContent = { Text(stringResource(R.string.report_title)) },
@@ -1090,9 +1090,9 @@ private fun ReportBugs() {
 @Composable
 private fun Privacy() {
     val url = stringResource(R.string.privacy_url)
-    val links = LocalUriHandler.current
+    val ctx = LocalContext.current
     ListItem(
-        modifier = Modifier.dpadFocus(RectangleShape).clickable(role = Role.Button) { runCatching { links.openUri(url) } },
+        modifier = Modifier.dpadFocus(RectangleShape).clickable(role = Role.Button) { ctx.openLink(url) },
         headlineContent = { Text(stringResource(R.string.privacy_title)) },
         supportingContent = { Text(stringResource(R.string.privacy_desc) + " " + url.removePrefix("https://")) }
     )
@@ -1113,8 +1113,8 @@ private fun Donate() {
     // R8 then removes the texts and the pictures from the Google Play build
     if (BuildConfig.PLAY) return
     val url = stringResource(R.string.donate_url)
-    val links = LocalUriHandler.current
-    val open = { runCatching { links.openUri(url) }; Unit }
+    val ctx = LocalContext.current
+    val open = { ctx.openLink(url) }
     val tv = isTv()
     ListItem(
         modifier = if (tv) Modifier.dpadFocus(RectangleShape).clickable(role = Role.Button, onClick = open) else Modifier,
