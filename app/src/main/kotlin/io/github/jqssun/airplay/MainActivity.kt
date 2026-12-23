@@ -297,17 +297,15 @@ class MainActivity : ComponentActivity() {
             @Suppress("DEPRECATION")
             if (on) window.addFlags(WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON)
             else window.clearFlags(WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON)
-
-            // Older TVs may ignore the window flag when reusing an already drawn activity.
-            // Wake briefly; the normal keep-screen-on preference controls playback afterward.
-            val power = getSystemService(PowerManager::class.java)
-            if (on && !power.isInteractive) {
-                @Suppress("DEPRECATION")
-                power.newWakeLock(
-                    PowerManager.SCREEN_BRIGHT_WAKE_LOCK or PowerManager.ACQUIRE_CAUSES_WAKEUP,
-                    "$packageName:airplay-wake"
-                ).acquire(3_000L)
-            }
+        }
+        // Android 9 ignores the above when the app is already open: the video then plays behind the screen saver.
+        // isInteractive is no help, it is true during the screen saver. Without effect from Android 15: needs a special permission.
+        if (on) {
+            @Suppress("DEPRECATION")
+            getSystemService(PowerManager::class.java).newWakeLock(
+                PowerManager.SCREEN_BRIGHT_WAKE_LOCK or PowerManager.ACQUIRE_CAUSES_WAKEUP,
+                "$packageName:airplay-wake"
+            ).acquire(3_000L)
         }
     }
 

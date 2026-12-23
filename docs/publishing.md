@@ -36,4 +36,4 @@ GitHub keeps a build for 90 days. After that, publish a new version. Do not use 
 
 ## F-Droid: once
 
-F-Droid builds the full version from the tag. The recipe `metadata/ren.lav.luftspiel.yml` goes to [fdroiddata](https://gitlab.com/fdroid/fdroiddata) as a merge request. The build files hold the checksum and the build date of OpenSSL, so F-Droid can compare its build with the released APK.
+F-Droid builds the full version from the tag. The recipe `metadata/ren.lav.luftspiel.yml` goes to [fdroiddata](https://gitlab.com/fdroid/fdroiddata) as a merge request. The build files hold the checksum and the build date of OpenSSL, so F-Droid can compare its build with the released APK. The two must be the same, byte for byte. CI builds the full version before the Google Play version for that reason: 1.0.0 had the other order, and its `classes.dex` differs from a clean build. So 1.0.1 is the first version for F-Droid.
