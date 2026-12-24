@@ -18,16 +18,14 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  build:
+  # a job of its own: a Dependabot update of UxPlay does not raise the version, and its tests must run anyway
+  checks:
     if: github.event_name != 'workflow_dispatch'
     runs-on: ubuntu-latest
-    timeout-minutes: 60
-    outputs:
-      version: ${{ steps.version.outputs.version }}
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          submodules: recursive
           persist-credentials: false
 
       - name: Actions are pinned by commit SHA
@@ -57,6 +55,18 @@ jobs:
         run: |
           notes=fastlane/metadata/android/en-US/changelogs/$(sed -n 's/.*versionCode = \(.*\)/\1/p' app/build.gradle.kts).txt
           [ -s "$notes" ] && [ "$(wc -m < "$notes")" -le 500 ] || { echo "::error::$notes: write the changes in 1 to 500 characters"; exit 1; }
+
+  build:
+    if: github.event_name != 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: recursive
+          persist-credentials: false
 
       - name: Native tests (UxPlay patch series, RTP buffer, timeline)
         run: python3 tests/native/run_tests.py --udp
@@ -203,7 +213,7 @@ jobs:
   # tags the commit that was built and tested; a push that changes no shipped code keeps the existing tag
   tag:
     if: github.event_name == 'push'
-    needs: build
+    needs: [checks, build]
     runs-on: ubuntu-latest
     permissions:
       contents: write
