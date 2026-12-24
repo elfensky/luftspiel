@@ -1,5 +1,5 @@
 diff --git a/lib/fcup_request.h b/lib/fcup_request.h
-index bbb2e75..736f717 100644
+index b91e78d..8a96f1f 100644
 --- a/lib/fcup_request.h
 +++ b/lib/fcup_request.h
 @@ -67,19 +67,19 @@ char *create_fcup_request(const char *url, int request_id, const char *client_se
@@ -16,7 +16,7 @@ index bbb2e75..736f717 100644
 +static int post_event(raop_t *raop, char *plist_xml, int datalen, const char *client_session_id) {
      int requestlen = 0;
  
-     int socket_fd = httpd_get_connection_socket_by_type(raop->httpd, CONNECTION_TYPE_PTTH, 1);
+     int socket_fd = httpd_get_connection_socket_by_type(raop->httpd, CONNECTION_TYPE_EVENT, 1);
      
 -    logger_log(raop->logger, LOGGER_DEBUG, "fcup_request send socket = %d", socket_fd);
 -    
@@ -55,10 +55,10 @@ index bbb2e75..736f717 100644
 +    return post_event(raop, plist_xml, (int) datalen, client_session_id);
 +}
 diff --git a/lib/http_handlers.h b/lib/http_handlers.h
-index 7fab019..62ecb16 100644
+index d6f0e88..9b21981 100644
 --- a/lib/http_handlers.h
 +++ b/lib/http_handlers.h
-@@ -398,6 +398,7 @@ http_handler_playback_info(raop_conn_t *conn, http_request_t *request, http_resp
+@@ -377,6 +377,7 @@ http_handler_playback_info(raop_conn_t *conn, http_request_t *request, http_resp
      //ayback_info.ready_to_play = true; // ???;
      //ayback_info.playback_likely_to_keep_up = true;
  
@@ -66,7 +66,7 @@ index 7fab019..62ecb16 100644
      raop->callbacks.on_video_acquire_playback_info(raop->callbacks.cls, &playback_info);
      if (playback_info.duration == -1.0) {
          /* video has finished, reset */
-@@ -411,6 +412,13 @@ http_handler_playback_info(raop_conn_t *conn, http_request_t *request, http_resp
+@@ -390,6 +391,13 @@ http_handler_playback_info(raop_conn_t *conn, http_request_t *request, http_resp
          return;
      }      
  
@@ -81,7 +81,7 @@ index 7fab019..62ecb16 100644
      time_range_t time_ranges_loaded[1];
      time_ranges_loaded[0].start = playback_info.position;
 diff --git a/lib/raop.c b/lib/raop.c
-index 07564e1..c8d9aaf 100644
+index e60f19a..2aba208 100644
 --- a/lib/raop.c
 +++ b/lib/raop.c
 @@ -89,6 +89,7 @@ struct raop_s {
@@ -93,10 +93,10 @@ index 07564e1..c8d9aaf 100644
      /* used in digest authentication */
      char *nonce;
 diff --git a/lib/raop.h b/lib/raop.h
-index ac7b69c..cc132c8 100644
+index 49a3354..2706d2e 100644
 --- a/lib/raop.h
 +++ b/lib/raop.h
-@@ -44,6 +44,7 @@ typedef struct playback_info_s {
+@@ -55,6 +55,7 @@ typedef struct playback_info_s {
      double seek_duration;
      float rate;
      bool ready_to_play;

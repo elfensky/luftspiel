@@ -1,0 +1,15 @@
+diff --git a/lib/httpd.c b/lib/httpd.c
+index 9e94b01..99f006a 100644
+--- a/lib/httpd.c
++++ b/lib/httpd.c
+@@ -414,7 +414,9 @@ httpd_thread(void *arg)
+                 httpd_remove_connection(httpd, connection, 0);
+                 continue;
+             }
+-            if (now - connection->last_active > timeout_limit) {
++            /* a client can be silent for long on these: on EVENT it only answers, on AIRPLAY it can wait during a pause */
++            if (connection->type != CONNECTION_TYPE_EVENT && connection->type != CONNECTION_TYPE_AIRPLAY &&
++                now - connection->last_active > timeout_limit) {
+                 logger_log(httpd->logger, LOGGER_WARNING,
+                            "httpd closing dead connection on socket %d after timeout_limit = %d seconds of inactivity",
+                             connection->socket_fd, timeout_limit);

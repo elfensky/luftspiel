@@ -1,0 +1,3 @@
+The AirPlay part of the app (UxPlay) is now the newest version. It gets regular updates from now on.
+
+With "Require PIN" on, a device can now only start mirroring or sound after it paired with the PIN. Devices that you paired before stay paired.

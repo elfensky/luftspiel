@@ -12,7 +12,7 @@ git submodule update --init app/src/main/cpp/third_party/UxPlay
 python3 tests/native/run_tests.py --udp
 ```
 
-The runner extracts the repository's pinned UxPlay revision into a temporary
+The runner extracts the repository's committed UxPlay revision into a temporary
 directory and applies the complete, ordered patch series used by Gradle. It
 does not reset or modify the checkout's submodule. UndefinedBehaviorSanitizer is
 enabled by default; each subprocess has a 60-second timeout.
@@ -33,15 +33,15 @@ Coverage includes:
 - PCM flushing that discards old samples while retaining samples decoded after
   the flush boundary, repeated timeline resets, and adaptive-delay reset.
 
-For comparison, the unpatched pinned UxPlay source reproduces a 255-packet wait,
-approximately 2.776 seconds at 480 samples per packet and 44.1 kHz:
+For comparison, run the tests on UxPlay without the patches:
 
 ```sh
 python3 tests/native/run_tests.py --baseline
 ```
 
-This baseline command is expected to exit unsuccessfully at the regression
-assertion. It demonstrates the original failure rather than a passing test.
+This command is expected to exit unsuccessfully, at the test of the silent
+packets. UxPlay 1.73.7 also waited for 255 packets after a silent packet. The
+UxPlay code of 2026-12-20 does not.
 
 Use `--no-sanitize` to disable host sanitizers, or
 `--sanitize address,undefined` to select additional supported sanitizers. Omit

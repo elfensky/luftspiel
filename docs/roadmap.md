@@ -28,7 +28,7 @@ Closed on 2026-12-22. The iOS YouTube app stays paused after a drag on its progr
 
 Built in .10, each tested on the Mi Box S except where a line says otherwise.
 
-- [x] `POST /scrub?x` (no `=`) or `/rate?value=nan` stopped the app. Any device on the network could send it. UxPlay rejects a request without `=` since 2026-12-17 (`0555e0e`), so the next UxPlay update can make most of patch 0014 unnecessary. `nan` still passes there. Reported upstream as [#119](https://github.com/jqssun/android-airplay-server/issues/119).
+- [x] `POST /scrub?x` (no `=`) or `/rate?value=nan` stopped the app. Any device on the network could send it. UxPlay rejects a request without `=` since 2026-12-17 (`0555e0e`), and patch 0014 is now only needed for `nan` and for other text after the number. Reported upstream as [#119](https://github.com/jqssun/android-airplay-server/issues/119).
 - [x] [#110](https://github.com/jqssun/android-airplay-server/issues/110) The app closed on Android 8 devices without picture-in-picture. Not tested on such a device: none is available.
 - [x] [#101](https://github.com/jqssun/android-airplay-server/issues/101) The receiver disappeared from the iPhone's list on Android 14. The setting is off by default, because it replaces Android's own discovery. The test covers discovery on Android 9, not the Android 14 fault.
 - [x] [#111](https://github.com/jqssun/android-airplay-server/issues/111) A video playlist URL without `.m3u8` did not play.
@@ -96,7 +96,6 @@ Known risk: UxPlay calls the legal status of its FairPlay library unclear. A com
 Open findings of the .10 review, all rare:
 
 - `DacpController`: when a new sender takes over, a late lookup answer for the previous sender can pass the ID check, and a queued command can go to the new sender. Put the ID, the address and the port in one object, and let each command keep its own copy.
-- `/scrub?x=5&position=60` seeks to 5: the parser takes the first number, not `position`. No known sender does this.
 - The built-in mDNS responder leaves the old `_raop._tcp` PTR record in caches after a rename.
 - CI does not compare the first push of a new `release/**` branch with the last release.
 
@@ -124,7 +123,7 @@ Open points:
 
 Other items:
 
-- The PIN is weak: it stays the same until the server restarts, the number of tries has no limit, and later requests do not check the pairing. Found by code reading on 2026-12-23.
+- The PIN is weak: it stays the same until the server restarts, the number of tries has no limit, and the requests for AirPlay video do not check the pairing. Found by code reading on 2026-12-23.
 - With a PIN or a password on, a request with an incomplete `Authorization` header reads a null pointer in UxPlay (`raop_handlers.h`, `pairing.c`) and stops the app. Found by code reading on 2026-12-22, not reproduced.
 - A seek in a live stream still reports speed 0 while it loads, so the sender may pause. Not tested.
 - [#76](https://github.com/jqssun/android-airplay-server/pull/76), [#78](https://github.com/jqssun/android-airplay-server/pull/78) Sharper 4K mirroring, straight to the screen. No 4K TV for the test.
