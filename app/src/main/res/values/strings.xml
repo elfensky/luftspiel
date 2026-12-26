@@ -39,7 +39,7 @@
     <string name="cd_next">Next track</string>
     <string name="cd_rewind">Rewind</string>
     <string name="cd_fast_forward">Fast forward</string>
-    <string name="volume_server">Receiver volume</string>
+    <string name="volume">Volume</string>
     <string name="volume_client">Sender volume</string>
     <string name="volume_value">%1$d%%</string>
     <string name="cd_download">Download video</string>

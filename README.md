@@ -32,7 +32,7 @@ If you used "AirPlay Server (fork)" before: install Luftspiel, set it up, then r
 
 | Music on a phone | Start screen on a phone | Settings on a phone |
 |---|---|---|
-| ![Album cover, title, controls and two volume sliders](docs/images/phone-music.jpg) | ![Start screen with the name of the receiver](docs/images/phone-home.jpg) | ![Settings in one list](docs/images/phone-settings.jpg) |
+| ![Album cover, title, controls and a volume slider](docs/images/phone-music.jpg) | ![Start screen with the name of the receiver](docs/images/phone-home.jpg) | ![Settings in one list](docs/images/phone-settings.jpg) |
 
 The app itself rendered these pictures. The cover is a drawing and the song does not exist.
 

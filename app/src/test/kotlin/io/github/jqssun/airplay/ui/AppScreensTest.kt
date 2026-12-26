@@ -14,10 +14,15 @@ import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertHeightIsAtLeast
@@ -34,6 +39,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
@@ -113,10 +119,11 @@ class AppScreensTest {
         rule.waitForIdle()
     }
 
-    private fun startMusic(tv: Boolean = false) {
+    private fun startMusic(tv: Boolean = false, sync: Boolean = true, connected: Boolean = true) {
+        viewModel.set(Prefs.SYNC_CLIENT_VOLUME, sync)
         val track = TrackInfo("Here Comes the Sun", "The Beatles", "Abbey Road", coverArt = cover())
         state("serverState", ServerState.RUNNING); state("connectionCount", 1); state("trackInfo", track)
-        state("clientVolumeAdjustable", true); state("clientVolume", 0.75f)
+        state("clientVolumeAdjustable", connected); state("clientVolume", 0.75f)
         rule.activity.getSystemService(AudioManager::class.java).run {
             setStreamVolume(AudioManager.STREAM_MUSIC, getStreamMaxVolume(AudioManager.STREAM_MUSIC) * 6 / 10, 0)
         }
@@ -303,8 +310,17 @@ class AppScreensTest {
     fun `a TV shows music in the normal screen`() {
         remote()
         startMusic(tv = true)
-        rule.onNodeWithContentDescription("Sender volume").assertIsDisplayed()
+        rule.onNodeWithContentDescription("Play/Pause").assertIsDisplayed()
+        volumeSliders()
         picture("tv-music")
+    }
+
+    @Test
+    fun `a TV with separate volumes shows the sender volume only`() {
+        remote()
+        startMusic(tv = true, sync = false)
+        volumeSliders("Sender volume")
+        picture("tv-music-sync-off")
     }
 
     @Test
@@ -411,8 +427,40 @@ class AppScreensTest {
     @Config(qualifiers = PHONE)
     fun `phone music`() {
         startMusic()
-        rule.onNodeWithContentDescription("Sender volume").assertIsDisplayed()
+        volumeSliders("Volume")
         picture("phone-music")
+    }
+
+    @Test
+    @Config(qualifiers = PHONE)
+    fun `the volume slider sets the receiver without a sender connection`() {
+        startMusic(connected = false)
+        rule.onNodeWithContentDescription("Volume").assertIsEnabled().performSemanticsAction(SemanticsActions.SetProgress) { it(0.2f) }
+        val audio = rule.activity.getSystemService(AudioManager::class.java)
+        assertEquals(audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC) * 2 / 10, audio.getStreamVolume(AudioManager.STREAM_MUSIC))
+    }
+
+    @Test
+    @Config(qualifiers = PHONE)
+    fun `a phone with separate volumes shows the sender volume only`() {
+        startMusic(sync = false)
+        volumeSliders("Sender volume")
+        rule.onNodeWithContentDescription("Sender volume").assertIsEnabled()
+        picture("phone-music-sync-off")
+    }
+
+    @Test
+    @Config(qualifiers = PHONE)
+    fun `the sender volume needs a sender connection`() {
+        startMusic(sync = false, connected = false)
+        volumeSliders("Sender volume")
+        rule.onNodeWithContentDescription("Sender volume").assertIsNotEnabled()
+    }
+
+    // these sliders and no other one
+    private fun volumeSliders(vararg labels: String) {
+        rule.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.SetProgress)).assertCountEquals(labels.size)
+        labels.forEach { rule.onNodeWithContentDescription(it).assertIsDisplayed() }
     }
 
     // every control has its full size and is on the screen, or a scroll brings it there
@@ -426,7 +474,7 @@ class AppScreensTest {
         }
         listOf("Stop", "Settings").forEach { usable(rule.onNodeWithText(it), 60.dp) }
         listOf("Rewind", "Previous track", "Play/Pause", "Next track", "Fast forward").forEach { usable(rule.onNodeWithContentDescription(it), 48.dp) }
-        listOf("Receiver volume", "Sender volume").forEach { usable(rule.onNodeWithContentDescription(it), 120.dp) }
+        usable(rule.onNodeWithContentDescription("Volume"), 120.dp)
     }
 
     @Test
