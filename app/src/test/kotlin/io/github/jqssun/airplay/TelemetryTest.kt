@@ -91,10 +91,16 @@ class TelemetryTest {
         event.debugMeta!!.images!!.single().run { assertEquals("libraop.so libraop.so id", "$codeFile $debugFile $debugId") }
     }
 
+    // At its start, Sentry looks for waiting reports. It deletes a file that is not complete yet, so do not write before that
+    private fun onAndReady() {
+        Telemetry.crashReports(app, true, dsn)
+        Sentry.getCurrentScopes().options.executorService.submit {}.get(20, TimeUnit.SECONDS)
+    }
+
     @Test
     fun `off deletes what waits, and a later on does not send it`() {
         server.stop(0)
-        Telemetry.crashReports(app, true, dsn)
+        onAndReady()
         Sentry.captureException(IllegalStateException())
         Sentry.flush(5_000)
         assertTrue(left().any { it.name.endsWith(".envelope") })
@@ -112,7 +118,7 @@ class TelemetryTest {
     @Test
     fun `a report that Sentry writes after off does not stay, and a later on does not send it`() {
         server.stop(0)
-        Telemetry.crashReports(app, true, dsn)
+        onAndReady()
         val old = Sentry.getCurrentScopes().options
         // what a thread of Sentry does that is not ready when "off" comes
         fun lateWrite() = old.envelopeDiskCache.storeEnvelope(SentryEnvelope.from(old.serializer, SentryEvent(IllegalStateException()), null), Hint())
@@ -134,7 +140,7 @@ class TelemetryTest {
     fun `a report waits for the next start, which sends it or deletes it`() {
         server.stop(0)
         fun crashAndEnd() {
-            Telemetry.crashReports(app, true, dsn)
+            onAndReady()
             Sentry.captureException(IllegalStateException())
             Sentry.flush(5_000)
             Sentry.close()
