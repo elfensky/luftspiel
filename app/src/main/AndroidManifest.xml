@@ -58,7 +58,9 @@
             android:launchMode="singleTop" />
 
         <!-- One entry per app icon, with and without the name in the TV banner, see AppIcon.kt.
-             Never rename them: the launcher keeps favourites by this name. -->
+             Never rename them: the launcher keeps favourites by this name.
+             Each label has another number of invisible spaces: the Android TV home screen draws a favourite
+             again only when its label changes, not for a new banner. -->
         <activity-alias
             android:name=".IconPlay"
             android:targetActivity=".MainActivity"
@@ -79,6 +81,7 @@
             android:enabled="false"
             android:exported="true"
             android:icon="@mipmap/ic_launcher"
+            android:label="Luftspiel&#x200B;"
             android:banner="@drawable/banner_minimal">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -93,6 +96,7 @@
             android:enabled="false"
             android:exported="true"
             android:icon="@mipmap/ic_launcher_sun"
+            android:label="Luftspiel&#x200B;&#x200B;"
             android:banner="@drawable/banner_sun">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -107,6 +111,7 @@
             android:enabled="false"
             android:exported="true"
             android:icon="@mipmap/ic_launcher_sun"
+            android:label="Luftspiel&#x200B;&#x200B;&#x200B;"
             android:banner="@drawable/banner_sun_minimal">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -121,6 +126,7 @@
             android:enabled="false"
             android:exported="true"
             android:icon="@mipmap/ic_launcher_light"
+            android:label="Luftspiel&#x200B;&#x200B;&#x200B;&#x200B;"
             android:banner="@drawable/banner_light">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -135,6 +141,7 @@
             android:enabled="false"
             android:exported="true"
             android:icon="@mipmap/ic_launcher_light"
+            android:label="Luftspiel&#x200B;&#x200B;&#x200B;&#x200B;&#x200B;"
             android:banner="@drawable/banner_light_minimal">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -149,6 +156,7 @@
             android:enabled="false"
             android:exported="true"
             android:icon="@mipmap/ic_launcher_dark"
+            android:label="Luftspiel&#x200B;&#x200B;&#x200B;&#x200B;&#x200B;&#x200B;"
             android:banner="@drawable/banner_dark">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -163,6 +171,7 @@
             android:enabled="false"
             android:exported="true"
             android:icon="@mipmap/ic_launcher_dark"
+            android:label="Luftspiel&#x200B;&#x200B;&#x200B;&#x200B;&#x200B;&#x200B;&#x200B;"
             android:banner="@drawable/banner_dark_minimal">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

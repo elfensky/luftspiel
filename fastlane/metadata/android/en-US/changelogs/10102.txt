@@ -1,0 +1,1 @@
+A new app icon now also shows in the "Favorites" row of the Android TV home screen. Before, that row kept the old picture. Tested on Android 9.
