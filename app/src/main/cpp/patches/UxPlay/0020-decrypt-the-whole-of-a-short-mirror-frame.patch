@@ -1,0 +1,29 @@
+diff --git a/lib/mirror_buffer.c b/lib/mirror_buffer.c
+index 8382662..79a209e 100644
+--- a/lib/mirror_buffer.c
++++ b/lib/mirror_buffer.c
+@@ -96,16 +96,15 @@ void mirror_buffer_decrypt(mirror_buffer_t *mirror_buffer, unsigned char* input,
+     if (mirror_buffer->nextDecryptCount > 0) {//mirror_buffer->nextDecryptCount = 10
+         int n = mirror_buffer->nextDecryptCount;
+         int m = (n < inputLen ? n :inputLen);
+-        for (int i = 0; i < mirror_buffer->nextDecryptCount; i++) {
++        for (int i = 0; i < m; i++) {
+             output[i] = (input[i] ^ mirror_buffer->og[(16 - n) + i]);
+-            // if less than one full frame has arrived, place data in buffer, and wait
+-            // for rest to come without starting decryption.
+-            // not usual with real Apple clients, but needed for
+-            // some third-party clients. 
+-            if (m < n) {
+-                mirror_buffer->nextDecryptCount = n - m;
+-                return;
+-            }
++        }
++        // a frame shorter than the leftover keystream: keep the rest of it for the next frame.
++        // not usual with real Apple clients, but needed for
++        // some third-party clients. 
++        if (m < n) {
++            mirror_buffer->nextDecryptCount = n - m;
++            return;
+         }
+     }
+     // Handling encrypted bytes

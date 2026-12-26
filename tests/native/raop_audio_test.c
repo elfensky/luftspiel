@@ -37,8 +37,26 @@ char *utils_data_to_string(const unsigned char *data, int size, int width) {
 }
 uint64_t raop_ntp_get_local_time(void) { return fake_ns; }
 uint64_t raop_ntp_get_video_arrival_offset(raop_ntp_t *ntp) { (void)ntp; return 0; }
-uint64_t raop_remote_timestamp_to_nano_seconds(raop_ntp_t *ntp, uint64_t ts) { (void)ntp; return ts; }
+uint64_t raop_ntp_timestamp_to_nano_seconds(raop_ntp_t *ntp, uint64_t ts) { (void)ntp; return ts; }
+q32_32_t raop_ntp_adjust_remote_timestamp_offset(raop_ntp_t *ntp, q32_32_t ts, bool add_seconds_1900_to_1970) {
+    (void)ntp; (void)add_seconds_1900_to_1970; return ts;
+}
 uint64_t raop_ntp_convert_remote_time(raop_ntp_t *ntp, uint64_t ts) { (void)ntp; return ts; }
+/* The kernel's arrival time is not used here: plain socket calls. The session owns the socket. */
+kernel_timestamp_session_t *kernel_timestamp_session_create(raop_ntp_t *ntp, int fd) {
+    kernel_timestamp_session_t *session = calloc(1, sizeof(*session));
+    session->raop_ntp = ntp; session->sock_fd = fd;
+    return session;
+}
+ssize_t kernel_timestamp_session_recv(kernel_timestamp_session_t *session, char *buf, size_t len, void *addr,
+                                      int *addrlen, uint64_t *kernel_us, uint64_t *clock_us) {
+    if (kernel_us) *kernel_us = 0;
+    if (clock_us) *clock_us = 0;
+    return recvfrom(session->sock_fd, buf, len, 0, addr, (socklen_t *)addrlen);
+}
+void kernel_timestamp_session_destroy(kernel_timestamp_session_t *session) {
+    close(session->sock_fd); free(session);
+}
 
 static logger_t *log_instance;
 static _Atomic int flushes;

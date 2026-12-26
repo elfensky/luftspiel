@@ -82,7 +82,8 @@ Features:
 - The settings have a "Report a problem" group: the mail address support@drunik.be and the issues page on GitHub, as buttons on a phone and as QR codes on a TV.
 - The settings have a "Donate" group for [Ko-fi](https://ko-fi.com/elfensky): a button on a phone or tablet, a QR code on a TV. A donation unlocks nothing: all features stay free. The Google Play version does not have this group.
 - PIN pairing: the receiver remembers a sender only after the proof of the PIN. Steps in the wrong order no longer stop the app.
-- The UxPlay patches have unique numbers (0010 to 0016).
+- With the PIN on, a sender that did not pair with the PIN cannot start mirroring or sound. AirPlay video does not check this yet ([roadmap.md](roadmap.md)).
+- The app follows the newest UxPlay code, not its releases. Dependabot proposes the newest commit each week, and the tests run on it. The patches in `app/src/main/cpp/patches/UxPlay` are only for what UxPlay does not have.
 
 ## Known limits
 

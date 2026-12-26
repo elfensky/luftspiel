@@ -44,10 +44,11 @@ static bool registered(pairing_session_t *session) {
 
 static int pair(pairing_t *pairing, const char *pin, bool prove) {
     pairing_session_t *session = pairing_session_init(pairing);
-    const char *salt, *B, *name;
+    const char *salt, *name;
+    char *B;
     const unsigned char *A, *M;
     int len_salt, len_B, len_A, len_M, len_K;
-    unsigned char proof[64] = { 0 }, epk[ED25519_KEY_SIZE], tag[GCM_AUTHTAG_SIZE], zeros[SRP_SESSION_KEY_SIZE] = { 0 };
+    unsigned char proof[SRP_PROOF_SIZE] = { 0 }, epk[ED25519_KEY_SIZE], tag[GCM_AUTHTAG_SIZE], zeros[SRP_SESSION_KEY_SIZE] = { 0 };
     assert(srp_new_user(session, pairing, DEVICE, "1234", &salt, &len_salt, &B, &len_B) == 0);
     const unsigned char *key = zeros;
     if (prove) {
@@ -55,7 +56,7 @@ static int pair(pairing_t *pairing, const char *pin, bool prove) {
         srp_user_start_authentication(user, &name, &A, &len_A);
         srp_user_process_challenge(user, (const unsigned char *) salt, len_salt, (const unsigned char *) B, len_B, &M, &len_M);
         memcpy(proof, M, len_M);
-        if (srp_validate_proof(session, pairing, A, len_A, proof, len_M, sizeof(proof)) < 0) return -2;
+        if (srp_validate_proof(session, pairing, A, len_A, proof, sizeof(proof)) < 0) return -2;
         key = srp_user_get_session_key(user, &len_K);
     }
     step3(key, epk, tag);
@@ -83,11 +84,12 @@ int main(int argc, char **argv) {
     unsigned char bytes[64] = { 0 };
     pairing_session_t *session = pairing_session_init(pairing);
     assert(srp_confirm_pair_setup(session, pairing, bytes, bytes) < 0);
-    assert(srp_validate_proof(session, pairing, bytes, 32, bytes, 20, sizeof(bytes)) < 0);
-    const char *salt, *B;
+    assert(srp_validate_proof(session, pairing, bytes, 32, bytes, SRP_PROOF_SIZE) < 0);
+    const char *salt;
+    char *B;
     int len_salt, len_B;
     assert(srp_new_user(session, pairing, DEVICE, "1234", &salt, &len_salt, &B, &len_B) == 0);
-    assert(srp_validate_proof(session, pairing, bytes, 32, bytes, 20, sizeof(bytes)) < 0);
+    assert(srp_validate_proof(session, pairing, bytes, 32, bytes, SRP_PROOF_SIZE) < 0);
     puts("PASS steps out of order and a zero key do not stop the server");
     return 0;
 }

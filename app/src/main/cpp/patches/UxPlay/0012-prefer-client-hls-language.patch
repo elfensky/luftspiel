@@ -1,40 +1,206 @@
 diff --git a/lib/airplay_video.c b/lib/airplay_video.c
-index 6f0d797..767774c 100644
+index fbaf9b9..b634649 100644
 --- a/lib/airplay_video.c
 +++ b/lib/airplay_video.c
-@@ -455,12 +455,16 @@ char * select_master_playlist_language(airplay_video_t *airplay_video, char *mas
-     assert(airplay_video);
-     printf("%d available languages:\n\n", language_count);
-     int i_default = 1;
--    
-+    int sender_choice = 0;
-+
-+    /* a language selected by the client (MediaSelectionOptions) takes priority
-+       over the preferred languages list */
-     const char *language_name = get_language_name(airplay_video);
-     for (int i = 1; i <= language_count; i ++) {
-         if (language_name) {
-             if (!strcmp(language_name, languages[i].name)) {
-                 i_default = i;
-+                sender_choice = 1;
-             }
-         } else if (languages[i].is_default) {
-             i_default = i;
-@@ -470,7 +474,7 @@ char * select_master_playlist_language(airplay_video_t *airplay_video, char *mas
-     printf("\n");
-     assert(i_default >= 0);
+@@ -60,6 +60,7 @@ struct airplay_video_s {
+     const char *lang;
+     const char *lang_subtitles;
+     const char *lang_system;
++    char *lang_client;
+     int next_uri;
+     int FCUP_RequestID;
+     float start_position_seconds;
+@@ -307,6 +308,7 @@ airplay_video_t *airplay_video_init(raop_t *raop, unsigned short http_port, cons
+     airplay_video->lang = lang;
+     airplay_video->lang_system = lang_system;
+     airplay_video->lang_subtitles = lang_subtitles;
++    airplay_video->lang_client = NULL;
+      /* create local_uri_prefix string */
+     snprintf(port, sizeof(port), "%u", http_port);
+     size_t len = strlen(uri) + strlen(port);
+@@ -346,6 +348,9 @@ airplay_video_destroy(airplay_video_t *airplay_video) {
+     if (airplay_video->playback_location) {
+         free(airplay_video->playback_location);
+     }
++    if (airplay_video->lang_client) {
++        free(airplay_video->lang_client);
++    }
+     if (airplay_video->media_data_store) {
+         destroy_media_data_store(airplay_video);
+     }
+@@ -416,6 +421,14 @@ void set_playback_location(airplay_video_t *airplay_video, const char *location,
+     str = NULL;
+ }
  
--    const char *ptrc = airplay_video->lang;;
-+    const char *ptrc = sender_choice ? NULL : airplay_video->lang;
-     code = NULL;
-     name = NULL;
-     while (ptrc){
-@@ -498,7 +502,7 @@ char * select_master_playlist_language(airplay_video_t *airplay_video, char *mas
-     if (!code) {
-         code = languages[i_default].code;
-         name = languages[i_default].name; 
--        if (airplay_video->lang) {
-+        if (airplay_video->lang && !sender_choice) {
-             printf("no match with prefered language list %s\n", airplay_video->lang);
++/* the audio language selected on the client (PUT /setProperty?selectedMediaArray), or NULL */
++void set_client_audio_language(airplay_video_t *airplay_video, const char *language) {
++    if (airplay_video->lang_client) {
++        free(airplay_video->lang_client);
++    }
++    airplay_video->lang_client = language ? strdup(language) : NULL;
++}
++
+ const char *get_apple_session_id(airplay_video_t *airplay_video) {
+     if (!airplay_video || !airplay_video->apple_session_id) {
+         return NULL;
+@@ -709,6 +722,17 @@ static slice_t *master_playlist_slicer(const char *master_playlist, airplay_vide
          }
-         if (language_name) {
+     }
+ 
++    /* the audio language selected on the client comes before those requested with -lang */
++    const char **lang_audio_list = (const char **) calloc(n_lang_requested + 1, sizeof(char *));
++    int n_lang_audio = 0;
++    if (airplay_video->lang_client) {
++        printf("%s (client-selected audio language)\n", airplay_video->lang_client);
++        lang_audio_list[n_lang_audio++] = airplay_video->lang_client;
++    }
++    for (int i = 0; i < n_lang_requested; i++) {
++        lang_audio_list[n_lang_audio++] = lang_requested_list[i];
++    }
++
+     char *lang_subtitles = NULL;
+     const char **lang_subtitles_list = NULL;
+     bool lang_subtitles_request = false;
+@@ -752,12 +776,12 @@ static slice_t *master_playlist_slicer(const char *master_playlist, airplay_vide
+         char type = '\0';
+         const char *selected = NULL;
+         switch (iter) {
+-        case 0:  /* requested audio */
+-            if (!n_lang_requested) {
++        case 0:  /* requested audio: selected on the client, then -lang */
++            if (!n_lang_audio) {
+                 continue;
+             }
+-            n_lang = n_lang_requested;
+-            lang_list = lang_requested_list;
++            n_lang = n_lang_audio;
++            lang_list = lang_audio_list;
+             type = 'a';
+             autoselect = false;
+             break;
+@@ -880,6 +904,7 @@ static slice_t *master_playlist_slicer(const char *master_playlist, airplay_vide
+         free(default_lang);
+     }
+ 
++    free(lang_audio_list);
+     if (n_lang_requested) {
+         free(lang_requested_list);
+         free(lang_requested);
+diff --git a/lib/airplay_video.h b/lib/airplay_video.h
+index ea8f52e..0552977 100644
+--- a/lib/airplay_video.h
++++ b/lib/airplay_video.h
+@@ -41,6 +41,7 @@ const char *get_uri_prefix(airplay_video_t *airplay_video);
+ char *get_uri_local_prefix(airplay_video_t *airplay_video);
+ void set_playback_location(airplay_video_t *airplay_video, const char *location, size_t len);
+ const char *get_playback_location(airplay_video_t *airplay_video);
++void set_client_audio_language(airplay_video_t *airplay_video, const char *language);
+ 
+ int get_next_FCUP_RequestID(airplay_video_t *airplay_video);    
+ void set_next_media_uri_id(airplay_video_t *airplay_video, int id);
+diff --git a/lib/http_handlers.h b/lib/http_handlers.h
+index 160575a..f4308f3 100644
+--- a/lib/http_handlers.h
++++ b/lib/http_handlers.h
+@@ -160,6 +160,57 @@ http_handler_stop(raop_conn_t *conn, http_request_t *request, http_response_t *r
+     raop->callbacks.on_video_stop(raop->callbacks.cls);
+ }
+ 
++/* stores the audio language the client selected (e.g. the audio track picked in the YouTube app), or
++   none: selectedMediaArray arrives after POST /play and before the master playlist, whose AUDIO
++   renditions are then reduced to that language */
++static void
++set_selected_audio_language(raop_t *raop, http_request_t *request) {
++    if (raop->current_video < 0 || !raop->airplay_video[raop->current_video]) {
++        return;
++    }
++    int request_datalen = 0;
++    const char *request_data = http_request_get_data(request, &request_datalen);
++    if (request_datalen <= 0) {
++        return;
++    }
++    plist_t req_root_node = NULL;
++    plist_from_bin(request_data, request_datalen, &req_root_node);
++    plist_t options_node = PLIST_IS_DICT(req_root_node) ? plist_dict_get_item(req_root_node, "value") : NULL;
++    int count = PLIST_IS_ARRAY(options_node) ? (int) plist_array_get_size(options_node) : 0;
++    char *language = NULL;
++    for (int i = 0; i < count && !language; i++) {
++        plist_t option_node = plist_array_get_item(options_node, i);
++        if (!PLIST_IS_DICT(option_node)) {
++            continue;
++        }
++        plist_t type_node = plist_dict_get_item(option_node, "MediaSelectionGroupMediaType");
++        char *type = NULL;
++        if (PLIST_IS_STRING(type_node)) {
++            plist_get_string_val(type_node, &type);
++        }
++        bool audio = type && !strcmp(type, "soun");
++        if (type) {
++            plist_mem_free(type);
++        }
++        if (!audio) {
++            continue;
++        }
++        plist_t language_node = plist_dict_get_item(option_node, "MediaSelectionOptionsExtendedLanguageTag");
++        if (!PLIST_IS_STRING(language_node)) {
++            language_node = plist_dict_get_item(option_node, "MediaSelectionOptionsUnicodeLanguageIdentifier");
++        }
++        if (PLIST_IS_STRING(language_node)) {
++            plist_get_string_val(language_node, &language);
++        }
++    }
++    set_client_audio_language(raop->airplay_video[raop->current_video], language);
++    logger_log(raop->logger, LOGGER_INFO, "client selected audio language: %s", language ? language : "none");
++    if (language) {
++        plist_mem_free(language);
++    }
++    plist_free(req_root_node);
++}
++
+ /* handles PUT /setProperty http requests from Client to Server */
+ 
+ static void
+@@ -178,7 +229,7 @@ http_handler_set_property(raop_conn_t *conn,
+                   1: pause   (pause playing)
+                   2: none    (do nothing)             
+ 
+-        selectedMediaArray contains plist with info on master playlist default AUDIO (soun) language, and if SUBTITLES (sbtl) are present.
++        selectedMediaArray contains plist with the client's selected AUDIO (soun) language, and if SUBTITLES (sbtl) are present.
+         reverseEndTime   (only used when rate < 0) time at which reverse playback ends (sent to reset previous values)
+         forwardEndTime   (only used when rate > 0) time at which reverse playback ends (sent to reset previous values)
+         interstitialEvents  sent twice to reset any previously registered interstitial events (advertisements)
+@@ -187,25 +238,25 @@ http_handler_set_property(raop_conn_t *conn,
+ 
+     */
+ 
+-    if (!strcmp(property, "actionAtItemEnd") ||
+-        !strcmp(property, "selectedMediaArray") ||
++    if (!strcmp(property, "selectedMediaArray")) {
++        set_selected_audio_language(raop, request);
++    } else if (!strcmp(property, "actionAtItemEnd") ||
+         !strcmp(property, "reverseEndTime") ||
+         !strcmp(property, "forwardEndTime") ||
+         !strcmp(property, "interstitialEvents") ||
+         !strcmp(property, "textMarkupArray") ||
+         !strcmp(property, "isInterestedInDateRange")) {
+         logger_log(raop->logger, LOGGER_DEBUG, "property %s is known but unhandled", property);
+-
+-        plist_t errResponse = plist_new_dict();
+-        plist_t errCode = plist_new_uint(0);
+-        plist_dict_set_item(errResponse, "errorCode", errCode);
+-        plist_to_xml(errResponse, response_data, (uint32_t *) response_datalen);
+-        plist_free(errResponse);
+-        http_response_add_header(response, "Content-Type", "text/x-apple-plist+xml");
+     } else {
+         logger_log(raop->logger, LOGGER_DEBUG, "property %s is unknown, unhandled", property);      
+         goto post_error;
+     }
++    plist_t errResponse = plist_new_dict();
++    plist_t errCode = plist_new_uint(0);
++    plist_dict_set_item(errResponse, "errorCode", errCode);
++    plist_to_xml(errResponse, response_data, (uint32_t *) response_datalen);
++    plist_free(errResponse);
++    http_response_add_header(response, "Content-Type", "text/x-apple-plist+xml");
+     return;
+  post_error:
+     http_response_add_header(response, "Content-Length", "0");
