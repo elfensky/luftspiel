@@ -114,6 +114,8 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
     private var _sessionId = 0L
     private val _sessionOpen = AtomicBoolean()
     val sessionOpen get() = _sessionOpen.get()
+    // the last sender left and the session waits for [_sessionOver]
+    private val _sessionLeft = AtomicBoolean()
     @Volatile private var _shuttingDown = false
     private val _endedSession = MutableStateFlow(0L)
     val endedSession = _endedSession.asStateFlow()
@@ -609,6 +611,8 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
         _serverState.value = ServerState.STOPPED
         _connectionCount.value = 0
         _sessionOpen.set(false)
+        // the next start makes a new PIN
+        endPin()
         _clientVol = null
         _clientVolDriveEnd()
         _applyClientVol()
@@ -706,6 +710,7 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
 
     override fun onVideoPlay(location: String, startPositionSeconds: Float) {
         _openSession()
+        clearPin()
         _videoLocation.value = location
         _videoPlaySeq.value++
         _videoPollSuppressed = false
@@ -961,7 +966,8 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
      */
     private fun _openSession() {
         if (_connectionCount.value == 0 || !_sessionOpen.compareAndSet(false, true)) return
-        val session = ++_sessionId
+        // the sender comes back with the typed PIN: still the session that opened the app
+        val session = if (_sessionLeft.getAndSet(false)) _sessionId else ++_sessionId
         _mainHandler.post { _takeAudioFocus() }
         if (shouldLaunchOnConnect()) launchMainActivity(session)
     }
@@ -994,7 +1000,11 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
             mediaSession?.isActive = false
             _refreshDacpPlayer()
             _updateMediaNotification()
-            if (_sessionOpen.getAndSet(false) && !_shuttingDown) _endedSession.value = _sessionId
+            if (_sessionOpen.getAndSet(false) && !_shuttingDown) {
+                _sessionLeft.set(true)
+                // an iPhone or iPad closes its connection while the user types the PIN: [endPin] ends that session
+                if (_lastPin == null) _sessionOver()
+            }
             _mainHandler.post { _releaseAudioFocus() }
         }
         log("Sender disconnected (${_connectionCount.value})")
@@ -1010,6 +1020,21 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
         _lastPin = pin
         pinCallback?.invoke(pin)
         _updateMediaNotification()
+        _mainHandler.removeCallbacks(_endPin)
+        _mainHandler.postDelayed(_endPin, PIN_SHOWN_MS)
+    }
+
+    private val _endPin = Runnable { endPin() }
+
+    /** The user closed the PIN, or nobody typed it in time. */
+    fun endPin() {
+        clearPin()
+        _sessionOver()
+    }
+
+    private fun _sessionOver() {
+        val session = _sessionId
+        if (_sessionLeft.getAndSet(false)) _endedSession.value = session
     }
 
     override fun onMetadata(data: ByteArray) {
@@ -1228,6 +1253,8 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
     }
 
     private fun clearPin() {
+        if (_lastPin == null) return
+        _mainHandler.removeCallbacks(_endPin)
         _lastPin = null
         pinCallback?.invoke(null)
         _updateMediaNotification()
@@ -1427,6 +1454,8 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
         const val VIDEO_SEEK_STEP_MS = 10_000L
         const val VIDEO_POLL_PENDING_TIMEOUT_MS = 3_000L
 
+        // the PIN leaves the screen this long after the last request for it
+        private const val PIN_SHOWN_MS = 120_000L
         // measured on iPadOS: the report of a pause comes after 0.3 s, of a quick resume after 4 s
         private const val PAUSE_REPORT_MS = 2_000L
         // a real cover comes well within this time of its track
