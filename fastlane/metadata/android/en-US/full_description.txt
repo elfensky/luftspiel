@@ -1,26 +1,26 @@
 Luftspiel turns an Android TV, a TV box, a tablet or a phone into a receiver for AirPlay. Open the AirPlay menu on an iPhone, an iPad or a Mac in the same network, choose the name of your TV, and play.
 
-MUSIC ON THE BIG SCREEN
+Music on the big screen
 The album cover fills the height of the TV, with large text beside it that you can read from the sofa. The colors continue the cover. Any key of the remote shows the controls: play, pause, next, previous and seek.
 
-VIDEO AND SCREEN
+Video and screen
 - Screen mirroring in H.264 and H.265 (HEVC)
 - Video from apps and web pages that support AirPlay
 - Lip sync setting for soundbars
 - Picture-in-picture, resolution, frame rate and overscan settings
 
-MADE FOR THE REMOTE
+Made for the remote
 - Every setting works with the arrow keys, and pictures show what a setting does
 - Starts with the device, opens when somebody plays, and returns to what you watched before
 - Light, dark and black (OLED) themes with an accent color of your choice
 
-PRIVATE AND FREE
+Private and free
 - No account and no ads
 - Usage statistics and crash reports are off until you turn them on
 - Optional PIN pairing
 - Free software under the GPLv3 license. Source code: github.com/elfensky/luftspiel
 
-GOOD TO KNOW
+Good to know
 - Protected (DRM) content does not play, for example from the Apple TV app.
 - The sender and the receiver must be in the same network.
 
