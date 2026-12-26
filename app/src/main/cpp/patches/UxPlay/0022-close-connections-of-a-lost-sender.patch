@@ -1,0 +1,60 @@
+diff --git a/lib/httpd.c b/lib/httpd.c
+index fe476f7..cdc3de8 100644
+--- a/lib/httpd.c
++++ b/lib/httpd.c
+@@ -21,6 +21,9 @@
+ #include <assert.h>
+ #include <stdbool.h>
+ #include <errno.h>
++#ifndef _WIN32
++#include <netinet/tcp.h>
++#endif
+ 
+ #include "httpd.h"
+ #include "netutils.h"
+@@ -281,6 +284,37 @@ httpd_add_connection(httpd_t *httpd, int fd, unsigned char *local, int local_len
+     return 0;
+ }
+ 
++/* A client that leaves the network does not close its connections. Its system answers these probes while the client
++   is silent or paused, so only a client that is gone for 5 minutes loses them: a phone can sleep during a pause. */
++#define KEEPALIVE_IDLE 30       /* seconds */
++#define KEEPALIVE_INTERVAL 15
++#define KEEPALIVE_COUNT 18
++
++static void
++httpd_set_keepalive(httpd_t *httpd, int fd)
++{
++    int on = 1;
++    int ret = setsockopt(fd, SOL_SOCKET, SO_KEEPALIVE, (const char *) &on, sizeof(on));
++#ifdef TCP_KEEPINTVL
++    int idle = KEEPALIVE_IDLE, interval = KEEPALIVE_INTERVAL, count = KEEPALIVE_COUNT;
++#ifdef TCP_KEEPIDLE
++    ret |= setsockopt(fd, IPPROTO_TCP, TCP_KEEPIDLE, (const char *) &idle, sizeof(idle));
++#else   /* macOS */
++    ret |= setsockopt(fd, IPPROTO_TCP, TCP_KEEPALIVE, (const char *) &idle, sizeof(idle));
++#endif
++    ret |= setsockopt(fd, IPPROTO_TCP, TCP_KEEPINTVL, (const char *) &interval, sizeof(interval));
++    ret |= setsockopt(fd, IPPROTO_TCP, TCP_KEEPCNT, (const char *) &count, sizeof(count));
++#endif
++#ifdef TCP_USER_TIMEOUT
++    /* no probes are sent while data waits for its confirmation: the same limit for that */
++    unsigned int timeout_ms = (KEEPALIVE_IDLE + KEEPALIVE_INTERVAL * KEEPALIVE_COUNT) * 1000;
++    ret |= setsockopt(fd, IPPROTO_TCP, TCP_USER_TIMEOUT, &timeout_ms, sizeof(timeout_ms));
++#endif
++    if (ret) {
++        logger_log(httpd->logger, LOGGER_WARNING, "httpd could not set keepalive on socket %d", fd);
++    }
++}
++
+ static int
+ httpd_accept_connection(httpd_t *httpd, int server_fd, int is_ipv6)
+ {
+@@ -315,6 +349,7 @@ httpd_accept_connection(httpd_t *httpd, int server_fd, int is_ipv6)
+     local = netutils_get_address(&local_saddr, &local_len, &local_zone_id, &port);   
+     logger_log(httpd->logger, LOGGER_INFO, "Accepted %s client on socket %d, port %u",
+                (is_ipv6 ? "IPv6"  : "IPv4"), fd, port);
++    httpd_set_keepalive(httpd, fd);
+     remote = netutils_get_address(&remote_saddr, &remote_len, &remote_zone_id, NULL);
+ 
+     // is it correct that ipv6 link-local local and remote zone id should be the same, as asserted below? 

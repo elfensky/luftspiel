@@ -1,0 +1,174 @@
+diff --git a/lib/http_handlers.h b/lib/http_handlers.h
+index 9b21981..e02cb16 100644
+--- a/lib/http_handlers.h
++++ b/lib/http_handlers.h
+@@ -441,16 +441,18 @@ http_handler_reverse(raop_conn_t *conn, http_request_t *request, http_response_t
+     logger_log(raop->logger, LOGGER_INFO, "client requested reverse connection: %s; purpose: %s  \"%s\"",
+                connection, upgrade, purpose);
+ 
+-    httpd_set_connection_type(raop->httpd, (void *) conn, CONNECTION_TYPE_EVENT);
++    /* count before the type changes: only the accepted connection gets the event buffer (httpd.c) */
+     int type_PTTH = httpd_count_connection_type(raop->httpd, CONNECTION_TYPE_EVENT);
+ 
+-    if (type_PTTH == 1) {
++    if (type_PTTH == 0) {
++        httpd_set_connection_type(raop->httpd, (void *) conn, CONNECTION_TYPE_EVENT);
+         logger_log(raop->logger, LOGGER_DEBUG, "will use socket %d for %s connections", socket_fd, purpose);
+         http_response_init(response, "HTTP/1.1", 101, "Switching Protocols");
+         http_response_add_header(response, "Connection", "Upgrade");
+         http_response_add_header(response, "Upgrade", "PTTH/1.0");
+     } else {
+-        logger_log(raop->logger, LOGGER_ERR, "multiple EVENT (PTTH) connections (%d) are forbidden", type_PTTH );
++        logger_log(raop->logger, LOGGER_ERR, "multiple EVENT (PTTH) connections (%d) are forbidden", type_PTTH + 1);
++        http_response_init(response, "HTTP/1.1", 409, "Conflict: Server has an event connection");
+     }    
+ }
+ 
+diff --git a/lib/http_request.c b/lib/http_request.c
+index ff32c48..524af1d 100644
+--- a/lib/http_request.c
++++ b/lib/http_request.c
+@@ -251,7 +251,8 @@ http_request_destroy(http_request_t *request)
+     }
+ }
+ 
+-static size_t
++/* returns the length of the first message, 0 if it is not complete, or -1 if it can never fit in the buffer */
++static int
+ parse_ptth(const char *data, const size_t datalen, size_t *header_len, size_t *body_len)
+ {
+     *header_len = 0;
+@@ -276,7 +277,7 @@ parse_ptth(const char *data, const size_t datalen, size_t *header_len, size_t *b
+     size_t bl = 0;
+ 
+     const char *cl_ptr = NULL;
+-    for (size_t i = 0; i < hl - 15; i++) {
++    for (size_t i = 0; i + 15 <= hl; i++) {
+         if (strncasecmp(actual_data + i, "Content-Length:", 15) == 0) {
+             cl_ptr = actual_data + i;
+             break;
+@@ -287,6 +288,10 @@ parse_ptth(const char *data, const size_t datalen, size_t *header_len, size_t *b
+         bl = (size_t) strtoul(cl_ptr + 15, NULL, 10);
+     }
+ 
++    if (bl >= MAX_EVENT_DATA - hl) {
++        return -1;
++    }
++
+     size_t total_msg_len = hl + bl;
+     if (actual_datalen < total_msg_len) {
+         return 0; // incomplete body
+@@ -296,7 +301,7 @@ parse_ptth(const char *data, const size_t datalen, size_t *header_len, size_t *b
+     *body_len = bl;
+ 
+     //  (downstream memmove flushes both message + junk)
+-    return total_msg_len + junk_offset;
++    return (int) (total_msg_len + junk_offset);
+ }
+ 
+ int
+@@ -313,7 +318,8 @@ http_request_add_data(http_request_t *request, const char *data, size_t datalen)
+ int
+ http_request_add_event_data(http_request_t *request, const char *data, size_t datalen)
+ {
+-    if (request->datalen + datalen >= MAX_EVENT_DATA) {
++    /* only http_request_upgrade_data allocates the event buffer */
++    if (!request->is_reverse || !request->data || request->datalen + datalen >= MAX_EVENT_DATA) {
+         return -1;
+     }
+     memcpy(request->data + request->datalen, data, datalen);
+@@ -322,25 +328,28 @@ http_request_add_event_data(http_request_t *request, const char *data, size_t da
+     return 0;
+ }
+ 
+-// any message returned by parse_event_data must be free'd
+-bool http_request_parse_event_data(http_request_t *request, char **header_ptr, size_t *header_len, char **body_ptr, size_t *body_len) {
++// any message returned by parse_event_data must be free'd. Returns 1 for a message, 0 for none, -1 for an invalid one
++int http_request_parse_event_data(http_request_t *request, char **header_ptr, size_t *header_len, char **body_ptr, size_t *body_len) {
+     *header_len = 0;
+     *body_len = 0;
+     *header_ptr = NULL;
+     *body_ptr = NULL;
+ 
+     /* now attempt to parse the reverse-HTTP response, or EVENT message */
+-    size_t message_len = parse_ptth(request->data, request->datalen, header_len, body_len);
+-    if (!message_len) {
+-        return false;
++    int ret = parse_ptth(request->data, request->datalen, header_len, body_len);
++    if (ret <= 0) {
++        return ret;
+     }
++    size_t message_len = (size_t) ret;
+     assert (request->datalen >= message_len);
+-    assert (message_len == *header_len + *body_len);
++    assert (message_len >= *header_len + *body_len);
++    /* message_len includes any junk in front of the message */
++    const char *message = request->data + (message_len - *header_len - *body_len);
+ 
+     char *local_header = (char *) malloc(*header_len + 1);
+-    if (!local_header) return false;
++    if (!local_header) return -1;
+     
+-    memcpy(local_header, request->data, *header_len);
++    memcpy(local_header, message, *header_len);
+     local_header[*header_len] = '\0';
+ 
+     char *local_body = NULL;
+@@ -348,9 +357,9 @@ bool http_request_parse_event_data(http_request_t *request, char **header_ptr, s
+         local_body = (char *) malloc(*body_len + 1);
+         if (!local_body) {
+             free(local_header);
+-            return false;
++            return -1;
+         }
+-        memcpy(local_body, request->data + *header_len, *body_len);
++        memcpy(local_body, message + *header_len, *body_len);
+         local_body[*body_len] = '\0';
+     }
+ 
+@@ -364,7 +373,7 @@ bool http_request_parse_event_data(http_request_t *request, char **header_ptr, s
+     *header_ptr = local_header;
+     *body_ptr = local_body;
+ 
+-    return true;
++    return 1;
+ }
+ 
+ int http_request_upgrade_data(http_request_t *request)
+diff --git a/lib/http_request.h b/lib/http_request.h
+index f3e3fab..8c7a3d6 100644
+--- a/lib/http_request.h
++++ b/lib/http_request.h
+@@ -23,7 +23,7 @@ http_request_t *http_request_init(void);
+ 
+ int http_request_add_data(http_request_t *request, const char *data, size_t datalen);
+ int http_request_add_event_data(http_request_t *request, const char *data, size_t datalen);
+-bool http_request_parse_event_data(http_request_t *request, char **header, size_t *header_len, char **body, size_t *body_len);
++int http_request_parse_event_data(http_request_t *request, char **header, size_t *header_len, char **body, size_t *body_len);
+ int http_request_is_complete(http_request_t *request);
+ int http_request_has_error(http_request_t *request);
+ 
+diff --git a/lib/httpd.c b/lib/httpd.c
+index 99f006a..fe476f7 100644
+--- a/lib/httpd.c
++++ b/lib/httpd.c
+@@ -527,7 +527,7 @@ httpd_thread(void *arg)
+                 size_t body_len = 0;
+                 char *header = NULL;
+                 char *body = NULL;
+-                while (http_request_parse_event_data(connection->request, &header,  &header_len, &body, &body_len)) {
++                while ((ret = http_request_parse_event_data(connection->request, &header,  &header_len, &body, &body_len)) > 0) {
+                     if (header) {
+                         if (strlen(header) > 8 && !strncmp(header,"HTTP/1.1", 8)) {
+                             logger_log(httpd->logger, LOGGER_DEBUG, "<<<<<< reverse-HTTP response:\n%s\n", header);
+@@ -548,6 +548,10 @@ httpd_thread(void *arg)
+                         free (body);
+                     }
+                 }
++                if (ret < 0) {
++                    logger_log(httpd->logger, LOGGER_ERR, "httpd invalid message on EVENT connection, socket %d", connection->socket_fd);
++                    httpd_remove_connection(httpd, connection, 0);
++                }
+                 continue;
+             }
+             /* Parse HTTP request from data read from connection */	    
