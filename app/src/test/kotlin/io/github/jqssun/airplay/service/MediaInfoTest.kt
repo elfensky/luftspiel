@@ -7,6 +7,7 @@ import android.support.v4.media.MediaMetadataCompat
 import android.support.v4.media.session.MediaSessionCompat
 import androidx.media3.common.MediaMetadata
 import io.github.jqssun.airplay.renderer.AirPlayVideoPlayer
+import io.github.jqssun.airplay.renderer.PlaybackSnapshot
 import java.util.concurrent.TimeUnit
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -29,13 +30,15 @@ class MediaInfoTest {
         Robolectric.buildService(AirPlayService::class.java).create().get().apply { onConnectionInit() }
     }
 
-    private fun shown(): List<String> {
+    private fun metadata(): MediaMetadataCompat? {
         val session = ReflectionHelpers.getField<MediaSessionCompat>(service, "mediaSession")
         // Robolectric does not carry the metadata to a controller
-        val metadata = ReflectionHelpers.getField<MediaMetadataCompat?>(ReflectionHelpers.getField(session, "mImpl"), "mMetadata")
-        return listOf(MediaMetadataCompat.METADATA_KEY_TITLE, MediaMetadataCompat.METADATA_KEY_ARTIST, MediaMetadataCompat.METADATA_KEY_ALBUM)
-            .map { metadata?.getString(it) ?: "" }
+        return ReflectionHelpers.getField(ReflectionHelpers.getField(session, "mImpl"), "mMetadata")
     }
+
+    private fun shown() =
+        listOf(MediaMetadataCompat.METADATA_KEY_TITLE, MediaMetadataCompat.METADATA_KEY_ARTIST, MediaMetadataCompat.METADATA_KEY_ALBUM)
+            .map { metadata()?.getString(it) ?: "" }
 
     private fun dmap(vararg tags: Pair<String, String>) = tags.fold(ByteArray(0)) { all, (tag, text) ->
         all + tag.toByteArray() + byteArrayOf(0, 0, 0, text.length.toByte()) + text.toByteArray()
@@ -53,8 +56,9 @@ class MediaInfoTest {
         load(title, picture)
     }
 
+    private val video get() = ReflectionHelpers.callInstanceMethod<AirPlayVideoPlayer>(service, "getAirPlayVideoPlayer")
+
     private fun load(title: String?, picture: Boolean) {
-        val video = ReflectionHelpers.callInstanceMethod<AirPlayVideoPlayer>(service, "getAirPlayVideoPlayer")
         video.onMedia!!(MediaMetadata.Builder().setTitle(title).build(), !picture)
     }
 
@@ -70,6 +74,16 @@ class MediaInfoTest {
         assertEquals(nothing, shown())
         load("Big Buck Bunny", picture = true)
         assertEquals(film, shown())
+    }
+
+    @Test
+    fun `a film shows its own length and not that of the song`() {
+        playMusic("Something")
+        service.onProgress(0, 44100, 180 * 44100L)
+        service.onVideoPlay("http://10.0.0.2/a.m3u8", 0f)
+        video.onPlaybackInfo!!(PlaybackSnapshot(0f, 60f, 0f, ready = true, playWhenReady = true))
+        load("Big Buck Bunny", picture = true)
+        assertEquals(60_000L, metadata()!!.getLong(MediaMetadataCompat.METADATA_KEY_DURATION))
     }
 
     @Test
