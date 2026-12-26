@@ -60,6 +60,7 @@ Features:
 - The log shows the sender's play-speed and seek requests.
 - After a seek, the receiver reports the new position from the moment the seek arrives. Before, the first position report after the seek could still hold the old position.
 - A `/scrub` or `/rate` request without a valid number is ignored. It no longer stops the app. Before, any device on the network could stop it with one request.
+- The receiver starts again after an app update, if "Start server at boot" is on. Before, it stayed off until somebody opened the app or restarted the device.
 - The app no longer closes on devices without picture-in-picture ([#110](https://github.com/jqssun/android-airplay-server/issues/110)).
 - New setting "Use the built-in mDNS responder", off by default. Turn it on if senders stop seeing the receiver after some time, for example on Android 14 with many IPv6 addresses ([#101](https://github.com/jqssun/android-airplay-server/issues/101), patch from the reporter of the issue).
 - A video playlist whose address has no `.m3u8` plays ([#111](https://github.com/jqssun/android-airplay-server/issues/111), patch from the reporter of the issue).
