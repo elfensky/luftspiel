@@ -375,6 +375,7 @@ class MainViewModel @Inject constructor(app: Application) : AndroidViewModel(app
 
     fun dismissPin() {
         _pinCode.value = null
+        service?.endPin()
     }
 
     fun showPin(pin: String?) {
