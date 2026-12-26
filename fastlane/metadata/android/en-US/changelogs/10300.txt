@@ -1,1 +1,3 @@
 The music screen shows one volume slider instead of two. A TV shows none: use the volume keys of the remote. If "Sync sender volume" is off, the slider sets the volume of the sender.
+
+After an app update, the receiver starts again by itself. Before, it stayed off until you opened the app. To prevent this, turn off "Start server at boot".
