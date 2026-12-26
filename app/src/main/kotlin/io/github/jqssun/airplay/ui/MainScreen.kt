@@ -66,6 +66,7 @@ import io.github.jqssun.airplay.ui.theme.PictureTheme
 import io.github.jqssun.airplay.viewmodel.MainViewModel
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DataSourceBitmapLoader
 import androidx.media3.ui.compose.material3.MiniController
@@ -86,7 +87,8 @@ fun MainScreen(
 ) {
     var tab by remember { mutableStateOf(Tab.OVERVIEW) }
     var fullscreen by remember { mutableStateOf(false) }
-    val pin by viewModel.pinCode.collectAsState()
+    // with the lifecycle: Android 9 never draws a dialog that opens while the app is in the background
+    val pin by viewModel.pinCode.collectAsStateWithLifecycle()
     val connections by viewModel.connectionCount.collectAsState()
     val audioOnly by viewModel.audioOnly.collectAsState()
     val videoPlaybackActive by viewModel.videoPlaybackActive.collectAsState()
