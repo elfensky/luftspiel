@@ -1,0 +1,23 @@
+diff --git a/lib/raop_rtp_mirror.c b/lib/raop_rtp_mirror.c
+index 3abdda2..c0c455d 100644
+--- a/lib/raop_rtp_mirror.c
++++ b/lib/raop_rtp_mirror.c
+@@ -633,7 +633,8 @@ raop_rtp_mirror_thread(void *arg)
+                 }
+                 if (!memcmp(payload + 4, hvc1, 4)) {
+                     /* hvc1 HECV detected */
+-                    if (codec == VIDEO_CODEC_UNKNOWN) {
++                    /* also for the same codec: the size changes when the client turns or shows another app */
++                    if (codec == VIDEO_CODEC_UNKNOWN || codec == VIDEO_CODEC_H265) {
+                         codec = VIDEO_CODEC_H265;
+                         h265_video = true;
+                         if (raop_rtp_mirror->callbacks.video_set_codec_and_size(raop_rtp_mirror->callbacks.cls, codec,
+@@ -745,7 +746,7 @@ raop_rtp_mirror_thread(void *arg)
+ 			   
+                     memcpy(ptr, pps, pps_size);
+                 } else {
+-                    if (codec == VIDEO_CODEC_UNKNOWN) {
++                    if (codec == VIDEO_CODEC_UNKNOWN || codec == VIDEO_CODEC_H264) {
+                         codec = VIDEO_CODEC_H264;
+                         h265_video = false;
+                         if (raop_rtp_mirror->callbacks.video_set_codec_and_size(raop_rtp_mirror->callbacks.cls, codec,

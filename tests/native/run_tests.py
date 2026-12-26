@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Host regressions against the pinned UxPlay source; no Android SDK required.
+"""Host regressions against the committed UxPlay source; no Android SDK required.
 
 Uses real buffer/RTP/timeline/pairing code. In the RTP test, crypto and sender clock synchronization are
 stubbed: these tests validate sequencing and recovery, not decoding or devices.

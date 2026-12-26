@@ -26,14 +26,15 @@ extern "C" {
 #define LOGE(...) __android_log_print(ANDROID_LOG_ERROR, TAG, __VA_ARGS__)
 
 /* Holds all native state for one server instance */
-typedef struct {
+struct server_ctx_t {
     raop_t *raop;
     dnssd_t *dnssd;
     android_callback_ctx_t cb_ctx;
     raop_callbacks_t callbacks;
     char hw_addr[6];
+    std::string lang = "en"; /* UxPlay keeps a pointer to it, and stops the app when it is empty */
     std::shared_ptr<LogSink> log;
-} server_ctx_t;
+};
 
 static void _log_callback(void *cls, int level, const char *msg) {
     int prio = ANDROID_LOG_DEBUG;
@@ -68,6 +69,7 @@ Java_io_github_jqssun_airplay_bridge_NativeBridge_nativeInit(
         return 0;
     }
     ctx->cb_ctx.raop = ctx->raop;
+    raop_set_lang(ctx->raop, NULL, NULL, ctx->lang.c_str());
 
     raop_set_log_level(ctx->raop, LOGGER_ERR);
     raop_set_log_callback(ctx->raop, _log_callback, NULL);
@@ -104,7 +106,7 @@ Java_io_github_jqssun_airplay_bridge_NativeBridge_nativeInit(
     /* shim dnssd_init only builds txt records; kotlin does the actual nsd registration */
     int dns_err = 0;
     unsigned char pin_pw = requirePin ? 1 : 0;
-    ctx->dnssd = dnssd_init(name_c, (int)strlen(name_c), ctx->hw_addr, 6, &dns_err, pin_pw);
+    ctx->dnssd = dnssd_init(name_c, (int)strlen(name_c), ctx->hw_addr, 6, pin_pw, &dns_err);
     if (!ctx->dnssd) {
         LOGE("dnssd_init failed: %d", dns_err);
     } else {
@@ -317,6 +319,7 @@ Java_io_github_jqssun_airplay_bridge_NativeBridge_nativeSetHlsEnabled(
     }
 }
 
+/* call before nativeStart: the http thread reads the string */
 extern "C"
 JNIEXPORT void JNICALL
 Java_io_github_jqssun_airplay_bridge_NativeBridge_nativeSetLang(
@@ -325,8 +328,9 @@ Java_io_github_jqssun_airplay_bridge_NativeBridge_nativeSetLang(
     server_ctx_t *ctx = (server_ctx_t *)(intptr_t)handle;
     if (!ctx || !ctx->raop) return;
     const char *c = env->GetStringUTFChars(lang, NULL);
-    raop_set_lang(ctx->raop, c);
+    if (*c) ctx->lang = c;
     env->ReleaseStringUTFChars(lang, c);
+    raop_set_lang(ctx->raop, NULL, NULL, ctx->lang.c_str());
 }
 
 extern "C"

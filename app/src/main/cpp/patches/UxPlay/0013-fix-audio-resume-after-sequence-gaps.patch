@@ -1,4 +1,5 @@
 diff --git a/lib/raop_buffer.c b/lib/raop_buffer.c
+index c0b7908..d8a0f9c 100644
 --- a/lib/raop_buffer.c
 +++ b/lib/raop_buffer.c
 @@ -22,6 +22,7 @@
@@ -25,12 +26,12 @@ diff --git a/lib/raop_buffer.c b/lib/raop_buffer.c
  
  typedef struct {
      /* Data available */
-@@ -172,11 +182,11 @@
+@@ -172,11 +182,11 @@ raop_buffer_enqueue(raop_buffer_t *raop_buffer, unsigned char *data, unsigned sh
      if (datalen < 12 || datalen > RAOP_PACKET_LEN) {
          return -1;
      }
 -    /* before time is synchronized, some empty data packets are sent */
--    if (datalen == 12 || (datalen == 16 && !memcmp(&data[12], empty_packet_marker, 4))) {
+-    if (datalen == 12 ) {
 -        return 0;
 -    }
 -    int payload_size = datalen - 12;
@@ -42,7 +43,7 @@ diff --git a/lib/raop_buffer.c b/lib/raop_buffer.c
  
      /* Get correct seqnum for the packet */
      unsigned short seqnum = 0;
-@@ -206,12 +216,17 @@
+@@ -206,17 +216,17 @@ raop_buffer_enqueue(raop_buffer_t *raop_buffer, unsigned char *data, unsigned sh
      /* Update the raop_buffer entry header */
      entry->seqnum = seqnum;
      entry->rtp_timestamp = byteutils_get_int_be(data, 4);
@@ -53,19 +54,21 @@ diff --git a/lib/raop_buffer.c b/lib/raop_buffer.c
      entry->filled = 1;
 -
 -    entry->payload_data = malloc(payload_size);
--    int decrypt_ret = raop_buffer_decrypt(raop_buffer, data, entry->payload_data, payload_size, &entry->payload_size);
--    assert(decrypt_ret >= 0);
--    assert((int) entry->payload_size <= payload_size);
+-    if (datalen == 16 && !memcmp(&data[12], empty_packet_marker, 4)) {
+-        memcpy(entry->payload_data, &data[12], payload_size);
+-        entry->payload_size = payload_size;
+-    } else { 
 +    entry->payload_size = 0;
 +    if (!empty) {
-+        int decrypt_ret = raop_buffer_decrypt(raop_buffer, data, entry->payload_data, payload_size, &entry->payload_size);
-+        assert(decrypt_ret >= 0);
-+        assert((int) entry->payload_size <= payload_size);
-+    }
- 
+         raop_buffer_decrypt(raop_buffer, data, entry->payload_data, payload_size, &entry->payload_size);
+         assert((int) entry->payload_size <= payload_size);
+     }
+-    
++
      /* Update the raop_buffer seqnums */
      if (raop_buffer->is_empty) {
-@@ -237,17 +252,26 @@
+         raop_buffer->first_seqnum = seqnum;
+@@ -241,17 +251,26 @@ raop_buffer_dequeue(raop_buffer_t *raop_buffer, unsigned int *length, uint32_t *
          return NULL;
      }
  
@@ -100,19 +103,18 @@ diff --git a/lib/raop_buffer.c b/lib/raop_buffer.c
      }
  
      /* Update buffer and validate entry */
-@@ -304,5 +328,6 @@
+@@ -308,5 +327,6 @@ void raop_buffer_flush(raop_buffer_t *raop_buffer, int next_seq) {
      } else {
          raop_buffer->first_seqnum = next_seq;
          raop_buffer->last_seqnum = next_seq - 1;
--    }
--}
 +        raop_buffer->is_empty = 0;
-+    }
-+}
+     }
+ }
 diff --git a/lib/raop_rtp.c b/lib/raop_rtp.c
+index a507fec..f6cc7ac 100644
 --- a/lib/raop_rtp.c
 +++ b/lib/raop_rtp.c
-@@ -318,6 +318,8 @@
+@@ -337,6 +337,8 @@ raop_rtp_process_events(raop_rtp_t *raop_rtp, void *cb_data)
  
      /* Handle flush if requested */
      if (flush != NO_FLUSH) {
@@ -121,16 +123,16 @@ diff --git a/lib/raop_rtp.c b/lib/raop_rtp.c
          if (raop_rtp->callbacks.audio_flush) {
              raop_rtp->callbacks.audio_flush(raop_rtp->callbacks.cls);
          }
-@@ -387,8 +389,6 @@
-     bool got_remote_control_saddr = false;
-     uint64_t video_arrival_offset = 0;
+@@ -408,8 +410,6 @@ raop_rtp_thread_udp(void *arg)
+     uint64_t recv_time_kernel = 0;
+     uint64_t recv_time_clock = 0;
  
 -    /* initial audio stream has no data */    
 -    unsigned char no_data_marker[] = {0x00, 0x68, 0x34, 0x00 };
  
      assert(raop_rtp);
      bool logger_debug = (logger_get_level(raop_rtp->logger) >= LOGGER_DEBUG);
-@@ -436,10 +436,8 @@
+@@ -457,10 +457,8 @@ raop_rtp_thread_udp(void *arg)
          FD_SET(raop_rtp->dsock, &rfds);
  
          int ret = select(nfds, &rfds, NULL, NULL, &tv);
@@ -143,22 +145,25 @@ diff --git a/lib/raop_rtp.c b/lib/raop_rtp.c
              int sock_err = SOCKET_GET_ERROR();
              logger_log(raop_rtp->logger, LOGGER_ERR,
                         "raop_rtp error in select %d %s", sock_err, SOCKET_ERROR_STRING(sock_err));
-@@ -588,55 +586,55 @@
+@@ -618,61 +616,54 @@ raop_rtp_thread_udp(void *arg)
                   raop_rtp->initial_sync = true;
              }	    
  
--            if (packetlen == 12 ||(packetlen == 16 && memcmp(packet + 12, no_data_marker, 4) == 0)) {
--                /* this is a "no data" packet */
--	        /* the first such packet could be used to provide the initial rtptime and seqnum formerly given in the RECORD request */
--                continue;
+-
+-            /* the first no-data  packet (len 12 or len 16 (12 + 4 byte marker) could be used to provide the initial rtptime and seqnum
+-	       formerly given in the RECORD request */	    
+-            if (packetlen == 12) {
+-                /* this is an empty packet, without the 4-byte "no-data" marker (add the Marker, it appears to be an older protocal AirMyPC variant */
+-                memcpy(packet + 12, no_data_marker, 4);
+-                packetlen = 16;
 -            }
+-
 +            /* Enqueue silent placeholders too: they carry valid sequence numbers.
 +             * The dequeue loop discards them without calling the decoder. */
- 	    
++	    
              if (raop_rtp->ct == 2 && packetlen == 44)  continue;   /* ignore the ALAC packets with format information only. */
  
-             int result = raop_buffer_enqueue(raop_rtp->buffer, packet, packetlen, 1);
-             assert(result >= 0);
+             raop_buffer_enqueue(raop_rtp->buffer, packet, packetlen, 1);
  
 -            if (!raop_rtp->initial_sync) {
 -                /* wait until the first sync before dequeing ALAC */
@@ -171,6 +176,10 @@ diff --git a/lib/raop_rtp.c b/lib/raop_rtp.c
 -                uint32_t rtp_timestamp = 0;
 -
 -                while ((payload = raop_buffer_dequeue(raop_rtp->buffer, &payload_size, &rtp_timestamp, &seqnum, no_resend))) {
+-                    if (payload_size == 4 && memcmp(payload, no_data_marker, 4) == 0) {
+-                        free (payload);
+-                        continue;
+-                    }
 -                    audio_decode_struct audio_data; 
 -                    audio_data.rtp_time = rtp_timestamp;
 -                    audio_data.seqnum = seqnum;

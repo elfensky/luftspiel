@@ -1,0 +1,10 @@
+# Proposes the newest UxPlay commit each week. The other submodules change by hand.
+# Before the merge: raise the version, add release notes, and correct each patch that does not apply any more.
+version: 2
+updates:
+  - package-ecosystem: gitsubmodule
+    directory: /
+    schedule:
+      interval: weekly
+    allow:
+      - dependency-name: app/src/main/cpp/third_party/UxPlay
