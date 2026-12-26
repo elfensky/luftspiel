@@ -1,0 +1,3 @@
+With "Require PIN" on, the PIN now also shows when the app opens from the background. Before, the screen could become dark without a PIN on Android 9.
+
+A device that asks for the PIN again now always gets it on the screen, also after you closed the PIN window.
