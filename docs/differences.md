@@ -72,6 +72,7 @@ Features:
 - The log shows the size of each cover.
 - New look for the start, settings, log and phone music screens, in the style of the TV music view: large text, and the receiver's name as the title, because people look for it on their iPhone. Buttons at the top replace the bar at the bottom. A wide screen shows the settings in groups. Android's own colours no longer change the look. The theme setting (#66) stays.
 - Themes: light, dark, and black for OLED screens, or the setting of the device. An accent colour for buttons and switches: eight colours or any colour code. The app changes its lightness where text needs it. The controls on a video or a cover stay white. A track without a cover shows on the accent colour.
+- The normal music screen has at most one volume slider: "Volume" on a phone or tablet and none on a TV, or "Sender volume" while "Sync sender volume" is off. Before, it had two.
 - The music screens continue the album cover: if most of the edge of the cover has one colour, the area beside it takes that colour and the cover fades into it, with black text on a light colour. Any other cover keeps a darker area with a clear edge. The setting "Music background" can always use the separate area.
 - App icon: four icons in the settings, and on a TV a switch for a tile without the name. The home screen changes after you leave the app. Android 6 and 7 also have an icon now.
 - The settings show what they do: small pictures of each choice, and for each switch what happens when it is off and on.

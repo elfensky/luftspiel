@@ -1,0 +1,1 @@
+The music screen shows one volume slider instead of two. A TV shows none: use the volume keys of the remote. If "Sync sender volume" is off, the slider sets the volume of the sender.
