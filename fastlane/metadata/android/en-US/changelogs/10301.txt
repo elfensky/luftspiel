@@ -1,1 +1,3 @@
 During a film, the media information of the TV no longer shows the song that played before it. It shows the title of the film if the film has one.
+
+AirPlay video is more robust: a wrong or lost connection of a sender no longer disturbs the receiver.
