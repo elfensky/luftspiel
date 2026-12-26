@@ -54,6 +54,8 @@ object Telemetry {
     private var prefs: SharedPreferences? = null
     // the day of the message that is under way
     private var sending = ""
+    // the folder of Sentry since the last "on"
+    private var crashFolder: File? = null
 
     fun start(app: Application) {
         val prefs = app.getSharedPreferences(Prefs.NAME, Context.MODE_PRIVATE)
@@ -146,10 +148,15 @@ object Telemetry {
     )
 
     internal fun crashReports(app: Application, on: Boolean, dsn: String = BuildConfig.GLITCHTIP_DSN) {
+        val folders = app.cacheDir.listFiles { f -> f.isDirectory && f.name.startsWith("sentry") }.orEmpty()
         if (on) {
             if (dsn.isEmpty()) Log.d(TAG, "no crash reports, this build has no DSN")
             else if (!Sentry.isEnabled()) SentryAndroid.init(app) { o ->
                 o.dsn = dsn
+                // the folder with what waits since the last run, or a new one: "off" blocks the old one
+                val folder = folders.firstOrNull() ?: File(app.cacheDir, "sentry-${UUID.randomUUID()}")
+                crashFolder = folder
+                o.cacheDirPath = folder.path
                 o.environment = if (BuildConfig.PLAY) "play" else "full"
                 // crashes only: no trail of events, freezes, screens or speed
                 o.enableAllAutoBreadcrumbs(false)
@@ -165,13 +172,16 @@ object Telemetry {
             }
             return
         }
+        // a crash from before "off" must not go out after a later "on"
         if (Sentry.isEnabled()) {
             // "off" must not first send what waits
             Sentry.getCurrentScopes().options.run { shutdownTimeoutMillis = 0; flushTimeoutMillis = 0 }
             Sentry.close()
+            // Threads of Sentry can still write, and make their folder again. An empty file in its place stops them for
+            // good. More than once: they can be faster than the file. With a limit: a full disk can refuse the file
+            crashFolder?.let { repeat(100) { _ -> if (!it.isFile) { it.deleteRecursively(); runCatching { it.createNewFile() } } } }
         }
-        // a crash from before "off" must not go out after a later "on"
-        File(app.cacheDir, "sentry").deleteRecursively()
+        folders.forEach { if (it.isDirectory) it.deleteRecursively() }
         File(app.filesDir, "INSTALLATION").delete()
     }
 

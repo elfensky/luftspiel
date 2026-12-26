@@ -1,0 +1,1 @@
+If you turn off "Send crash reports", the app now always deletes a crash report that still waits. Before, a report could sometimes stay on the device, and go out if you turned the setting on again.
