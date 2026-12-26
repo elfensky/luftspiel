@@ -1,0 +1,1 @@
+During a film, the media information of the TV no longer shows the song that played before it. It shows the title of the film if the film has one.

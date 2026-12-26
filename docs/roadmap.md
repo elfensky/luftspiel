@@ -57,7 +57,6 @@ Open findings of the .11 and .12 tests, all older than these versions:
 - A request can have a body of any size (UxPlay `http_request.c`), so a sender on the network can fill the memory.
 - `raop_rtp_set_coverart` in UxPlay loses the memory of a cover that is replaced before the app reads it.
 - A picture with extreme dimensions can use much memory while the app decodes it.
-- A video start clears the song title only if the app was in audio mode.
 - No automated test covers the time until an old cover goes away, or the change from music to video and from mirroring to music.
 
 ## Rename to Luftspiel
