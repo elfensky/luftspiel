@@ -11,6 +11,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -24,6 +25,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -351,17 +353,30 @@ private fun TrackAndControls(viewModel: MainViewModel, player: Player?, track: T
         )
     }
 
+    val synced by viewModel.pref(Prefs.SYNC_CLIENT_VOLUME).collectAsState()
+    if (!synced) SenderVolume(viewModel, field.softContent)
+    // the remote of a TV has its own volume keys
+    else if (!isTv()) ReceiverVolume(field.softContent)
+}
+
+/** The service passes each change on to the sender. */
+@Composable
+private fun ReceiverVolume(labelColor: Color) {
     val context = LocalContext.current
     val serverVolume = remember { ServerVolumeState(context) }
     DisposableEffect(serverVolume) { serverVolume.handleLifecycle(this) }
     VolumeSlider(
-        icon = painterResource(R.drawable.ic_download),
-        label = stringResource(R.string.volume_server),
-        labelColor = field.softContent,
+        icon = rememberVectorPainter(Icons.AutoMirrored.Rounded.VolumeUp),
+        label = stringResource(R.string.volume),
+        labelColor = labelColor,
         value = serverVolume.percentage / 100f,
         onValueChange = { serverVolume.update((it * 100).roundToInt()) },
         onStep = { serverVolume.adjust(it > 0) }
     )
+}
+
+@Composable
+private fun SenderVolume(viewModel: MainViewModel, labelColor: Color) {
     val clientVolume by viewModel.clientVolume.collectAsState()
     val clientAdjustable by viewModel.clientVolumeAdjustable.collectAsState()
     // sender reports back only after each dacp step
@@ -370,7 +385,7 @@ private fun TrackAndControls(viewModel: MainViewModel, player: Player?, track: T
     VolumeSlider(
         icon = painterResource(R.drawable.ic_upload),
         label = stringResource(R.string.volume_client),
-        labelColor = field.softContent,
+        labelColor = labelColor,
         value = clientShown,
         enabled = clientAdjustable,
         onValueChange = { clientDrag = it; viewModel.setClientVolume(it) },

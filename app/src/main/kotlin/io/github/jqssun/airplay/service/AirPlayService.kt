@@ -847,12 +847,7 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
 
     fun clientVolume(): Float = _clientVol ?: _clientVolExpected()
 
-    // synced: receiver volume broadcast then drives sender
     fun setClientVolume(frac: Float) {
-        if (_syncClientVol) {
-            audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, _serverVolIdx(frac), 0)
-            return
-        }
         _driveClientVol(frac, if (frac > clientVolume()) 1 else -1)
     }
 
