@@ -44,14 +44,25 @@ GitHub keeps a build for 90 days. After that, publish a new version. Do not use 
 
 ## Google Play: once, by hand
 
-1. Create the app in the Play Console with the package ID `ren.lav.luftspiel`. In App signing, choose the own key before the first upload.
-2. Upload the first bundle (`play/luftspiel-play.aab` of the build) to the internal test track. The API accepts uploads only after this.
-3. Fill in the forms: trader status of the account, data safety, content rating, foreground service (media playback, connected device), and "Display over other apps". Google removes an app without the data safety form, also when the app collects nothing.
-   Data safety, from version 1.1.0: "App interactions" (purpose: analytics), and "Crash logs" and "Diagnostics" (purpose: app functionality). Each is collected, not shared, optional, and encrypted in transit. A user can ask for deletion.
-   The [privacy policy](https://github.com/elfensky/luftspiel/blob/main/docs/privacy.md) is [necessary for each app](https://support.google.com/googleplay/android-developer/answer/10144311). Change it when the app uses other data. The app shows the same address in the settings, under "Privacy".
-4. Turn on Android TV under the form factors. Google then checks the TV quality rules.
-5. Create a service account in Google Cloud and invite it in the Play Console with the permission to release to test tracks. Its JSON key is the repository secret `PLAY_KEY`. Without this secret, CI skips Google Play.
-6. After the first public version, set the repository variable `PLAY_RELEASE_STATUS` to `completed`.
+1. Declare the [trader status](https://support.google.com/googleplay/android-developer/answer/17594752) of the account, before 2027-02-01.
+2. Create the app in the Play Console with the package ID `ren.lav.luftspiel`, as a free app. Neither can change later.
+3. Replace the app signing key with the own key, before the first upload: "Protected with Play" > "Manage Play app signing" > "Change key". Google makes a key of its own by default, and [allows the change](https://support.google.com/googleplay/android-developer/answer/9842756) only until the first release to open testing or production.
+4. Upload the first bundle (`play/luftspiel-play.aab` of the build) to the internal test track. The API accepts uploads only after this.
+5. Fill in the forms under "App content":
+
+   | Form | Answer |
+   |---|---|
+   | Privacy policy | [privacy.md](https://github.com/elfensky/luftspiel/blob/main/docs/privacy.md), [necessary for each app](https://support.google.com/googleplay/android-developer/answer/10144311). Change it when the app uses other data. The app shows the same address in the settings, under "Privacy" |
+   | Data safety | "App interactions" (purpose: analytics), and "Crash logs" and "Diagnostics" (purpose: app functionality). Each is collected, not shared, optional, and encrypted in transit. A user can ask for deletion |
+   | [Foreground services](https://support.google.com/googleplay/android-developer/answer/13392821) | One entry with a video link for each type in the manifest. Declare only a type that the code uses |
+   | Content rating, target audience, ads, sign-in details | The app has no ads and no account, and is not for children |
+   | Government, financial features, health | None. Google asks for these forms also when the answer is "none" |
+
+   The help pages name no form for "Display over other apps". If the upload page asks for a reason: the app opens itself when a sender starts, and Android 10 and later allows this only with that permission.
+6. Fill in the store listing with the files of `fastlane/metadata/android/en-US`.
+7. Turn on Android TV: "Advanced settings" > "Form factors" > "Add release type". Google then checks the [TV quality rules](https://developer.android.com/docs/quality-guidelines/tv-app-quality). At least one TV screenshot must show the current version.
+8. Create a service account in Google Cloud and invite it in the Play Console with the permission to release to test tracks and to change the store listing. Its JSON key is the repository secret `PLAY_KEY`. Without this secret, CI skips Google Play.
+9. After the first public version, set the repository variable `PLAY_RELEASE_STATUS` to `completed`.
 
 ## F-Droid: once
 
