@@ -3,7 +3,9 @@ package io.github.jqssun.airplay
 import android.app.Application
 import androidx.test.core.app.ApplicationProvider
 import com.sun.net.httpserver.HttpServer
+import io.sentry.Hint
 import io.sentry.Sentry
+import io.sentry.SentryEnvelope
 import io.sentry.SentryEvent
 import io.sentry.protocol.DebugImage
 import io.sentry.protocol.DebugMeta
@@ -89,20 +91,73 @@ class TelemetryTest {
         event.debugMeta!!.images!!.single().run { assertEquals("libraop.so libraop.so id", "$codeFile $debugFile $debugId") }
     }
 
+    // At its start, Sentry looks for waiting reports. It deletes a file that is not complete yet, so do not write before that
+    private fun onAndReady() {
+        Telemetry.crashReports(app, true, dsn)
+        Sentry.getCurrentScopes().options.executorService.submit {}.get(20, TimeUnit.SECONDS)
+    }
+
     @Test
     fun `off deletes what waits, and a later on does not send it`() {
         server.stop(0)
-        Telemetry.crashReports(app, true, dsn)
+        onAndReady()
         Sentry.captureException(IllegalStateException())
         Sentry.flush(5_000)
-        val waiting = File(app.cacheDir, "sentry")
-        assertTrue(waiting.walk().any { it.name.endsWith(".envelope") })
+        assertTrue(left().any { it.name.endsWith(".envelope") })
         Telemetry.crashReports(app, false)
         assertFalse(Sentry.isEnabled())
-        assertFalse(waiting.exists())
+        assertEquals(emptyList<File>(), left())
         server = serve(server.address.port)
         Telemetry.crashReports(app, true, dsn)
         assertNull(received.poll(3, TimeUnit.SECONDS))
+    }
+
+    // all folders, and all files with content
+    private fun left() = app.cacheDir.walk().filter { it != app.cacheDir && (it.isDirectory || it.length() > 0) }.toList()
+
+    @Test
+    fun `a report that Sentry writes after off does not stay, and a later on does not send it`() {
+        server.stop(0)
+        onAndReady()
+        val old = Sentry.getCurrentScopes().options
+        // what a thread of Sentry does that is not ready when "off" comes
+        fun lateWrite() = old.envelopeDiskCache.storeEnvelope(SentryEnvelope.from(old.serializer, SentryEvent(IllegalStateException()), null), Hint())
+        assertTrue(lateWrite() && left().any { it.name.endsWith(".envelope") })
+        Telemetry.crashReports(app, false)
+        lateWrite()
+        assertEquals(emptyList<File>(), left())
+        Telemetry.crashReports(app, true, dsn)
+        lateWrite()
+        assertEquals(emptyList<File>(), left().filter { it.name.endsWith(".envelope") })
+        // the next start of the app
+        Sentry.close()
+        server = serve(server.address.port)
+        Telemetry.crashReports(app, true, dsn)
+        assertNull(received.poll(3, TimeUnit.SECONDS))
+    }
+
+    @Test
+    fun `a report waits for the next start, which sends it or deletes it`() {
+        server.stop(0)
+        fun crashAndEnd() {
+            onAndReady()
+            Sentry.captureException(IllegalStateException())
+            Sentry.flush(5_000)
+            Sentry.close()
+            assertTrue(left().any { it.name.endsWith(".envelope") })
+        }
+        // also after an earlier "off"
+        Telemetry.crashReports(app, true, dsn)
+        Telemetry.crashReports(app, false)
+        crashAndEnd()
+        server = serve(server.address.port)
+        Telemetry.crashReports(app, true, dsn)
+        assertTrue("IllegalStateException" in received.poll(20, TimeUnit.SECONDS)!!)
+        server.stop(0)
+        crashAndEnd()
+        // last: start() repeats "off" a moment later, from the flow of the setting
+        Telemetry.start(app)
+        assertEquals(emptyList<File>(), left())
     }
 
     @Test
