@@ -1001,7 +1001,7 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
 
     override fun onDisplayPin(pin: String) {
         _openSession()
-        if (_lastPin == pin) return
+        // also for the same PIN: the user may have closed the dialog
         _lastPin = pin
         pinCallback?.invoke(pin)
         _updateMediaNotification()

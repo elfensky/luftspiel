@@ -72,6 +72,24 @@ class SessionStartTest {
     }
 
     @Test
+    fun `each PIN request shows the PIN, and it stays when the sender disconnects`() {
+        val shown = mutableListOf<String?>()
+        service.onConnectionInit()
+        service.pinCallback = { shown += it }
+        shown.clear()
+        service.onDisplayPin("1234")
+        // an iPhone closes this connection, and sends the PIN on a new one after the user typed it
+        service.onConnectionDestroy()
+        assertEquals(listOf<String?>("1234"), shown)
+        // the PIN is the same until the server stops, and the user may have closed the dialog
+        service.onConnectionInit()
+        service.onDisplayPin("1234")
+        assertEquals(listOf<String?>("1234", "1234"), shown)
+        service.onAudioFormat(2, 352, false)
+        assertNull(shown.last())
+    }
+
+    @Test
     fun `music that comes as a video stream stays on the music screen between two songs`() {
         val video = ReflectionHelpers.callInstanceMethod<AirPlayVideoPlayer>(service, "getAirPlayVideoPlayer")
         val song = MediaMetadata.Builder().setTitle("Here Comes the Sun").setArtist("The Beatles").build()

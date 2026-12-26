@@ -47,6 +47,7 @@ import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.platform.app.InstrumentationRegistry
 import io.github.jqssun.airplay.Prefs
@@ -57,6 +58,7 @@ import io.github.jqssun.airplay.ui.theme.AirPlayTheme
 import io.github.jqssun.airplay.viewmodel.MainViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.RuleChain
@@ -548,6 +550,18 @@ class AppScreensTest {
         tallVideo()
         assertEquals(ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT, rule.activity.requestedOrientation)
         rule.onNodeWithContentDescription("Rotate screen").assertExists()
+    }
+
+    // a dialog window made behind the TV home screen stays empty on Android 9, also when the app comes to the front
+    @Test
+    fun `a PIN that comes in the background opens its dialog only when the app is in front`() {
+        start()
+        rule.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
+        state("pinCode", "1234")
+        rule.waitForIdle()
+        assertNull(ShadowDialog.getLatestDialog())
+        rule.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
+        rule.onNodeWithText("1234").assertIsDisplayed()
     }
 
     @Test
