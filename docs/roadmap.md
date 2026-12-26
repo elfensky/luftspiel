@@ -59,6 +59,19 @@ Open findings of the .11 and .12 tests, all older than these versions:
 - A picture with extreme dimensions can use much memory while the app decodes it.
 - No automated test covers the time until an old cover goes away, or the change from music to video and from mirroring to music.
 
+## The TV stays off when AirPlay starts (closed, an app cannot change it)
+
+Seen on 2026-12-26 with 1.2.0 on a Mi Box S (Android 9) and a Sony TV: the box showed its screen saver, and the TV had switched itself off. AirPlay ended the screen saver and opened the app, but the TV stayed off. The Home button switched it on. The reason is in the source of Android, read on 2026-12-27 for Android 9 to 12, 14 to 16 and `main`:
+
+- For Android, a device with a screen saver is [interactive](https://developer.android.com/reference/android/os/PowerManager#isInteractive()), so it is not asleep. The end of the screen saver changes nothing in that state, and [Android sends no `SCREEN_ON`](https://android.googlesource.com/platform/frameworks/base/+/refs/tags/android-9.0.0_r1/services/core/java/com/android/server/power/Notifier.java#377). The HDMI-CEC service [starts only with that message](https://android.googlesource.com/platform/frameworks/base/+/refs/tags/android-9.0.0_r1/services/core/java/com/android/server/hdmi/HdmiControlService.java#152).
+- From Android 12, a playback device sends "One Touch Play" [when it wakes from sleep](https://android.googlesource.com/platform/frameworks/base/+/refs/tags/android-12.0.0_r1/services/core/java/com/android/server/hdmi/HdmiCecLocalDevicePlayback.java#187), also when an app wakes it. In Android 9 to 11 that call does not exist.
+- The Home button is different: its handler [calls "One Touch Play" directly](https://android.googlesource.com/platform/frameworks/base/+/refs/tags/android-9.0.0_r1/services/core/java/com/android/server/policy/PhoneWindowManager.java#1861), before it ends the screen saver. An intent to the home screen does not go through that handler.
+- The Mi Box S does the same. On 2026-12-27 its HDMI-CEC history had `<Text View On>` and `<Active Source>` after each press of Home. It had neither after five AirPlay starts that opened the app, nor after the app's own intent to the home screen. Not tested: a start while the box is asleep.
+- `HdmiControlManager` is [only for system apps](https://source.android.com/docs/devices/tv/hdmi-cec): the permission `HDMI_CEC` is `signature|privileged`. An app also cannot send the Home button, because `INJECT_EVENTS` is `signature`.
+- `ACQUIRE_CAUSES_WAKEUP`, `setTurnScreenOn` and `requestDismissKeyguard` only wake the box. Luftspiel uses the first two.
+
+Not selected: an accessibility service can press Home, but the user must allow it to control the device, it leaves the app, and Google Play [restricts it](https://support.google.com/googleplay/android-developer/answer/10964491). A device administrator can lock the box, so that it wakes from sleep: too much power for this purpose, and Android 9 still sends nothing.
+
 ## Rename to Luftspiel
 
 Decided on 2026-12-22, done in version 1.0.0. All parts changed in one version, so that people install again only once. It came before a Google Play release, because an app on Google Play cannot change its package ID.

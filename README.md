@@ -52,7 +52,7 @@ The app itself rendered these pictures. The cover is a drawing and the song does
 - Debug overlay with real-time statistics (FPS, bitrate, codec, resolution, frame count, audio volume, etc.)
 - Android native media session integration with notification controls
 - Wired secondary display for macOS/iPadOS devices over USB tethering
-- Automatic screen wake when launch-on-connect brings the receiver forward. On supported TV boxes, this can also wake the TV over HDMI-CEC when enabled on both devices; manual app opens do not request screen wake.
+- Automatic screen wake when launch-on-connect brings the receiver forward. Manual app opens do not request screen wake. This wakes the TV box. If the TV itself is off, it can stay off. To prevent this, turn off the TV setting that switches the TV off when it is idle ([known limits](docs/differences.md#known-limits)).
 
 > [!WARNING]
 > Protected (DRM) content does not play, for example from the Apple TV app.
