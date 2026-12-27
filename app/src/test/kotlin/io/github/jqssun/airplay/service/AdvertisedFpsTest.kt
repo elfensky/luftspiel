@@ -36,7 +36,13 @@ class ShadowNativeBridge {
     fun nativeStart(handle: Long, port: Int) = 7000
 
     @Implementation
-    fun nativeSetPlist(handle: Long, key: String, value: Int) { if (key == "maxFPS") maxFps = value }
+    fun nativeSetPlist(handle: Long, key: String, value: Int) {
+        if (key == "maxFPS") maxFps = value
+        if (key == "pin_each_time") pinEachTime = value
+    }
+
+    @Implementation
+    fun nativeStop(handle: Long) = onStop()
 
     @Implementation
     fun nativeSetDisplaySize(handle: Long, w: Int, h: Int, fps: Int) { refreshRate = fps }
@@ -48,6 +54,8 @@ class ShadowNativeBridge {
         val ended = mutableListOf<Long>()
         var maxFps = 0
         var refreshRate = 0
+        var pinEachTime = -1
+        var onStop = {}
 
         @JvmStatic
         @Implementation

@@ -76,7 +76,7 @@ Java_io_github_jqssun_airplay_bridge_NativeBridge_nativeInit(
 
     const char *keyfile_c = env->GetStringUTFChars(keyFile, NULL);
     {
-        /* paired senders are kept beside the server key: <keyfile>.clients */
+        /* paired senders are kept beside the server key: <keyfile>.clients. AirPlayService.pairedSendersFile has the same name */
         std::string registered = std::string(keyfile_c) + ".clients";
         android_callbacks_load_registered(&ctx->cb_ctx, registered.c_str());
     }

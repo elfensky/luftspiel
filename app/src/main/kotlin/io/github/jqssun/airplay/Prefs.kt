@@ -57,6 +57,8 @@ object Prefs {
     const val PORTRAIT = "portrait"; const val LANDSCAPE = "landscape"
     const val LIGHT = "light"; const val DARK = "dark"; const val BLACK = "black"
     const val FALLBACK_MAC_ADDRESS = "fallback_mac_address"
+    // restarts after a crash, each less than a minute after the start before it
+    const val RESTARTS = "restarts"
     val ADAPTIVE_PERCENTILES = intArrayOf(80, 85, 90, 95, 99)
     private val COLOR = Regex("#[0-9A-Fa-f]{6}")
     private val SIZE = Regex("[1-9]\\d{0,4}x[1-9]\\d{0,4}")
@@ -119,6 +121,8 @@ object Prefs {
     // without the name; only the banner of a TV has it
     val APP_ICON_MINIMAL = bool("app_icon_minimal", false)
     val REQUIRE_PIN = bool("require_pin", false, restart = true)
+    // on: a sender that typed the PIN is accepted until its session ends, and is not stored
+    val PIN_EACH_TIME = bool("pin_each_time", false, restart = true)
     val ALLOW_NEW_CONN = bool("allow_new_conn", true, restart = true)
     val AUDIO_LATENCY_MS = int("audio_latency_ms", -1, -1..1000, restart = true)
     // holds back airplay video (hls) frames to match sound that arrives late downstream, e.g. hdmi arc soundbars

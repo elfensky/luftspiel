@@ -1,7 +1,7 @@
 - "Require PIN" now also protects video. After 5 wrong PINs, the sender must wait and a new PIN appears.
 - A TV shows the PIN large on a dark full screen.
 - Mirroring: the last change of the screen shows at once, and no black screen with a high "Maximum FPS".
-- The music view shows a pause on the phone at once.
+- The music view shows a pause on the phone sooner, if the app on the phone reports it.
 - A new video opens the app again. A failed video no longer blocks it.
 - Videos play from more sites.
 - The start screen shows a missing permission.

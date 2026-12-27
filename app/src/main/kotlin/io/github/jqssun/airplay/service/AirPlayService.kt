@@ -12,6 +12,7 @@ import android.content.SharedPreferences
 import android.content.pm.ServiceInfo
 import android.content.res.Configuration
 import android.media.AudioManager
+import android.net.wifi.WifiManager
 import android.os.Binder
 import android.os.Build
 import android.os.Handler
@@ -28,6 +29,7 @@ import android.view.Surface
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
+import androidx.core.content.edit
 import androidx.core.os.ConfigurationCompat
 import androidx.lifecycle.LifecycleService
 import androidx.lifecycle.lifecycleScope
@@ -88,6 +90,15 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
     private var nsdManager: NsdServiceManager? = null
     private var usbAdvertiser: UsbMdnsAdvertiser? = null
     private var wakeLock: PowerManager.WakeLock? = null
+    /** Android uses the low-latency mode only while the app is on the screen. Before 14 the old mode works behind it, for music. */
+    private val _wifiLocks by lazy {
+        val wifi = applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
+        buildList {
+            @Suppress("DEPRECATION")
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) add(WifiManager.WIFI_MODE_FULL_HIGH_PERF)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) add(WifiManager.WIFI_MODE_FULL_LOW_LATENCY)
+        }.map { wifi.createWifiLock(it, "airplay:session").apply { setReferenceCounted(false) } }
+    }
     private var foregroundStarted = false
     private var lastOrientation = Configuration.ORIENTATION_UNDEFINED
 
@@ -398,10 +409,27 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
             stopSelf(startId)
             return START_NOT_STICKY
         }
-        val recovering = intent == null && runInBackground
+        val recovering = intent == null || intent.action == ACTION_RESTART_SERVER
         if (intent?.action == ACTION_START_SERVER || recovering) {
-            if (recovering) log("Restoring background server after process restart")
-            promoteToForeground()
+            try {
+                promoteToForeground()
+            } catch (e: IllegalStateException) {
+                // expected from Android 12 without "Display over other apps", when Android restarts the service by itself
+                log("Android does not allow a start from the background: the receiver waits for the user")
+                stopServer()
+                return START_NOT_STICKY
+            }
+            if (recovering && _serverState.value != ServerState.RUNNING) {
+                val restarts = prefs.getInt(Prefs.RESTARTS, 0)
+                if (restarts >= MAX_RESTARTS) {
+                    Log.w(TAG, "The app stopped ${restarts + 1} times, each less than a minute after its start: the receiver waits for the user")
+                    stopServer()
+                    return START_NOT_STICKY
+                }
+                // at once: the next crash can come before a later write
+                prefs.edit(commit = true) { putInt(Prefs.RESTARTS, restarts + 1) }
+                log("Restoring background server after process restart")
+            } else if (!recovering) _forgetRestarts.run()
             _startServer(ensureServiceStarted = false)
             if (_serverState.value != ServerState.RUNNING) stopSelf(startId)
         }
@@ -410,7 +438,10 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
         } else START_NOT_STICKY
     }
 
+    private val _forgetRestarts = Runnable { prefs.edit { remove(Prefs.RESTARTS) } }
+
     fun startServer() {
+        _forgetRestarts.run()
         _startServer(ensureServiceStarted = true)
     }
 
@@ -475,6 +506,7 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
         NativeBridge.nativeSetFeature(nativeHandle, NativeBridge.FT_MIRROR, advertiseMirroring)
         NativeBridge.nativeSetFeature(nativeHandle, NativeBridge.FT_AUDIO, advertiseAudio)
         NativeBridge.nativeSetPlist(nativeHandle, "overscanned", if (overscanned) 1 else 0)
+        NativeBridge.nativeSetPlist(nativeHandle, "pin_each_time", if (prefs[Prefs.PIN_EACH_TIME]) 1 else 0)
         if (audioLatencyMs >= 0) {
             NativeBridge.nativeSetPlist(nativeHandle, "audio_delay_micros", audioLatencyMs * 1000)
         }
@@ -518,6 +550,10 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
         }
 
         _serverState.value = ServerState.RUNNING
+        running = true
+        RestartJob.schedule(this)
+        _mainHandler.removeCallbacks(_forgetRestarts)
+        _mainHandler.postDelayed(_forgetRestarts, STABLE_MS)
         if (ensureServiceStarted) {
             ContextCompat.startForegroundService(this, Intent(this, AirPlayService::class.java))
         }
@@ -584,15 +620,33 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
     }
 
     fun stopServer() {
+        RestartJob.cancel(this)
         _shutdown()
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
         foregroundStarted = false
         stopSelf()
     }
 
-    private fun _restartServer() {
+    /**
+     * A running receiver also has the keys and the addresses of the senders in memory, and writes the file.
+     * So it stops first, which ends all sessions.
+     */
+    fun forgetPairedSenders() {
+        val forget = {
+            val file = pairedSendersFile(this)
+            if (file.delete() || !file.exists()) log("Paired senders forgotten")
+            else {
+                Log.w(TAG, "could not delete the paired senders")
+                log("Could not forget the paired senders")
+            }
+        }
+        if (_serverState.value == ServerState.RUNNING) _restartServer(forget) else forget()
+    }
+
+    private fun _restartServer(whileStopped: () -> Unit = {}) {
         if (_serverState.value != ServerState.RUNNING) return
         _shutdown()
+        whileStopped()
         _startServer(ensureServiceStarted = false)
         if (_serverState.value != ServerState.RUNNING) stopSelf()
     }
@@ -613,6 +667,7 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
         nsdManager = null
         wakeLock?.release()
         wakeLock = null
+        _keepWifiAwake(false)
         videoRenderer.release()
         airPlayVideoPlayer.stop()
         mediaSession?.isActive = false
@@ -624,6 +679,7 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
         _lastVideoPollAt = 0
         _videoPollSuppressed = false
         _serverState.value = ServerState.STOPPED
+        running = false
         _clearTrack()
         _connectionCount.value = 0
         _sessionOpen.set(false)
@@ -969,8 +1025,19 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
         _audioFocus = null
     }
 
+    /** The Wi-Fi radio sleeps for short times to save power, and packets then arrive late. */
+    private fun _keepWifiAwake(on: Boolean) {
+        try {
+            _wifiLocks.forEach { if (on) it.acquire() else it.release() }
+        } catch (e: RuntimeException) {
+            // for example too many locks on the device: the session works without it
+            Log.w(TAG, "Android refused the Wi-Fi lock", e)
+        }
+    }
+
     override fun onConnectionInit() {
         _connectionCount.value++
+        if (_connectionCount.value == 1) _keepWifiAwake(true)
         log("Sender connected (${_connectionCount.value})")
     }
 
@@ -991,6 +1058,7 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
     override fun onConnectionDestroy() {
         _connectionCount.value = (_connectionCount.value - 1).coerceAtLeast(0)
         if (_connectionCount.value == 0) {
+            _keepWifiAwake(false)
             // clients may drop without POST /stop; must run before the poll-state reset
             _endVideoPlayback("AirPlay Video stopped (disconnect)")
             _mainHandler.post(_endSoundOnly)
@@ -1491,6 +1559,12 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
         const val ACTION_NEXT = "io.github.jqssun.airplay.NEXT"
         const val ACTION_PREV = "io.github.jqssun.airplay.PREV"
         const val ACTION_START_SERVER = "io.github.jqssun.airplay.START_SERVER"
+        const val ACTION_RESTART_SERVER = "io.github.jqssun.airplay.RESTART_SERVER"
+        /** The server runs in this process. */
+        @Volatile var running = false
+        // a crash after a longer time does not count for the loop of crashes
+        private const val STABLE_MS = 60_000L
+        private const val MAX_RESTARTS = 2
         const val EXTRA_LAUNCHED_FOR_SESSION = "io.github.jqssun.airplay.LAUNCHED_FOR_SESSION"
         // shared with dpad/double-tap seeks
         const val VIDEO_SEEK_STEP_MS = 10_000L
@@ -1498,6 +1572,8 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
 
         // the PIN leaves the screen this long after the last request for it
         private const val PIN_SHOWN_MS = 120_000L
+        /** One key per line; nativeInit makes this name from its key file. */
+        fun pairedSendersFile(context: Context) = context.filesDir.resolve("airplay.pem.clients")
         // measured on iPadOS: the report of a pause comes after 0.3 s, of a quick resume after 4 s
         private const val PAUSE_REPORT_MS = 2_000L
         // a skip or a seek sends new sound within this time

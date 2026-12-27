@@ -36,7 +36,7 @@ class VideoPipeline {
     private var surfaceTexture: SurfaceTexture? = null
     var inputSurface: Surface? = null; private set
 
-    @Volatile private var frameAvailable = false
+    private var waitingFrames = 0
     private var pendingDisplay: Surface? = null
     private var displayDirty = false
     @Volatile private var videoW = 0
@@ -88,22 +88,22 @@ class VideoPipeline {
         while (true) {
             var newDisplay: Surface? = null
             var displayChanged = false
-            var doFrame = false
+            var frames = 0
             synchronized(lock) {
-                while (running && !frameAvailable && !displayDirty) lock.wait()
+                while (running && waitingFrames == 0 && !displayDirty) lock.wait()
                 if (running && displayDirty) {
                     newDisplay = pendingDisplay
                     displayChanged = true
                     displayDirty = false
                 }
-                if (running && frameAvailable) {
-                    frameAvailable = false
-                    doFrame = true
+                if (running) {
+                    frames = waitingFrames
+                    waitingFrames = 0
                 }
             }
             if (!running) break
             if (displayChanged) _bindDisplay(newDisplay)
-            if (doFrame) _consumeAndDraw()
+            if (frames > 0) _consumeAndDraw(frames)
         }
         _releaseGl()
     }
@@ -128,23 +128,18 @@ class VideoPipeline {
         if (hasFrame) _render()
     }
 
-    private fun _consumeAndDraw() {
+    private fun _consumeAndDraw(frames: Int) {
         val st = surfaceTexture ?: return
         val egl = egl ?: return
-        if (window == EGL14.EGL_NO_SURFACE) {
-            // no display: keep consuming so decoder doesn't stall
-            egl.makeCurrent()
-            st.updateTexImage()
-            // the next display paints this frame first, with its own matrix
-            st.getTransformMatrix(texMatrix)
-            hasFrame = true
-            return
-        }
-        egl.makeCurrent(window)
-        st.updateTexImage()
+        val display = window != EGL14.EGL_NO_SURFACE
+        // no display: keep consuming so decoder doesn't stall
+        if (display) egl.makeCurrent(window) else egl.makeCurrent()
+        // one update takes one frame, and a frame that stays in the queue delays all later ones
+        repeat(frames) { st.updateTexImage() }
+        // the next display paints this frame first, with its own matrix
         st.getTransformMatrix(texMatrix)
         hasFrame = true
-        _render()
+        if (display) _render()
     }
 
     private fun _render() {
@@ -180,7 +175,7 @@ class VideoPipeline {
         surfaceTexture = SurfaceTexture(oesTex).also {
             if (videoW > 0 && videoH > 0) it.setDefaultBufferSize(videoW, videoH)
             it.setOnFrameAvailableListener {
-                synchronized(lock) { frameAvailable = true; lock.notifyAll() }
+                synchronized(lock) { waitingFrames++; lock.notifyAll() }
             }
         }
     }

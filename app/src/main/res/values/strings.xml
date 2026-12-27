@@ -106,7 +106,11 @@
 
     <!-- Settings: Connection -->
     <string name="setting_require_pin">Require PIN (Beta)</string>
-    <string name="setting_require_pin_desc">Require 4-digit PIN for each new connection</string>
+    <string name="setting_require_pin_desc">A new sender must type a 4-digit PIN</string>
+    <string name="setting_pin_each_time">Ask for the PIN each time</string>
+    <string name="setting_pin_each_time_desc">For a shared screen. The PIN works once. A sender that connects again within 1 minute does not need a new PIN.</string>
+    <string name="setting_forget_senders">Forget paired senders (%1$d)</string>
+    <string name="setting_forget_senders_desc">Each sender must then type the PIN again. If a sender plays now, it stops.</string>
     <string name="setting_allow_new_conn">Allow new connections</string>
     <string name="setting_allow_new_conn_desc">Drop current sender when a new one connects</string>
 
@@ -217,6 +221,8 @@
     <string name="own_mdns_on">This app tells senders about this device</string>
     <string name="pin_off">Everyone on your network can play here</string>
     <string name="pin_on">The sender must type the code on this screen</string>
+    <string name="pin_each_time_off">A sender types the PIN one time, and this receiver remembers the sender</string>
+    <string name="pin_each_time_on">A sender types a new PIN for each session</string>
     <string name="new_conn_off">The first sender stays, the new one is refused</string>
     <string name="new_conn_on">The new sender takes over</string>
     <string name="launch_off">The screen stays as it is</string>

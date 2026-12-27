@@ -52,6 +52,8 @@ static void on_log(void *c, int level, const char *msg) {
 static char keyfile[1024];
 static dnssd_t *dnssd;
 
+static bool each_time;  /* "Ask for the PIN each time" */
+
 static void start(bool pin, bool nohold) {
     raop_callbacks_t cb = {
         .audio_process = on_audio, .video_process = on_video, .video_reset = on_reset, .display_pin = on_pin,
@@ -71,6 +73,7 @@ static void start(bool pin, bool nohold) {
     raop_set_port(raop, 7000);
     CHECK(raop_init2(raop, nohold, "AA:BB:CC:DD:EE:FF", keyfile) == 0);
     if (pin) raop_set_plist(raop, "pin", 11234);    /* as nativeInit does, there with a random PIN */
+    CHECK(raop_set_plist(raop, "pin_each_time", each_time) == 0);
     int err = 0;
     dnssd = dnssd_init("Test", 4, "\xAA\xBB\xCC\xDD\xEE\xFF", 6, pin, &err);
     CHECK(dnssd);
@@ -583,6 +586,101 @@ static void limit_of_tries(void) {
     PASS("5 wrong PINs pause only that sender, longer each time, and change the PIN; 25 from all senders pause everybody for 10 minutes");
 }
 
+/* ---- "Ask for the PIN each time" ---- */
+
+static bool accepts(const char *ip, sender_t *s) {
+    conn_p c = from(ip);
+    bool accepted = verify(c, s, VIDEO);
+    leave(c);
+    return accepted;
+}
+
+static void one_pin_for_one_session(void) {
+    known_count = 0;
+    sender_t pad = new_sender("11:11:11:11:11:11"), phone = new_sender("22:22:22:22:22:22");
+    start(true, true);
+
+    /* an iPad closes its connection while the user types the PIN, and here also after it */
+    conn_p c = from("192.0.2.10");
+    CHECK(info(c) == 200 && !verify(c, &pad, RAOP) && ask_pin(c, RAOP) == 200);
+    leave(c);
+    char typed[8];
+    strcpy(typed, seen.pin);
+    now_s += 100;
+    CHECK(try_right("192.0.2.10", &pad) == 200);
+    now_s += 59;
+    c = control("192.0.2.10", &pad);
+    CHECK(seen.pins == 1 && known_count == 0);      /* one question, and nothing to store */
+
+    /* hours later in the same session: sound and video on new connections, over IPv6 and without pair-verify */
+    now_s += 3 * 3600;
+    CHECK(accepts("fe80::10", &pad));
+    conn_p video = from("192.0.2.10");
+    CHECK(play(video, FILM) == 200);
+    leave(c);
+    now_s += 3 * 3600;
+    CHECK(accepts("192.0.2.10", &pad) && play(video, FILM) == 200);     /* the open video holds the session */
+    leave(video);
+    now_s += 59;
+    CHECK(accepts("192.0.2.10", &pad));
+    now_s += 59;
+    CHECK(play(from("192.0.2.10"), FILM) == 200);
+    stop();
+
+    /* another sender with a longer session does not keep the first one */
+    start(true, true);
+    leave(control("192.0.2.10", &pad));
+    c = control("192.0.2.20", &phone);
+    CHECK(seen.pins == 2);
+    now_s += 60;
+    CHECK(!accepts("192.0.2.10", &pad) && !accepts("fe80::10", &pad) && accepts("192.0.2.20", &phone));
+    nothing_works_for("192.0.2.10");
+    /* a public key without the proof does not extend a session */
+    leave(c);
+    unsigned char data[68] = { 1 };
+    memset(data + 4, 9, 32);
+    memcpy(data + 36, phone.pk, 32);
+    c = from("192.0.2.66");
+    now_s += 30;
+    CHECK(ask(c, "POST /pair-verify RTSP/1.0", VIDEO, data, 68) == 200 && body_len == 96);
+    now_s += 30;
+    CHECK(!accepts("192.0.2.20", &phone));
+    stop();
+    PASS("the PIN each time: one PIN for all connections of a session, and a new one 60 seconds after its end");
+}
+
+static void a_pin_works_once(void) {
+    sender_t phone = new_sender("11:11:11:11:11:11"), stored = new_sender("22:22:22:22:22:22");
+    start(true, true);
+    /* a sender that was stored before the switch is asked too */
+    known_count = 0;
+    on_register(NULL, "", "", "");
+    char *pk64;
+    ed25519_pk_to_base64(stored.pk, &pk64);
+    on_register(NULL, "", pk64, "");
+    free(pk64);
+    CHECK(!accepts("192.0.2.20", &stored));
+
+    /* an iPhone sends its saved PIN before it asks the user: 100 sessions without a pause */
+    char saved[8] = "0000";
+    for (int i = 0; i < 100; i++) {
+        conn_p c = from("192.0.2.10");
+        CHECK(!verify(c, &phone, RAOP));
+        CHECK(type_pin(c, &phone, saved, RAOP) == 470);
+        leave(c);
+        int pins = seen.pins;
+        c = control("192.0.2.10", &phone);
+        CHECK(seen.pins == pins + 1);       /* the new PIN shows only when a sender asks for it */
+        CHECK(strcmp(saved, seen.pin));
+        strcpy(saved, seen.pin);
+        leave(c);
+        now_s += 61;
+    }
+    CHECK(known_count == 2);
+    stop();
+    PASS("the PIN each time: a PIN works once, also for a sender that saved it or was stored before");
+}
+
 static void many_pairings(void) {
     start(true, true);
     for (int i = 0; i < 1000; i++) {
@@ -633,5 +731,12 @@ int main(int argc, char **argv) {
     pairing_without_setup();
     limit_of_tries();
     many_pairings();
+    each_time = true;
+    without_pin();
+    sender_without_the_pin();
+    running_session();
+    pairing_without_setup();
+    one_pin_for_one_session();
+    a_pin_works_once();
     return 0;
 }

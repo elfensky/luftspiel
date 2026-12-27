@@ -43,8 +43,13 @@ Coverage includes:
   - A paired sender has mirroring, sound and video over IPv4 and IPv6, also
     after a restart without a new PIN.
   - The limit of wrong PINs, and 1000 pairings with the right PIN.
+  - "Ask for the PIN each time": one PIN for all connections of a session, the
+    end of the session, a PIN that works once, and 100 sessions of a sender that
+    first sends its saved PIN.
 - The list of paired senders: the 17th sender, a sender in use, and a file that
   cannot be written.
+- A stop of the mirroring while the app holds a frame: the app hears of the stop
+  before UxPlay waits for the frame thread, and accepts the second report.
 - PCM flushing that discards old samples while retaining samples decoded after
   the flush boundary, repeated timeline resets, and adaptive-delay reset.
 

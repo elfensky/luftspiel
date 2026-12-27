@@ -44,7 +44,7 @@ The app itself rendered these pictures. The cover is a drawing and the song does
 - Music playback with track information, cover art, and remote controls, full screen on a TV
 - Support for Android TV with directional pad navigation and seeking controls
 - Support for Picture-in-Picture, automatic resolution and mode switching
-- Optional PIN pairing: a paired sender stays paired
+- Optional PIN pairing: a paired sender stays paired until you forget it, or types a new PIN for each session
 - Video resolution, overscan, and frame rate control
 - Light, dark and black (OLED) themes with an accent color of your choice, and a choice of app icons
 - Audio latency control and support for software decoder fallback
