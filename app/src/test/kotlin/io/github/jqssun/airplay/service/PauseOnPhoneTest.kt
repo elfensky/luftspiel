@@ -56,6 +56,13 @@ class PauseOnPhoneTest {
     }
 
     @Test
+    fun `a position after the end of the song shows the end`() {
+        service.onAudioFormat(2, 352, false)
+        service.onProgress(0, 4_507L * 44100, 346L * 44100)
+        assertEquals(346_000L, service.positionMs.value)
+    }
+
+    @Test
     fun `a skip or a seek never shows a pause`() {
         playMusic()
         repeat(3) {

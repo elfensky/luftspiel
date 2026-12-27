@@ -1,6 +1,6 @@
 # Privacy policy of Luftspiel
 
-Last change: 2026-12-23. This policy is for the Android app Luftspiel (`ren.lav.luftspiel`), from version 1.1.1. DRUNIK BV (Belgium) makes the app and is responsible for the data.
+Last change: 2026-12-27. This policy is for the Android app Luftspiel (`ren.lav.luftspiel`), from version 1.1.1. DRUNIK BV (Belgium) makes the app and is responsible for the data.
 
 **The app sends no data to its developer unless you turn it on.** It has no account and no ads. Two settings are off at the start: "Share usage" and "Send crash reports".
 

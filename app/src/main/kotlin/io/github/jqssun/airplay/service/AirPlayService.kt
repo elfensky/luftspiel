@@ -414,7 +414,7 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
             try {
                 promoteToForeground()
             } catch (e: IllegalStateException) {
-                // expected from Android 12 without "Display over other apps", when Android restarts the service by itself
+                // expected from Android 12, when Android restarts the service by itself (see RestartJob)
                 log("Android does not allow a start from the background: the receiver waits for the user")
                 stopServer()
                 return START_NOT_STICKY
@@ -1156,10 +1156,11 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
 
     override fun onProgress(start: Long, curr: Long, end: Long) {
         val rate = 44100.0
-        val posMs = ((curr - start) / rate * 1000).toLong().coerceAtLeast(0)
         val durMs = ((end - start) / rate * 1000).toLong().coerceAtLeast(0)
         // pause/resume transitions emit degenerate progress; keep the last good value
         if (durMs <= 0) return
+        // an iPhone counts on while a song is paused: after an hour, the position is far behind the end
+        val posMs = ((curr - start) / rate * 1000).toLong().coerceIn(0, durMs)
         _positionMs.value = posMs
         _durationMs.value = durMs
         _progressBaseMs = posMs
@@ -1528,8 +1529,16 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
         )
     }
 
+    /** Android drops updates above 5 in one second, and the dropped one can be the PIN: join them. */
     private fun _updateMediaNotification() {
-        if (_serverState.value != ServerState.RUNNING) return
+        if (!_notificationWaits.getAndSet(true)) _mainHandler.postDelayed(_showNotification, NOTIFICATION_WAIT_MS)
+    }
+
+    private val _notificationWaits = AtomicBoolean()
+
+    private val _showNotification = Runnable {
+        _notificationWaits.set(false)
+        if (_serverState.value != ServerState.RUNNING) return@Runnable
         val nm = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
         nm.notify(NOTIFICATION_ID, _buildMediaNotification())
     }
@@ -1543,6 +1552,7 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
     companion object {
         const val EXTRA_AUTO_LAUNCH = "io.github.jqssun.airplay.AUTO_LAUNCH"
         private const val TAG = "AirPlayService"
+        private const val NOTIFICATION_WAIT_MS = 250L
         // stands in for everything after "<scheme>://" in a logged video URL, which names
         // what the user is watching (this log is also saved and shared by "Export logs");
         // same text as REDACTED in android_raop_callbacks.c

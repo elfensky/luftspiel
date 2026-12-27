@@ -1,0 +1,2 @@
+- A song that was paused for a long time no longer shows a time after its end.
+- The notification always shows the PIN, also when a device opens many connections at once.

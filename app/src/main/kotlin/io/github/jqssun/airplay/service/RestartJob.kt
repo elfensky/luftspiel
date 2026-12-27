@@ -30,7 +30,8 @@ class RestartJob : JobService() {
         try {
             ContextCompat.startForegroundService(this, Intent(this, AirPlayService::class.java).setAction(AirPlayService.ACTION_RESTART_SERVER))
         } catch (e: IllegalStateException) {
-            // expected from Android 12 without "Display over other apps", and the next try would get the same answer
+            // expected from Android 12 without "Display over other apps", and from Android 15 also with it:
+            // the app has no window over other apps. The next try would get the same answer
             Log.i(TAG, "Android does not allow a start from the background: the receiver waits for the user")
             cancel(this)
         }
