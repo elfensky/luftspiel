@@ -30,6 +30,8 @@ Coverage includes:
   without another incoming data packet, and recovery after FLUSH.
 - PIN pairing with a real SRP client: the right PIN, a wrong PIN, a sender that
   skips the proof, and steps in the wrong order.
+- The callbacks from UxPlay to the app (`android_raop_callbacks.c`) against a fake
+  JVM (`android_stubs`): the signals of a flush and of the first sound after it.
 - PCM flushing that discards old samples while retaining samples decoded after
   the flush boundary, repeated timeline resets, and adaptive-delay reset.
 

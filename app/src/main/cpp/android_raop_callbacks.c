@@ -44,6 +44,7 @@ void android_callbacks_init(android_callback_ctx_t *ctx, JNIEnv *env, jobject ca
     ctx->registered_count = 0;
     ctx->registered_path = NULL;
     ctx->audio_engine = NULL;
+    ctx->audio_flushed = 0;
     memset(ctx->registered_keys, 0, sizeof(ctx->registered_keys));
 
     pthread_mutex_init(&ctx->playback_info_lock, NULL);
@@ -63,6 +64,8 @@ void android_callbacks_init(android_callback_ctx_t *ctx, JNIEnv *env, jobject ca
     ctx->on_client_volume = (*env)->GetMethodID(env, cls, "onClientVolume", "(F)V");
     ctx->on_client_volume_query = (*env)->GetMethodID(env, cls, "onClientVolumeQuery", "()F");
     ctx->on_audio_teardown = (*env)->GetMethodID(env, cls, "onAudioTeardown", "()V");
+    ctx->on_audio_flush = (*env)->GetMethodID(env, cls, "onAudioFlush", "()V");
+    ctx->on_audio_resume = (*env)->GetMethodID(env, cls, "onAudioResume", "()V");
     ctx->on_conn_init = (*env)->GetMethodID(env, cls, "onConnectionInit", "()V");
     ctx->on_conn_destroy = (*env)->GetMethodID(env, cls, "onConnectionDestroy", "()V");
     ctx->on_conn_reset = (*env)->GetMethodID(env, cls, "onConnectionReset", "(I)V");
@@ -116,6 +119,12 @@ void android_callbacks_update_playback_info(android_callback_ctx_t *ctx, double 
 static void _audio_process(void *cls, raop_ntp_t *ntp, audio_decode_struct *data) {
     android_callback_ctx_t *ctx = (android_callback_ctx_t *)cls;
     if (!ctx->audio_engine || !data->data || data->data_len <= 0) return;
+    /* atomic: two senders have two receive threads */
+    if (__atomic_exchange_n(&ctx->audio_flushed, 0, __ATOMIC_ACQ_REL)) {
+        LOGI("audio after flush");
+        JNIEnv *env = _get_env(ctx);
+        if (env) (*env)->CallVoidMethod(env, ctx->callback_obj, ctx->on_audio_resume);
+    }
     audio_engine_decode(ctx->audio_engine, data->data, data->data_len,
                         (int)data->ct, (int64_t)data->ntp_time_local);
 }
@@ -239,6 +248,9 @@ static void _audio_flush(void *cls) {
     android_callback_ctx_t *ctx = (android_callback_ctx_t *)cls;
     LOGI("audio_flush");
     audio_engine_flush(ctx->audio_engine);
+    __atomic_store_n(&ctx->audio_flushed, 1, __ATOMIC_RELEASE);
+    JNIEnv *env = _get_env(ctx);
+    if (env) (*env)->CallVoidMethod(env, ctx->callback_obj, ctx->on_audio_flush);
 }
 
 static void _audio_stop_coverart_rendering(void *cls) {

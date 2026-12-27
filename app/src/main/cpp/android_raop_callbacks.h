@@ -20,6 +20,8 @@ typedef struct {
     jmethodID on_client_volume;
     jmethodID on_client_volume_query;
     jmethodID on_audio_teardown;
+    jmethodID on_audio_flush;
+    jmethodID on_audio_resume;
     jmethodID on_conn_init;
     jmethodID on_conn_destroy;
     jmethodID on_conn_reset;
@@ -34,6 +36,8 @@ typedef struct {
     jmethodID on_video_rate;
     jmethodID on_video_stop;
     jmethodID on_video_session_poll;
+    /* the sender dropped its sound (FLUSH) and sent no new sound yet */
+    int audio_flushed;
     int h265_enabled;
     int require_pin;
     char *registered_keys[16];

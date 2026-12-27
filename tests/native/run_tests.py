@@ -65,6 +65,9 @@ def main():
             '-I', str(CPP), str(native / 'timeline_test.cpp'), '-pthread',
             '-o', str(tmp / 'timeline_test'))
         run(str(tmp / 'timeline_test'))
+        run('clang', '-std=gnu17', *common, *platform, '-I', str(native / 'android_stubs'), '-I', str(CPP),
+            '-I', str(tmp / 'lib'), str(native / 'callbacks_test.c'), '-pthread', '-o', str(tmp / 'callbacks_test'))
+        run(str(tmp / 'callbacks_test'))
         # the client half of SRP is in the source, but switched off
         for name in ('srp.c', 'srp.h'):
             source = tmp / 'lib' / name

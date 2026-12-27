@@ -181,6 +181,7 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
     @Volatile private var _progressBaseMs = 0L
     @Volatile private var _progressBaseTime = 0L
     @Volatile private var _pausedAt = 0L
+    @Volatile private var _pausedByFlush = false
 
     fun currentPositionMs(): Long {
         if (_progressBaseTime == 0L || !_playing.value) return _positionMs.value
@@ -1085,6 +1086,26 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
         _setPlaying(false)
     }
 
+    // from upstream PR #96 (by lykart): a skip and a seek flush too, so only a flush without new sound is a pause
+    override fun onAudioFlush() {
+        _mainHandler.removeCallbacks(_flushPause)
+        _mainHandler.postDelayed(_flushPause, FLUSH_PAUSE_MS)
+    }
+
+    private val _flushPause = Runnable {
+        // a film and mirroring have their own state, and a pause from the TV must not end with late sound
+        if (!_audioOnly.value || _videoPlaybackActive.value || !_playing.value) return@Runnable
+        _setPlaying(false)
+        _pausedByFlush = true
+    }
+
+    override fun onAudioResume() {
+        _mainHandler.post {
+            _mainHandler.removeCallbacks(_flushPause)
+            if (_pausedByFlush) _setPlaying(true)
+        }
+    }
+
     override fun onDacpId(dacpId: String, activeRemote: String) {
         dacpController?.update(dacpId, activeRemote)
         log("DACP: $dacpId")
@@ -1174,6 +1195,8 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
     }
 
     private fun _setPlaying(playing: Boolean) {
+        _mainHandler.removeCallbacks(_flushPause)
+        _pausedByFlush = false
         if (!playing) {
             // freeze position, before the flag stops the extrapolation
             _positionMs.value = currentPositionMs()
@@ -1457,6 +1480,8 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
         private const val PIN_SHOWN_MS = 120_000L
         // measured on iPadOS: the report of a pause comes after 0.3 s, of a quick resume after 4 s
         private const val PAUSE_REPORT_MS = 2_000L
+        // a skip or a seek sends new sound within this time
+        private const val FLUSH_PAUSE_MS = 350L
         // a real cover comes well within this time of its track
         private const val COVER_WAIT_MS = 3_000L
         // measured on iPadOS: 0.14 s; longer keeps the cover of a track that was skipped at once

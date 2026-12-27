@@ -9,6 +9,10 @@ interface RaopCallbackHandler {
     // /info initialVolume
     fun onClientVolumeQuery(): Float
     fun onAudioTeardown()
+    // a pause, a skip or a seek: the sender dropped its sound
+    fun onAudioFlush()
+    // the first sound after a flush
+    fun onAudioResume()
     fun onConnectionInit()
     fun onConnectionDestroy()
     fun onConnectionReset(reason: Int)

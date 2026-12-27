@@ -39,7 +39,7 @@ Features:
 ## Upstream pull requests not included
 
 - Same goal as #98, which is included: [#21](https://github.com/jqssun/android-airplay-server/pull/21), [#62](https://github.com/jqssun/android-airplay-server/pull/62), [#64](https://github.com/jqssun/android-airplay-server/pull/64), [#88](https://github.com/jqssun/android-airplay-server/pull/88).
-- [#96](https://github.com/jqssun/android-airplay-server/pull/96) and the rest of [#95](https://github.com/jqssun/android-airplay-server/pull/95): Luftspiel has its own TV and music screens.
+- [#96](https://github.com/jqssun/android-airplay-server/pull/96) and the rest of [#95](https://github.com/jqssun/android-airplay-server/pull/95): Luftspiel has its own TV and music screens. The quick display of a pause comes from #96 (by lykart).
 - [#22](https://github.com/jqssun/android-airplay-server/pull/22): a timer that ends an abandoned video. It can end a video that is only paused.
 - [#15](https://github.com/jqssun/android-airplay-server/pull/15): a mix of many changes. Luftspiel covers most of them in another way.
 - [#76](https://github.com/jqssun/android-airplay-server/pull/76) and [#78](https://github.com/jqssun/android-airplay-server/pull/78): sharper 4K mirroring. The best candidate for later. It needs a test on a 4K TV.
@@ -68,6 +68,7 @@ Features:
 - New setting "Use the built-in mDNS responder", off by default. Turn it on if senders stop seeing the receiver after some time, for example on Android 14 with many IPv6 addresses ([#101](https://github.com/jqssun/android-airplay-server/issues/101), patch from the reporter of the issue).
 - A video playlist whose address has no `.m3u8` plays ([#111](https://github.com/jqssun/android-airplay-server/issues/111), patch from the reporter of the issue).
 - After a pause from the TV, the app stays on "paused" ([#84](https://github.com/jqssun/android-airplay-server/issues/84)). The position also stops at the right time.
+- The music view shows a pause on the phone after about 0.4 s. Before, it showed "playing" until the sender closed the sound, some seconds later. A skip or a seek does not show a pause if the new sound comes within that time. Mirroring and films do not change.
 - The TV remote controls the sender in every session. Before, it did nothing in about 1 of 16 sessions, when the sender's remote-control ID started with a zero.
 - New full-screen music view for TVs. It opens when a sender plays only sound: the album cover fills the height of the screen, with title, artist and album beside it. Any remote key shows the controls, OK also pauses (from 1.3.2, for a film too), and Back returns to the normal screen. The setting "Enter fullscreen automatically" controls it, and "Album cover side" puts the cover left, right, or on changing sides against OLED burn-in. Design: [tv-music-screen.md](tv-music-screen.md).
 - The cover of an earlier album no longer stays when the next track has no cover, or a cover that cannot be read.
