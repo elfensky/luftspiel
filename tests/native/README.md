@@ -40,6 +40,8 @@ Coverage includes:
   - A paired sender has mirroring, sound and video over IPv4 and IPv6, also
     after a restart without a new PIN.
   - The limit of wrong PINs, and 1000 pairings with the right PIN.
+- The list of paired senders: the 17th sender, a sender in use, and a file that
+  cannot be written.
 - PCM flushing that discards old samples while retaining samples decoded after
   the flush boundary, repeated timeline resets, and adaptive-delay reset.
 

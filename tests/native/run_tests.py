@@ -74,6 +74,9 @@ def main():
             *(str(tmp / 'lib' / name) for name in ('pairing.c', 'crypto.c', 'srp.c', 'utils.c')),
             *openssl, '-lm', '-o', str(tmp / 'pin_test'))
         run(str(tmp / 'pin_test'), str(tmp / 'key.pem'))
+        run('clang', '-std=gnu17', *common, '-Wall', '-Wextra', '-Werror', '-I', str(CPP),
+            str(native / 'registered_clients_test.c'), '-o', str(tmp / 'registered_test'))
+        run(str(tmp / 'registered_test'), str(tmp / 'clients'))
         # access_test.c includes httpd.c and raop.c. UxPlay's own code has findings of UBSan and leaks: only AddressSanitizer
         lib, plist = tmp / 'lib', CPP / 'third_party/libplist'
         sources = [p for d in ('', 'llhttp', 'playfair', 'fairplay_v2') for p in sorted((lib / d).glob('*.c'))
