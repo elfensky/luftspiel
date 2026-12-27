@@ -334,7 +334,10 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
         }
         airPlayVideoPlayer.onMedia = { metadata, soundOnly ->
             _videoTitle.value = metadata.title?.toString() ?: ""
-            if (soundOnly) _showSoundOnly(metadata) else _endSoundOnly.run()
+            if (soundOnly) _showSoundOnly(metadata) else {
+                _endSoundOnly.run()
+                _updateMediaMetadata()
+            }
         }
         airPlayVideoPlayer.onEnded = { _endVideoPlayback("AirPlay Video stopped (player)") }
         airPlayVideoPlayer.onError = { log(it) }
@@ -604,11 +607,8 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
         _videoPlaybackInfo.value = VideoPlaybackInfo()
         _lastVideoPollAt = 0
         _videoPollSuppressed = false
-        _coverArtBytes = null
-        _trackInfo.value = TrackInfo()
-        _positionMs.value = 0
-        _durationMs.value = 0
         _serverState.value = ServerState.STOPPED
+        _clearTrack()
         _connectionCount.value = 0
         _sessionOpen.set(false)
         // the next start makes a new PIN
@@ -675,6 +675,7 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
         // the next song comes as a new stream: keep the music screen until then
         _mainHandler.postDelayed(_endSoundOnly, VIDEO_POLL_PENDING_TIMEOUT_MS)
         if (!_audioOnly.value) mediaSession?.isActive = false
+        _updateMediaMetadata()
         log(message)
     }
 
@@ -722,6 +723,8 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
         _setAudioOnly(false)
         Telemetry.used()
         _videoPlaybackActive.value = true
+        // a song can also come outside the audio mode; the music screen keeps its song until the next one
+        if (!_soundOnly.value) _clearTrack()
         _mainHandler.removeCallbacks(_endSoundOnly)
         airPlayVideoPlayer.play(location, startPositionSeconds)
         // claim media-button routing for keys that arrive as media-session events
@@ -760,12 +763,8 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
     private val _endSoundOnly = Runnable {
         if (!_soundOnly.value) return@Runnable
         _soundOnly.value = false
-        if (!_audioOnly.value) {
-            _coverArtBytes = null
-            _trackInfo.value = TrackInfo()
-            _positionMs.value = 0
-            _durationMs.value = 0
-        }
+        // with a film on, the track is still the song before it
+        if (!_audioOnly.value || _videoPlaybackActive.value) _clearTrack()
         _refreshDacpPlayer()
         _updateMediaNotification()
     }
@@ -978,10 +977,7 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
             _audioOnly.value = false
             _lastVideoPollAt = 0
             _videoPollSuppressed = false
-            _coverArtBytes = null
-            _trackInfo.value = TrackInfo()
-            _positionMs.value = 0
-            _durationMs.value = 0
+            _clearTrack()
             dacpController?.reset()
             _clientVol = null
             _mainHandler.post {
@@ -1141,22 +1137,29 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
             log("Audio mode")
         } else if (!audioOnly && prev) {
             mediaSession?.isActive = false
-            _coverArtBytes = null
-            _trackInfo.value = TrackInfo()
-            _positionMs.value = 0
-            _durationMs.value = 0
-            _updateMediaNotification()
+            _clearTrack()
             log("Audio mode ended")
         }
     }
 
+    private fun _clearTrack() {
+        _coverArtBytes = null
+        _trackInfo.value = TrackInfo()
+        _positionMs.value = 0
+        _durationMs.value = 0
+        _updateMediaMetadata()
+    }
+
     private fun _updateMediaMetadata() {
-        val info = _trackInfo.value
+        // the sender can announce a song during a film: it must not replace the title of the film
+        val film = _videoPlaybackActive.value && !_soundOnly.value
+        val info = if (film) TrackInfo(title = _videoTitle.value) else _trackInfo.value
+        val durationMs = if (film) _videoPlaybackInfo.value.durationMs else _durationMs.value
         val builder = MediaMetadataCompat.Builder()
             .putString(MediaMetadataCompat.METADATA_KEY_TITLE, info.title)
             .putString(MediaMetadataCompat.METADATA_KEY_ARTIST, info.artist)
             .putString(MediaMetadataCompat.METADATA_KEY_ALBUM, info.album)
-            .putLong(MediaMetadataCompat.METADATA_KEY_DURATION, _durationMs.value)
+            .putLong(MediaMetadataCompat.METADATA_KEY_DURATION, durationMs)
         info.coverArt?.let { builder.putBitmap(MediaMetadataCompat.METADATA_KEY_ALBUM_ART, it) }
         mediaSession?.setMetadata(builder.build())
         _updateMediaNotification()
