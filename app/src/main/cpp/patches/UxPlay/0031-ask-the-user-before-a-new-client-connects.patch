@@ -113,18 +113,26 @@ index 3c0363c..9cfde48 100644
  int httpd_count_connection_type (httpd_t *http, connection_type_t type);
  int httpd_get_connection_socket (httpd_t *httpd, void *user_data);
 diff --git a/lib/raop.c b/lib/raop.c
-index 91c175f..9475e21 100644
+index 91c175f..469fa92 100644
 --- a/lib/raop.c
 +++ b/lib/raop.c
-@@ -19,6 +19,7 @@
- #include <string.h>
- #include <assert.h>
- #include <time.h>
-+#include <plist/plist.h>
+@@ -33,6 +33,7 @@
+ #include "raop_rtp_mirror.h"
+ #include "raop_ntp.h"
+ #include "sdp.h"
++#include "utils.h"
  
- #include "raop.h"
- #include "raop_rtp.h"
-@@ -54,6 +55,11 @@ static void plist_mem_free(void *ptr) {
+ /* libplist-2.3.0  API change */
+ #ifndef PLIST_230
+@@ -42,6 +43,7 @@ static void plist_mem_free(void *ptr) {
+     }
+ }
+ #endif
++#include <plist/plist.h>  /* after the function above, which has the same name */
+ 
+ /* limits while a PIN is required */
+ #define PIN_SENDERS 16
+@@ -54,6 +56,11 @@ static void plist_mem_free(void *ptr) {
  #define PIN_SESSION_SECONDS 60              /* pin_each_time: a session ends this long after its last connection */
  #define PIN_CLIENT_PK_SIZE 48               /* a public key as base64 string */
  
@@ -136,7 +144,7 @@ index 91c175f..9475e21 100644
  typedef struct pin_sender_s {
      unsigned char address[16];
      int address_len;                        /* 0: not used */
-@@ -63,7 +69,7 @@ typedef struct pin_sender_s {
+@@ -63,7 +70,7 @@ typedef struct pin_sender_s {
      uint64_t paused_until;
  } pin_sender_t;
  
@@ -145,7 +153,7 @@ index 91c175f..9475e21 100644
  typedef struct pin_session_s {
      char client_pk[PIN_CLIENT_PK_SIZE];
      unsigned char address[16];
-@@ -118,6 +124,15 @@ struct raop_s {
+@@ -118,6 +125,15 @@ struct raop_s {
      /* a paired client has access until its session ends, and each PIN works once */
      bool pin_each_time;
      pin_session_t pin_sessions[PIN_SENDERS];
@@ -161,7 +169,7 @@ index 91c175f..9475e21 100644
    
       /* public key as string */
      char pk_str[2*ED25519_KEY_SIZE + 1];
-@@ -166,8 +181,8 @@ struct raop_conn_s {
+@@ -166,8 +182,8 @@ struct raop_conn_s {
      bool pin_key_ok;
      bool pair_verified;
      bool address_paired;     /* an AirPlay video connection accepted by the address of a paired client */
@@ -172,7 +180,7 @@ index 91c175f..9475e21 100644
      bool registration_pending;
      bool have_active_remote;
      sdp_t *sdp;
-@@ -194,29 +209,34 @@ pin_now(void) {
+@@ -194,29 +210,34 @@ pin_now(void) {
      return (uint64_t) ts.tv_sec;
  }
  
@@ -215,7 +223,7 @@ index 91c175f..9475e21 100644
  /* the client on this connection proved that it has a paired key */
  static void
  pin_remember_address(raop_conn_t *conn) {
-@@ -289,7 +309,7 @@ pin_session_open(raop_conn_t *conn, const char *client_pk) {
+@@ -289,7 +310,7 @@ pin_session_open(raop_conn_t *conn, const char *client_pk) {
  
  static bool
  pin_address_is_paired(raop_conn_t *conn) {
@@ -224,7 +232,7 @@ index 91c175f..9475e21 100644
          pin_session_t *session = pin_session_find(conn, NULL);
          if (session) {
              pin_session_enter(conn, session);
-@@ -376,6 +396,118 @@ request_is_pin_entry(const char *url) {
+@@ -376,6 +397,118 @@ request_is_pin_entry(const char *url) {
      return !strcmp(url, "/pair-pin-start") || !strcmp(url, "/pair-setup-pin");
  }
  
@@ -343,7 +351,7 @@ index 91c175f..9475e21 100644
  /* discovery and pairing: all that a client needs before it has proved a paired key */
  static bool
  request_is_public(const char *method, const char *url, const char *protocol) {
-@@ -554,14 +686,23 @@ conn_request(void *ptr, http_request_t *request, http_response_t **response) {
+@@ -554,14 +687,23 @@ conn_request(void *ptr, http_request_t *request, http_response_t **response) {
  
      /* With a PIN, a client has access after pair-verify with a paired key on the same connection. Apple clients do that
         also on each AirPlay video connection. Some clients do not, so the address of a paired client is enough there. */
@@ -369,7 +377,7 @@ index 91c175f..9475e21 100644
          logger_log(raop->logger, LOGGER_INFO, "refusing %s: the client is not paired", method);
          *response = http_response_create();
          if (!strcmp(protocol, "RTSP/1.0")) {
-@@ -1086,6 +1227,8 @@ int raop_set_plist(raop_t *raop, const char *plist_item, const int value) {
+@@ -1086,6 +1228,8 @@ int raop_set_plist(raop_t *raop, const char *plist_item, const int value) {
          raop->use_pin = true;
      } else if (strcmp(plist_item, "pin_each_time") == 0) {
          raop->pin_each_time = (value > 0 ? true : false);
@@ -378,7 +386,7 @@ index 91c175f..9475e21 100644
      } else if (strcmp(plist_item, "hls") == 0) {
          raop->hls_support = (value > 0 ? true : false);
      } else {
-@@ -1094,6 +1237,13 @@ int raop_set_plist(raop_t *raop, const char *plist_item, const int value) {
+@@ -1094,6 +1238,13 @@ int raop_set_plist(raop_t *raop, const char *plist_item, const int value) {
      return retval;
  }
  
