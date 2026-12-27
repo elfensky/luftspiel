@@ -68,6 +68,18 @@ AirPlay music continues in the background. So a TV with Google Cast can show pic
 
 The music comes from this app, the pictures come from the Google Cast app of the TV. The setting "Run in background" must be on. Seen on a Mi Box S with Plexamp and Immich. Videos in Immich also need Google Cast: over AirPlay the Immich app stays on its loading symbol. A video over Google Cast can stop the music, because both use the sound output. That case is not tested.
 
+## Open for a sender
+
+When a sender starts sound, picture, video or a PIN, Luftspiel opens by itself. From Android 10 this needs the permission "Display over other apps". Without it, you can hear the sound and see no picture. The start screen has a button for this permission while it is missing.
+
+Some devices have no screen for this permission, for example a Fire TV. Then use a computer with ADB:
+
+```bash
+adb shell appops set ren.lav.luftspiel SYSTEM_ALERT_WINDOW allow
+```
+
+To undo it, use `default` in place of `allow`. After the command, leave Luftspiel and open it again: the line on the start screen then goes away.
+
 ## Configure from ADB
 
 On devices without a display, settings can also be changed over ADB. The receiver is protected by `android.permission.DUMP` so regular installed apps cannot change them. Values are passed as text using `--es`. Using `adb shell`:

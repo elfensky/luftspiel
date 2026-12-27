@@ -72,6 +72,7 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowDialog
+import org.robolectric.shadows.ShadowSettings
 import java.io.File
 
 private const val TV = "w960dp-h540dp-land-television-xhdpi"
@@ -100,6 +101,7 @@ class AppScreensTest {
             InstrumentationRegistry.getInstrumentation().setInTouchMode("touch" in description.methodName)
             val app = ApplicationProvider.getApplicationContext<Application>()
             shadowOf(app.packageManager).addActivityIfNotPresent(ComponentName(app, ComponentActivity::class.java))
+            ShadowSettings.setCanDrawOverlays(true)
         }
     }).around(rule)
 
@@ -637,6 +639,86 @@ class AppScreensTest {
         rule.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
         rule.onNodeWithText("1234").assertIsDisplayed()
     }
+
+    private val overlayLine = "Display over other apps"
+    private val overlayCommand = "SYSTEM_ALERT_WINDOW allow"
+
+    private fun startWithoutOverlay(dark: Boolean = true, black: Boolean = false) {
+        ShadowSettings.setCanDrawOverlays(false)
+        start(dark, black)
+    }
+
+    @Test
+    fun `a TV asks for the permission to open for a sender, and the remote closes that for good`() {
+        remote()
+        startWithoutOverlay()
+        rule.onNodeWithText(overlayLine, substring = true).assertIsDisplayed()
+        rule.onNodeWithText("Stop").assertIsFocused()
+        rule.onNodeWithText(overlayCommand, substring = true).assertDoesNotExist()
+        picture("tv-overlay-dark")
+        keys("d")
+        rule.onNodeWithText("Open settings").assertIsFocused()
+        keys("r")
+        rule.onNodeWithText("No thanks").assertIsFocused()
+        keys("o")
+        rule.onNodeWithText(overlayLine, substring = true).assertDoesNotExist()
+        rule.onNodeWithText("Stop").assertIsFocused()
+        assertEquals(false to true, viewModel.pref(Prefs.ASK_OVERLAY).value to viewModel.pref(Prefs.LAUNCH_ON_CONNECT).value)
+    }
+
+    @Test
+    fun `the line goes away with the permission, and a try without success shows the ADB command`() {
+        remote()
+        startWithoutOverlay()
+        keys("do")
+        val opened = shadowOf(rule.activity).nextStartedActivity
+        assertEquals(Settings.ACTION_MANAGE_OVERLAY_PERMISSION to "package:${rule.activity.packageName}", opened.action to opened.dataString)
+        rule.onNodeWithText("adb shell appops set ${rule.activity.packageName} $overlayCommand", substring = true).assertIsDisplayed()
+        picture("tv-overlay-command")
+        rule.activityRule.scenario.moveToState(Lifecycle.State.STARTED)
+        ShadowSettings.setCanDrawOverlays(true)
+        rule.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
+        rule.onNodeWithText(overlayLine, substring = true).assertDoesNotExist()
+        rule.onNodeWithText("Stop").assertIsFocused()
+    }
+
+    // Fire OS can have no such screen
+    @Test
+    fun `without a system screen the button shows the ADB command`() {
+        remote()
+        startWithoutOverlay()
+        shadowOf(ApplicationProvider.getApplicationContext<Application>()).checkActivities(true)
+        keys("do")
+        assertNull(shadowOf(rule.activity).nextStartedActivity)
+        rule.onNodeWithText(overlayCommand, substring = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun `no question for the permission while the app does not open for a sender`() {
+        viewModel.set(Prefs.LAUNCH_ON_CONNECT, false)
+        startWithoutOverlay()
+        rule.onNodeWithText(overlayLine, substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    @Config(sdk = [28])
+    fun `Android 9 needs no permission to open for a sender`() {
+        startWithoutOverlay()
+        rule.onNodeWithText("Living room").assertIsDisplayed()
+        rule.onNodeWithText(overlayLine, substring = true).assertDoesNotExist()
+    }
+
+    private fun overlayPicture(name: String, dark: Boolean = true, black: Boolean = false) {
+        startWithoutOverlay(dark, black)
+        rule.onNodeWithText(overlayLine, substring = true).assertIsDisplayed()
+        picture(name)
+    }
+
+    @Test fun `overlay line on a TV in the light theme`() { remote(); overlayPicture("tv-overlay-light", dark = false) }
+    @Test fun `overlay line on a TV in the black theme`() { remote(); overlayPicture("tv-overlay-black", black = true) }
+    @Test @Config(qualifiers = PHONE) fun `overlay line on a phone`() = overlayPicture("phone-overlay-dark")
+    @Test @Config(qualifiers = PHONE) fun `overlay line on a phone in the light theme`() = overlayPicture("phone-overlay-light", dark = false)
+    @Test @Config(qualifiers = PHONE) fun `overlay line on a phone in the black theme`() = overlayPicture("phone-overlay-black", black = true)
 
     @Test
     fun `a receiver without a name shows the name of the device`() {

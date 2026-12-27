@@ -5,6 +5,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -15,10 +16,12 @@ import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
@@ -48,6 +51,7 @@ import io.github.jqssun.airplay.Prefs
 import io.github.jqssun.airplay.R
 import io.github.jqssun.airplay.audio.TrackInfo
 import io.github.jqssun.airplay.deviceName
+import io.github.jqssun.airplay.openOverlaySettings
 import io.github.jqssun.airplay.service.AirPlayService.ServerState
 import io.github.jqssun.airplay.ui.gestures.ServerVolumeState
 import io.github.jqssun.airplay.ui.theme.PictureTheme
@@ -136,10 +140,14 @@ internal fun HomeScreen(
     val grant = !running && localNetwork != LocalNetworkAccess.GRANTED
     val music = showAudioMode && running && connections > 0
     val tv = isTv()
+    val openForSender by viewModel.pref(Prefs.LAUNCH_ON_CONNECT).collectAsState()
+    val askOverlay by viewModel.pref(Prefs.ASK_OVERLAY).collectAsState()
+    // one question at a time, and none under a picture
+    val overlayLine = openForSender && askOverlay && !rememberCanAutoLaunch() && !grant && !mirroring
 
     val startFocus = remember { FocusRequester() }
     var startFocused by remember { mutableStateOf(false) }
-    LaunchedEffect(music) { if (tv) startFocus.requestFocusUntilLanded(attempts = 20) { startFocused } }
+    LaunchedEffect(music, overlayLine) { if (tv) startFocus.requestFocusUntilLanded(attempts = 20) { startFocused } }
 
     val pills: @Composable (Color) -> Unit = { container ->
         val (label, action) = when {
@@ -213,12 +221,36 @@ internal fun HomeScreen(
                             fontSize = 17.sp, lineHeight = 22.sp, modifier = Modifier.padding(top = 4.dp)
                         )
                     }
+                    if (overlayLine) OverlayLine(onClose = { viewModel.set(Prefs.ASK_OVERLAY, false) })
                 }
             }
         }
         if (debugEnabled && connections > 0) {
             DebugOverlay(debugInfo, Modifier.align(Alignment.CenterStart).safeDrawingPadding().padding(8.dp))
         }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun OverlayLine(onClose: () -> Unit) {
+    val context = LocalContext.current
+    var tried by rememberSaveable { mutableStateOf(false) }
+    val openFocus = remember { FocusRequester() }
+    val text = stringResource(R.string.overlay_line)
+    Text(
+        // the permission is still missing after a try: perhaps the system has no screen for it
+        if (tried) text + "\n" + stringResource(R.string.overlay_command, context.packageName) else text,
+        fontSize = 17.sp, lineHeight = 22.sp, modifier = Modifier.padding(top = 24.dp, bottom = 8.dp)
+    )
+    // "No thanks" is nearer to the buttons at the top, and it closes the line for good
+    FlowRow(
+        Modifier.focusProperties { onEnter = { openFocus.requestFocus() } }.focusGroup(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        val container = MaterialTheme.colorScheme.surfaceVariant
+        Pill(stringResource(R.string.btn_open_settings), { context.openOverlaySettings(); tried = true }, Modifier.focusRequester(openFocus), container = container)
+        Pill(stringResource(R.string.btn_no_thanks), onClose, container = container)
     }
 }
 

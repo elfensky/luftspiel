@@ -83,6 +83,7 @@ Features:
 - The settings show what they do: small pictures of each choice, and for each switch what happens when it is off and on.
 - The logs are in the settings, in the group "Developer", and no longer on the start screen.
 - The app opens, and other players pause, when a sender starts sound, picture, video or a PIN. Before, each short connection to the port did this, also from the Apple devices that check a receiver when it starts (#69).
+- On Android 10 and later, the start screen names the missing permission "Display over other apps", with a button for it. Without this permission the app cannot open for a sender, and a new installation did not say so. "No thanks" closes the line for good. After a try without success it also shows the ADB command, because Fire OS can have no screen for this permission.
 - Music that a sender plays as a video stream without a picture, for example from Plex, shows the music view. Before, the TV stayed black. The buttons on the TV also work: play and pause, 10 s back and forward, and the next or previous song on the sender.
 - During a film, the media information of Android shows the title of the film if it has one, and not the last song.
 - The receiver tells the sender when a song or video has ended. Before, Plex did not start the next song.

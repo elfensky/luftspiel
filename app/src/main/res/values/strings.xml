@@ -27,6 +27,8 @@
     <string name="btn_open_settings">Open settings</string>
     <string name="local_network_label">Nearby devices access needed</string>
     <string name="local_network_desc">Allow access to nearby devices so AirPlay devices can find and connect to this device</string>
+    <string name="overlay_line">Luftspiel can open by itself for a sender only with the permission \"Display over other apps\".</string>
+    <string name="overlay_command">If your device has no such setting, use a computer with ADB:\nadb shell appops set %1$s SYSTEM_ALERT_WINDOW allow</string>
     <string name="unknown_track">Unknown</string>
 
     <!-- Content descriptions -->
