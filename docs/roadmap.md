@@ -52,11 +52,25 @@ Built in .10, each tested on the Mi Box S except where a line says otherwise.
 Open findings of the .11 and .12 tests, all older than these versions:
 
 - On a TV, the text of the normal screen is hard to read over the cover.
-- On Android 8 and 9, the system does not start the receiver again after a crash of the app. The receiver stays off the network until the app opens or the device restarts.
 - A request can have a body of any size (UxPlay `http_request.c`), so a sender on the network can fill the memory.
 - `raop_rtp_set_coverart` in UxPlay loses the memory of a cover that is replaced before the app reads it.
 - A picture with extreme dimensions can use much memory while the app decodes it.
 - No automated test covers the time until an old cover goes away, or the change from music to video and from mirroring to music.
+
+## The receiver comes back after a crash
+
+Measured on 2026-12-27 on an emulator with Android 9, with the app behind the home screen:
+
+| Case | What Android does |
+|---|---|
+| First crash, or the process is killed | Starts the service again after 1 to 4 seconds |
+| Crash with a crash dialog (Android shows it for the second crash within a minute) | "Close app" removes the service, and nothing starts it again. While the dialog is open, the app is frozen |
+| Second native crash within a minute | No restart, or a restart after 30 minutes |
+
+- [x] A job looks about every 15 minutes and starts the receiver again (`RestartJob.kt`). Android chooses the moment, so it can take up to about 30 minutes. Tested on that emulator with each case, with "Stop", with "Run in background" off, and with an app update.
+- [ ] Test on a TV box, and on Android 12 or later, where Android can refuse the start.
+
+An alarm was not selected: it can look more often, but that uses more power, and Android 12 can refuse the start from an inexact alarm in the same way. An exact alarm needs a special permission.
 
 ## The TV stays off when AirPlay starts (closed, an app cannot change it)
 
