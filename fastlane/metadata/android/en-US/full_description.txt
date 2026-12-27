@@ -7,7 +7,8 @@ Video and screen
 - Screen mirroring in H.264 and H.265 (HEVC)
 - Video from apps and web pages that support AirPlay
 - Lip sync setting for soundbars
-- Picture-in-picture, resolution, frame rate and overscan settings
+- Resolution, frame rate and overscan settings
+- Picture-in-picture on phones and tablets
 
 Made for the remote
 - Every setting works with the arrow keys, and pictures show what a setting does
