@@ -50,7 +50,7 @@ class FakeDecoder {
 
     @Implementation fun configure(format: MediaFormat, surface: Surface?, crypto: MediaCrypto?, flags: Int) { all += this }
     @Implementation fun start() = use("start") {}
-    @Implementation fun stop() = use("stop") {}
+    @Implementation fun stop() = use("stop") { if (stopFails) throw IllegalStateException("decoder error") }
     @Implementation fun release() = use("release") { released = true }
     @Implementation fun getName() = "fake"
     @Implementation fun getInputBuffer(index: Int): ByteBuffer? = use("getInputBuffer") { ByteBuffer.allocate(64) }
@@ -82,8 +82,9 @@ class FakeDecoder {
         val faults = CopyOnWriteArrayList<String>()
         @Volatile var decodeMs = 0L
         @Volatile var broken = false
+        @Volatile var stopFails = false
         @Volatile var accepts: (FakeDecoder) -> Boolean = { true }
-        fun reset() { all.clear(); faults.clear(); decodeMs = 0; broken = false; accepts = { true } }
+        fun reset() { all.clear(); faults.clear(); decodeMs = 0; broken = false; stopFails = false; accepts = { true } }
     }
 }
 
@@ -200,6 +201,120 @@ class VideoRendererTest {
         feeder.join()
         renderer.stopSession()
         assertTrue("${FakeDecoder.all.size} decoders", FakeDecoder.all.size > 50)
+        assertTrue(FakeDecoder.all.all { it.released })
+        assertEquals(emptyList<String>(), warnings())
+        await("end of the threads") { outputThreads() == 0 }
+    }
+
+    @Test
+    fun `a decoder that accepts nothing for 500 ms gets every packet, in order`() {
+        val times = List(30) { it * 16_667L }
+        key(0)
+        val ready = System.nanoTime() + 500_000_000
+        FakeDecoder.accepts = { System.nanoTime() > ready }
+        times.drop(1).forEach(::delta)
+        assertEquals(times, decoder().queued)
+        assertEquals(0, renderer.droppedFrames)
+        await("all pictures") { shown() == times }
+        assertEquals(emptyList<String>(), warnings())
+        assertEquals(1, ShadowLog.getLogs().count { it.msg.startsWith("Decoder accepted data again after") })
+    }
+
+    @Test
+    fun `the delay after a slow moment goes away again`() {
+        FakeDecoder.decodeMs = 1
+        val start = System.nanoTime()
+        val frame = 16_667_000L
+        key(0)
+        // the sender produces a packet each 16.7 ms; while the renderer waits, the packets wait in the network buffer
+        for (i in 1..150) {
+            if (i == 30) (System.nanoTime() + 700_000_000).let { ready -> FakeDecoder.accepts = { System.nanoTime() > ready } }
+            while (System.nanoTime() < start + i * frame) Thread.sleep(1)
+            delta(i * frame / 1000)
+        }
+        await("all pictures") { decoder().shown.size == 151 }
+        val delays = decoder().shown.map { (it.atNs - start - it.ptsUs * 1000) / 1_000_000 }
+        assertTrue("$delays", delays.max() > 500)
+        assertTrue("$delays", delays.takeLast(30).min() < 50)
+    }
+
+    // does the action while a packet waits for the decoder
+    private fun during(action: () -> Unit): Thread {
+        FakeDecoder.accepts = { true }
+        key(0)
+        FakeDecoder.accepts = { false }
+        val feeder = thread { delta(16_667) }
+        Thread.sleep(300)
+        assertTrue(feeder.isAlive)
+        val start = System.nanoTime()
+        action()
+        val ms = (System.nanoTime() - start) / 1_000_000
+        assertTrue("the action waited $ms ms", ms < 1000)
+        return feeder
+    }
+
+    @Test
+    fun `a stop, a turn and the end stop the wait at once`() {
+        for (action in listOf({ renderer.stopSession() }, { renderer.setResolution(1080, 1920) }, { renderer.release() })) {
+            val feeder = during(action)
+            feeder.join(1000)
+            assertTrue("the packet still waits", !feeder.isAlive)
+            assertTrue(decoder().released)
+        }
+        assertEquals(emptyList<String>(), warnings())
+    }
+
+    @Test
+    fun `a new surface does not wait for the decoder, and the packet stays`() {
+        val surface = Surface(SurfaceTexture(0))
+        val feeder = during { renderer.setSurface(surface); renderer.clearSurface(surface) }
+        FakeDecoder.accepts = { true }
+        feeder.join(1000)
+        assertEquals(listOf(0L, 16_667L), decoder().queued)
+        assertEquals(0, renderer.droppedFrames)
+    }
+
+    @Test
+    fun `a decoder that stopped completely is replaced at the next complete picture, with one warning`() {
+        key(0)
+        FakeDecoder.accepts = { false }
+        FakeDecoder.stopFails = true
+        val start = System.nanoTime()
+        delta(16_667)
+        assertTrue((System.nanoTime() - start) / 1_000_000 in 4900..8000)
+        assertTrue(decoder().released)
+        FakeDecoder.accepts = { true }
+        repeat(10) { delta(33_333L + it) }
+        assertEquals(1, FakeDecoder.all.size)
+        assertEquals(1, renderer.droppedFrames)
+        key(50_000)
+        await("picture") { shown() == listOf(50_000L) }
+        assertEquals(listOf("Decoder accepted no data for 5000 ms, starting it again"), warnings())
+    }
+
+    @Test
+    fun `a complete picture that the first decoder does not accept goes to the next one`() {
+        FakeDecoder.accepts = { it !== FakeDecoder.all.first() }
+        key(0)
+        await("picture") { FakeDecoder.all.size == 2 && shown() == listOf(0L) }
+        delta(16_667)
+        await("next picture") { shown() == listOf(0L, 16_667L) }
+        assertEquals(1, warnings().size)
+    }
+
+    @Test
+    fun `many stops during a wait leave no thread and no decoder`() {
+        repeat(100) { i ->
+            FakeDecoder.accepts = { true }
+            renderer.startSession()
+            key(0)
+            FakeDecoder.accepts = { false }
+            val feeder = thread { delta(16_667) }
+            Thread.sleep((i % 5).toLong())
+            val stops = List(2) { thread { renderer.stopSession() } }
+            (stops + feeder).forEach { it.join(1000); assertTrue("round $i", !it.isAlive) }
+        }
+        assertEquals(100, FakeDecoder.all.size)
         assertTrue(FakeDecoder.all.all { it.released })
         assertEquals(emptyList<String>(), warnings())
         await("end of the threads") { outputThreads() == 0 }

@@ -30,6 +30,8 @@ Coverage includes:
   without another incoming data packet, and recovery after FLUSH.
 - PIN pairing with a real SRP client: the right PIN, a wrong PIN, a sender that
   skips the proof, and steps in the wrong order.
+- A stop of the mirroring while the app holds a frame: the app hears of the stop
+  before UxPlay waits for the frame thread, and accepts the second report.
 - PCM flushing that discards old samples while retaining samples decoded after
   the flush boundary, repeated timeline resets, and adaptive-delay reset.
 
