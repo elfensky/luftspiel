@@ -29,6 +29,7 @@ import android.view.Surface
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
+import androidx.core.content.edit
 import androidx.core.os.ConfigurationCompat
 import androidx.lifecycle.LifecycleService
 import androidx.lifecycle.lifecycleScope
@@ -408,10 +409,27 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
             stopSelf(startId)
             return START_NOT_STICKY
         }
-        val recovering = intent == null && runInBackground
+        val recovering = intent == null || intent.action == ACTION_RESTART_SERVER
         if (intent?.action == ACTION_START_SERVER || recovering) {
-            if (recovering) log("Restoring background server after process restart")
-            promoteToForeground()
+            try {
+                promoteToForeground()
+            } catch (e: IllegalStateException) {
+                // expected from Android 12 without "Display over other apps", when Android restarts the service by itself
+                log("Android does not allow a start from the background: the receiver waits for the user")
+                stopServer()
+                return START_NOT_STICKY
+            }
+            if (recovering && _serverState.value != ServerState.RUNNING) {
+                val restarts = prefs.getInt(Prefs.RESTARTS, 0)
+                if (restarts >= MAX_RESTARTS) {
+                    Log.w(TAG, "The app stopped ${restarts + 1} times, each less than a minute after its start: the receiver waits for the user")
+                    stopServer()
+                    return START_NOT_STICKY
+                }
+                // at once: the next crash can come before a later write
+                prefs.edit(commit = true) { putInt(Prefs.RESTARTS, restarts + 1) }
+                log("Restoring background server after process restart")
+            } else if (!recovering) _forgetRestarts.run()
             _startServer(ensureServiceStarted = false)
             if (_serverState.value != ServerState.RUNNING) stopSelf(startId)
         }
@@ -420,7 +438,10 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
         } else START_NOT_STICKY
     }
 
+    private val _forgetRestarts = Runnable { prefs.edit { remove(Prefs.RESTARTS) } }
+
     fun startServer() {
+        _forgetRestarts.run()
         _startServer(ensureServiceStarted = true)
     }
 
@@ -528,6 +549,10 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
         }
 
         _serverState.value = ServerState.RUNNING
+        running = true
+        RestartJob.schedule(this)
+        _mainHandler.removeCallbacks(_forgetRestarts)
+        _mainHandler.postDelayed(_forgetRestarts, STABLE_MS)
         if (ensureServiceStarted) {
             ContextCompat.startForegroundService(this, Intent(this, AirPlayService::class.java))
         }
@@ -594,6 +619,7 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
     }
 
     fun stopServer() {
+        RestartJob.cancel(this)
         _shutdown()
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
         foregroundStarted = false
@@ -635,6 +661,7 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
         _lastVideoPollAt = 0
         _videoPollSuppressed = false
         _serverState.value = ServerState.STOPPED
+        running = false
         _clearTrack()
         _connectionCount.value = 0
         _sessionOpen.set(false)
@@ -1514,6 +1541,12 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
         const val ACTION_NEXT = "io.github.jqssun.airplay.NEXT"
         const val ACTION_PREV = "io.github.jqssun.airplay.PREV"
         const val ACTION_START_SERVER = "io.github.jqssun.airplay.START_SERVER"
+        const val ACTION_RESTART_SERVER = "io.github.jqssun.airplay.RESTART_SERVER"
+        /** The server runs in this process. */
+        @Volatile var running = false
+        // a crash after a longer time does not count for the loop of crashes
+        private const val STABLE_MS = 60_000L
+        private const val MAX_RESTARTS = 2
         const val EXTRA_LAUNCHED_FOR_SESSION = "io.github.jqssun.airplay.LAUNCHED_FOR_SESSION"
         // shared with dpad/double-tap seeks
         const val VIDEO_SEEK_STEP_MS = 10_000L

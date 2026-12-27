@@ -57,6 +57,8 @@ object Prefs {
     const val PORTRAIT = "portrait"; const val LANDSCAPE = "landscape"
     const val LIGHT = "light"; const val DARK = "dark"; const val BLACK = "black"
     const val FALLBACK_MAC_ADDRESS = "fallback_mac_address"
+    // restarts after a crash, each less than a minute after the start before it
+    const val RESTARTS = "restarts"
     val ADAPTIVE_PERCENTILES = intArrayOf(80, 85, 90, 95, 99)
     private val COLOR = Regex("#[0-9A-Fa-f]{6}")
     private val SIZE = Regex("[1-9]\\d{0,4}x[1-9]\\d{0,4}")
