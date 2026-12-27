@@ -57,7 +57,7 @@ The app itself rendered these pictures. The cover is a drawing and the song does
 > [!WARNING]
 > Protected (DRM) content does not play, for example from the Apple TV app.
 
-Known limits: [docs/differences.md](docs/differences.md#known-limits).
+Known limits: [docs/differences.md](docs/differences.md#known-limits). Blurry mirroring from a Mac, or a TCL TV that does not connect: [docs/troubleshooting.md](docs/troubleshooting.md).
 
 ## Music from one app, pictures from another
 
