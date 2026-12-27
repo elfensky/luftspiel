@@ -112,12 +112,17 @@ jobs:
           key: gradle-build-${{ github.run_id }}
           restore-keys: gradle-build-
 
+      # One jar for each Android version that a test names. Without these versions in the key, a new jar never gets into the cache.
+      - name: Android versions of the tests
+        id: test-sdks
+        run: echo "key=$(grep -rhoE '^sdk=.*|sdk = \[[0-9, ]+\]' app/src/test | grep -oE '[0-9]+' | sort -un | paste -sd- -)" >> "$GITHUB_OUTPUT"
+
       - name: Android jars for Robolectric
         id: robolectric
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.m2/repository/org/robolectric
-          key: robolectric-${{ hashFiles('gradle/libs.versions.toml', 'app/src/test/resources/**/robolectric.properties') }}
+          key: robolectric-${{ steps.test-sdks.outputs.key }}-${{ hashFiles('gradle/libs.versions.toml') }}
           restore-keys: robolectric-
 
       # The only step that writes the build cache, and it runs before the signing key exists.
