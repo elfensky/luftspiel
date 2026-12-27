@@ -102,6 +102,16 @@ class PlayRulesTest {
         window.attributes.flags and WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON != 0
 
     @Test
+    fun `the screen stays on for a PIN after the sender closed its connection`() {
+        val screen = open().get()
+        assertFalse(screen.keepsScreenOn())
+        screen.set("pinCode", "1234")
+        assertTrue(screen.keepsScreenOn())
+        screen.set("pinCode", null)
+        assertFalse(screen.keepsScreenOn())
+    }
+
+    @Test
     fun `a film stops when the user leaves the app on a TV, and goes on in the small window of a phone`() {
         for (tv in listOf(true, false)) {
             val screen = open(tv)

@@ -123,8 +123,8 @@ class MainActivity : ComponentActivity() {
 
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
-                combine(viewModel.pref(Prefs.KEEP_SCREEN_ON), viewModel.connectionCount) { keep, conns ->
-                    keep && conns > 0
+                combine(viewModel.pref(Prefs.KEEP_SCREEN_ON), viewModel.connectionCount, viewModel.pinCode) { keep, _, _ ->
+                    keep && _inUse
                 }.collect { on ->
                     if (on) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
                     else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -347,6 +347,9 @@ class MainActivity : ComponentActivity() {
         isInPip.value = inPip
     }
 
+    // an iPhone or iPad closes its connection while the user types the PIN
+    private val _inUse get() = viewModel.connectionCount.value > 0 || viewModel.pinCode.value != null
+
     override fun onStop() {
         super.onStop()
         _resumedSinceStop = false
@@ -355,12 +358,11 @@ class MainActivity : ComponentActivity() {
         if (!isChangingConfigurations && isTvDevice()) viewModel.setVideoPlaying(false)
         // never stop mid-session
         if (!viewModel.pref(Prefs.RUN_IN_BACKGROUND).value && !isChangingConfigurations &&
-            viewModel.serverState.value == AirPlayService.ServerState.RUNNING &&
-            viewModel.connectionCount.value == 0) {
+            viewModel.serverState.value == AirPlayService.ServerState.RUNNING && !_inUse) {
             viewModel.stopServer()
         }
         // here and not in the settings: the change closes this screen
-        if (!isChangingConfigurations && viewModel.connectionCount.value == 0) {
+        if (!isChangingConfigurations && !_inUse) {
             applyAppIcon(viewModel.pref(Prefs.APP_ICON).value, viewModel.pref(Prefs.APP_ICON_MINIMAL).value)
         }
     }

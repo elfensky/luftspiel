@@ -192,6 +192,22 @@ class SessionStartTest {
 
     @Test
     @Config(application = AirPlayApp::class)
+    fun `without the background setting, the server stops when the user leaves, but not while a PIN is visible`() {
+        Prefs.RUN_IN_BACKGROUND.write(running(), false)
+        askForPin()
+        val screen = Robolectric.buildActivity(MainActivity::class.java, opened()).setup()
+        ShadowLooper.idleMainLooper(1, TimeUnit.SECONDS)
+        screen.pause().stop()
+        assertEquals(AirPlayService.ServerState.RUNNING, service.serverState.value)
+        screen.restart().start().resume()
+        service.endPin()
+        ShadowLooper.idleMainLooper(1, TimeUnit.SECONDS)
+        screen.pause().stop()
+        assertEquals(AirPlayService.ServerState.STOPPED, service.serverState.value)
+    }
+
+    @Test
+    @Config(application = AirPlayApp::class)
     fun `previous screen - the end of mirroring on a phone leaves no empty small window`() {
         shadowOf(service.packageManager).setSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE, true)
         running()
