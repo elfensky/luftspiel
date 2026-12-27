@@ -116,6 +116,10 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
     val sessionOpen get() = _sessionOpen.get()
     // the last sender left and the session waits for [_sessionOver]
     private val _sessionLeft = AtomicBoolean()
+    /** The app is on the screen, also as a small window. */
+    var screenShown = false
+    // a video of a session that is already open: the app opens again when the video has a picture
+    private var _openForPicture = false
     @Volatile private var _shuttingDown = false
     private val _endedSession = MutableStateFlow(0L)
     val endedSession = _endedSession.asStateFlow()
@@ -338,6 +342,9 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
             if (soundOnly) _showSoundOnly(metadata) else {
                 _endSoundOnly.run()
                 _updateMediaMetadata()
+                if (_openForPicture && !screenShown && shouldLaunchOnConnect()) launchMainActivity(_sessionId)
+                // the title can come later, after the user left again
+                _openForPicture = false
             }
         }
         airPlayVideoPlayer.onEnded = { _endVideoPlayback("AirPlay Video stopped (player)") }
@@ -714,7 +721,9 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
     }
 
     override fun onVideoPlay(location: String, startPositionSeconds: Float) {
-        _openSession()
+        val opened = _openSession()
+        // before the player gets the new video: until then its events are of the last one
+        _mainHandler.post { _openForPicture = !opened }
         clearPin()
         _videoLocation.value = location
         _videoPlaySeq.value++
@@ -961,13 +970,15 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
     /**
      * The first sound, picture, video or PIN of a sender. A connection alone is not enough: other devices
      * connect for some milliseconds only to see if the receiver answers, and that must not open the app.
+     * Returns false if the session was open before.
      */
-    private fun _openSession() {
-        if (_connectionCount.value == 0 || !_sessionOpen.compareAndSet(false, true)) return
+    private fun _openSession(): Boolean {
+        if (_connectionCount.value == 0 || !_sessionOpen.compareAndSet(false, true)) return false
         // the sender comes back with the typed PIN: still the session that opened the app
         val session = if (_sessionLeft.getAndSet(false)) _sessionId else ++_sessionId
         _mainHandler.post { _takeAudioFocus() }
         if (shouldLaunchOnConnect()) launchMainActivity(session)
+        return true
     }
 
     override fun onConnectionDestroy() {

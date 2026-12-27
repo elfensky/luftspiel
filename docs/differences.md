@@ -38,7 +38,7 @@ Features:
 
 ## Upstream pull requests not included
 
-- Same goal as #98, which is included: [#21](https://github.com/jqssun/android-airplay-server/pull/21), [#62](https://github.com/jqssun/android-airplay-server/pull/62), [#64](https://github.com/jqssun/android-airplay-server/pull/64), [#88](https://github.com/jqssun/android-airplay-server/pull/88).
+- Same goal as #98, which is included: [#21](https://github.com/jqssun/android-airplay-server/pull/21), [#62](https://github.com/jqssun/android-airplay-server/pull/62), [#64](https://github.com/jqssun/android-airplay-server/pull/64), [#88](https://github.com/jqssun/android-airplay-server/pull/88). The new start of the app for a second video comes from #21 (by birax) and #15.
 - [#96](https://github.com/jqssun/android-airplay-server/pull/96) and the rest of [#95](https://github.com/jqssun/android-airplay-server/pull/95): Luftspiel has its own TV and music screens. The quick display of a pause comes from #96 (by lykart).
 - [#22](https://github.com/jqssun/android-airplay-server/pull/22): a timer that ends an abandoned video. It can end a video that is only paused.
 - [#15](https://github.com/jqssun/android-airplay-server/pull/15): a mix of many changes. Luftspiel covers most of them in another way. The early answer to a video that fails comes from it (by guslma).
@@ -83,6 +83,7 @@ Features:
 - The settings show what they do: small pictures of each choice, and for each switch what happens when it is off and on.
 - The logs are in the settings, in the group "Developer", and no longer on the start screen.
 - The app opens, and other players pause, when a sender starts sound, picture, video or a PIN. Before, each short connection to the port did this, also from the Apple devices that check a receiver when it starts (#69).
+- A new video of a sender that is still connected opens the app again when the user left it, if "Open this application for a sender" is on. This includes a video that YouTube starts by itself. The app waits until it knows that the stream has a picture: the next song from Plex does not open it.
 - Music that a sender plays as a video stream without a picture, for example from Plex, shows the music view. Before, the TV stayed black. The buttons on the TV also work: play and pause, 10 s back and forward, and the next or previous song on the sender.
 - During a film, the media information of Android shows the title of the film if it has one, and not the last song.
 - The receiver tells the sender when a song or video has ended. Before, Plex did not start the next song.
