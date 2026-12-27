@@ -132,6 +132,15 @@ Open points:
 - A video directly after a Plex song shows the old song until the video has loaded.
 - Titles and covers for Plex music: the stream address has the server and the ID of the song, so the app can ask the Plex server for them. Later enhancement, decided on 2026-12-22. It is code for one app only, and it can break when Plex changes.
 
+Points of the check against Google's TV rules (1.3.2), not changed:
+
+- During music the TV never starts its screen saver while "Keep screen on" is on (default). The rule TV-BA allows this only for moving pictures. The music view changes its picture with each song, so the risk stays open.
+- "Keep screen on" also works while a sender is connected and plays nothing (TV-BY).
+- Mirroring continues with its sound after Home on a TV: a receiver cannot pause the screen of a phone. The rule TV-NP names "video apps" only.
+- On a phone, a small window stays black when its film ends and the user opened the app before.
+- With "Run in background" off, the receiver stays off when the user leaves the app and comes back before Android closes it. The button "Start" starts it.
+- Android 17 silences sound in the background when the service did not start from a visible app. After Home from the open app the sound continues (tested). After a start by the boot signal it is not tested.
+
 Other items:
 
 - The PIN is weak: it stays the same until the server restarts, the number of tries has no limit, and the requests for AirPlay video do not check the pairing. Found by code reading on 2026-12-23.

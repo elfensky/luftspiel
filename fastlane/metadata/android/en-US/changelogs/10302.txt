@@ -1,0 +1,10 @@
+Android 17: the receiver starts at the first start of the app. Before, it showed an error.
+
+On a TV:
+- OK pauses music and films at the first press.
+- A film pauses when you leave the app.
+- No picture-in-picture, and no links to a browser: a QR code shows the privacy policy.
+
+On a phone or tablet:
+- Music no longer leaves a black small window.
+- The screen stays on while a PIN is shown.
