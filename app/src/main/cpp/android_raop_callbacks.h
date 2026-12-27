@@ -56,6 +56,7 @@ typedef struct {
        establish their timeline after the real duration is known, not at duration 0 */
     pthread_cond_t play_ready_cond;
     int play_ready; /* also set when the video fails or stops; the sender reads only playback_ready */
+    int play_loading; /* the player has the new video: before that, "ready" is of the old one */
     AudioEngine *audio_engine;
 } android_callback_ctx_t;
 

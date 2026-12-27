@@ -94,6 +94,17 @@ static void the_end_of_the_last_video_does_not_end_the_wait_of_the_next(void) {
     answers_within_a_second(httpd);
 }
 
+static void the_last_report_of_the_old_video_does_not_count_for_the_next(void) {
+    pthread_t httpd = play();
+    android_callbacks_update_playback_info(&ctx, 30.0, 90.0, 1.0f, 1, 0);
+    usleep(100000);
+    assert(!answered);
+    /* the player starts each video with "not ready" */
+    android_callbacks_update_playback_info(&ctx, 0.0, 0.0, 0.0f, 0, 0);
+    android_callbacks_update_playback_info(&ctx, 0.0, 60.0, 0.0f, 1, 0);
+    answers_within_a_second(httpd);
+}
+
 int main(void) {
     env = &functions;
     jvm = &invoke;
@@ -103,6 +114,7 @@ int main(void) {
     a_flush_and_the_first_sound_after_it_reach_the_app();
     a_video_that_is_over_before_it_is_ready_ends_the_wait();
     the_end_of_the_last_video_does_not_end_the_wait_of_the_next();
+    the_last_report_of_the_old_video_does_not_count_for_the_next();
     android_callbacks_destroy(&ctx, &env);
     puts("callbacks: ok");
     return 0;
