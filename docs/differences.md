@@ -78,6 +78,7 @@ Features:
 - The cover of an earlier album no longer stays when the next track has no cover, or a cover that cannot be read.
 - A very large cover no longer stops the app. Before, any device on the network could stop it with one picture.
 - When mirroring stops and the sender stays connected, the black full-screen picture goes away.
+- With the developer setting for `KEY_ALLOW_FRAME_DROP` off, mirroring shows the newest picture. Before, the picture stayed some frames behind for the whole session.
 - The log shows the size of each cover.
 - New look for the start, settings, log and phone music screens, in the style of the TV music view: large text, and the receiver's name as the title, because people look for it on their iPhone. Buttons at the top replace the bar at the bottom. A wide screen shows the settings in groups. Android's own colours no longer change the look. The theme setting (#66) stays.
 - Themes: light, dark, and black for OLED screens, or the setting of the device. An accent colour for buttons and switches: eight colours or any colour code. The app changes its lightness where text needs it. The controls on a video or a cover stay white. A track without a cover shows on the accent colour.
