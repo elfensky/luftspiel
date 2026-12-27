@@ -1,0 +1,4 @@
+- "Forget paired senders" in the settings: each device must then type the PIN again.
+- New setting "Ask for the PIN each time", for a shared screen.
+- The receiver comes back after a crash, also on Android 8 and 9.
+- Wi-Fi stays awake while a sender is connected, for less stutter.
