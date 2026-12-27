@@ -258,6 +258,20 @@ class VideoRenderer(ctx: Context) {
         }
         codec = c
         codecName = (if (h265) "H.265" else "H.264") + " (${c.name})"
+        Thread({ _showOutput(c) }, "MirrorOutput").start()
+    }
+
+    // an idle sender sends no packet that could bring out the last picture; the thread ends with its decoder
+    private fun _showOutput(c: MediaCodec) = synchronized(lock) {
+        while (codec === c) {
+            try {
+                drainOutput()
+            } catch (e: Exception) {
+                Log.w(TAG, "Codec error, resetting", e)
+                stopCodec()
+            }
+            lock.wait(OUTPUT_POLL_MS)
+        }
     }
 
     private fun stopCodec() {
@@ -332,6 +346,7 @@ class VideoRenderer(ctx: Context) {
         private const val TAG = "VideoRenderer"
         private const val BENCH_TAG = "BENCHMARK"
         private const val SAFE_FPS = 60
+        private const val OUTPUT_POLL_MS = 5L
         private const val FEED_WAIT_US = 20_000L
         private const val FEED_RETRIES = 10
         private const val FIRST_FEED_RETRIES = 50
