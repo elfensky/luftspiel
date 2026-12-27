@@ -68,6 +68,11 @@ class AirPlayVideoPlayer(
             .build()
     }
 
+    // the name that an Apple TV sends: some sites refuse a browser, and also an iPhone, with HTTP 412 or 404
+    @androidx.annotation.OptIn(UnstableApi::class)
+    internal fun httpsMedia() = OkHttpDataSource.Factory(mediaHttp)
+        .setUserAgent("AppleCoreMedia/1.0.0.22K557 (Apple TV; U; CPU OS 18_2 like Mac OS X; en_us)")
+
     @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
     private fun mediaSourceFactory(location: String): DefaultMediaSourceFactory {
         // One HTTP/2-capable stack for HTTPS media on every CDN host.
@@ -75,10 +80,8 @@ class AirPlayVideoPlayer(
         if (!android.net.Uri.parse(location).scheme.equals("https", ignoreCase = true)) {
             return DefaultMediaSourceFactory(context)
         }
-        val http = OkHttpDataSource.Factory(mediaHttp)
-            .setUserAgent("Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1")
         return DefaultMediaSourceFactory(context)
-            .setDataSourceFactory(DefaultDataSource.Factory(context, http))
+            .setDataSourceFactory(DefaultDataSource.Factory(context, httpsMedia()))
     }
 
     private fun tokenTimeState(uri: android.net.Uri?): String {

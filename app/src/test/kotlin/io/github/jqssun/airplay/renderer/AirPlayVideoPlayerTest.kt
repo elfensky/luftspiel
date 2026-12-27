@@ -8,6 +8,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.source.MediaSource
 import androidx.media3.test.utils.ExoPlayerTestRunner
 import androidx.media3.test.utils.FakeMediaSource
@@ -16,6 +17,10 @@ import androidx.media3.test.utils.FakeTimeline
 import androidx.media3.test.utils.TestExoPlayerBuilder
 import androidx.media3.test.utils.robolectric.TestPlayerRunHelper
 import androidx.test.core.app.ApplicationProvider
+import okhttp3.mockwebserver.Dispatcher
+import okhttp3.mockwebserver.MockResponse
+import okhttp3.mockwebserver.MockWebServer
+import okhttp3.mockwebserver.RecordedRequest
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
@@ -143,5 +148,33 @@ class AirPlayVideoPlayerTest {
         TestPlayerRunHelper.run(exo).untilPlayerError()
         assertEquals(MimeTypes.APPLICATION_M3U8, exo.currentMediaItem?.localConfiguration?.mimeType)
         assertEquals(listOf(true), errors.map { "FILE_NOT_FOUND" in it })
+    }
+
+    // some sites refuse any other name with HTTP 412 or 404
+    @Test
+    fun `an HTTPS video asks for the playlist and the segments with the name of an Apple TV`() {
+        val names = mutableMapOf<String?, String?>()
+        val server = MockWebServer().apply {
+            dispatcher = object : Dispatcher() {
+                override fun dispatch(request: RecordedRequest): MockResponse {
+                    synchronized(names) { names[request.path] = request.getHeader("User-Agent") }
+                    return if (request.path != "/video.m3u8") MockResponse().setResponseCode(404)
+                    else MockResponse().setBody("#EXTM3U\n#EXT-X-TARGETDURATION:2\n#EXTINF:2,\n1.ts\n#EXT-X-ENDLIST\n")
+                }
+            }
+        }
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        // plain HTTP, because the player does not trust a certificate made here
+        val real = AirPlayVideoPlayer(context) { ctx ->
+            TestExoPlayerBuilder(ctx).setMediaSourceFactory(DefaultMediaSourceFactory(ctx).setDataSourceFactory(player.httpsMedia()))
+                .build().also { exo = it }
+        }
+        server.use {
+            real.play(it.url("/video.m3u8").toString(), 0f)
+            shadowOf(Looper.getMainLooper()).idle()
+            TestPlayerRunHelper.run(exo).untilPlayerError()
+        }
+        val appleTv = "AppleCoreMedia/1.0.0.22K557 (Apple TV; U; CPU OS 18_2 like Mac OS X; en_us)"
+        assertEquals(mapOf("/video.m3u8" to appleTv, "/1.ts" to appleTv), names)
     }
 }

@@ -12,12 +12,14 @@ import android.os.Looper
 import android.provider.Settings
 import android.view.View
 import androidx.activity.ComponentActivity
+import androidx.activity.ComponentDialog
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
@@ -29,9 +31,12 @@ import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDisplayed
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
@@ -61,6 +66,7 @@ import io.github.jqssun.airplay.viewmodel.MainViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.RuleChain
@@ -68,10 +74,12 @@ import org.junit.rules.TestWatcher
 import org.junit.runner.Description
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowDialog
+import org.robolectric.shadows.ShadowSettings
 import java.io.File
 
 private const val TV = "w960dp-h540dp-land-television-xhdpi"
@@ -100,6 +108,7 @@ class AppScreensTest {
             InstrumentationRegistry.getInstrumentation().setInTouchMode("touch" in description.methodName)
             val app = ApplicationProvider.getApplicationContext<Application>()
             shadowOf(app.packageManager).addActivityIfNotPresent(ComponentName(app, ComponentActivity::class.java))
+            ShadowSettings.setCanDrawOverlays(true)
         }
     }).around(rule)
 
@@ -637,6 +646,177 @@ class AppScreensTest {
         rule.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
         rule.onNodeWithText("1234").assertIsDisplayed()
     }
+
+    private fun showPin(pin: String) {
+        state("pinCode", pin)
+        rule.waitForIdle()
+    }
+
+    @Test
+    fun `a TV shows a PIN that comes in the background only when the app is in front`() {
+        remote()
+        start()
+        rule.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
+        showPin("1234")
+        assertNull(ShadowDialog.getLatestDialog())
+        rule.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
+        rule.onNodeWithText("1 2 3 4").assertIsDisplayed()
+    }
+
+    @Test
+    fun `OK closes the PIN on a TV, and the buttons under it do nothing`() {
+        remote()
+        start()
+        showPin("1234")
+        rule.onNodeWithText("Type this code on your iPhone, iPad or Mac").assertIsDisplayed().assertIsFocused()
+        rule.onNode(isRoot() and hasAnyDescendant(hasText("1 2 3 4"))).performKeyInput { pressKey(Key.DirectionCenter) }
+        rule.waitForIdle()
+        assertNull(viewModel.pinCode.value)
+        assertEquals(ServerState.RUNNING, viewModel.serverState.value)
+        rule.onNodeWithText("Stop").assertIsFocused()
+    }
+
+    @Test
+    fun `Back closes the PIN on a TV`() {
+        remote()
+        start()
+        showPin("1234")
+        rule.runOnUiThread { (ShadowDialog.getLatestDialog() as ComponentDialog).onBackPressedDispatcher.onBackPressed() }
+        rule.waitForIdle()
+        assertNull(viewModel.pinCode.value)
+        rule.onNodeWithText("Living room").assertIsDisplayed()
+    }
+
+    // a new PIN can come after wrong tries
+    @Test
+    fun `a TV shows a PIN that changes, and closes when the sender starts`() {
+        remote()
+        start()
+        showPin("1234")
+        showPin("9075")
+        rule.onNodeWithText("9 0 7 5").assertIsDisplayed()
+        rule.onNodeWithText("1 2 3 4").assertDoesNotExist()
+        // the service takes the PIN away when sound, picture or video starts
+        state<String?>("pinCode", null)
+        rule.waitForIdle()
+        rule.onNodeWithText("9 0 7 5").assertDoesNotExist()
+        rule.onNodeWithText("Stop").assertIsFocused()
+    }
+
+    private fun pinPicture(name: String, tv: Boolean, dark: Boolean = true, black: Boolean = false) {
+        if (tv) remote()
+        start(dark, black)
+        showPin("4071")
+        picture(name, ShadowDialog.getLatestDialog().window!!.decorView)
+    }
+
+    @Test fun `PIN on a TV`() = pinPicture("tv-pin-dark", tv = true)
+    @Test fun `PIN on a TV in the light theme`() = pinPicture("tv-pin-light", tv = true, dark = false)
+    @Test fun `PIN on a TV in the black theme`() = pinPicture("tv-pin-black", tv = true, black = true)
+
+    @Test
+    @Config(sdk = [28])
+    fun `the PIN on a TV fits with a large system font`() {
+        RuntimeEnvironment.setFontScale(2f)
+        pinPicture("tv-pin-large-font", tv = true)
+        listOf("4 0 7 1", "Type this code on your iPhone, iPad or Mac").forEach {
+            val size = rule.onNodeWithText(it, useUnmergedTree = true).assertIsDisplayed().fetchSemanticsNode().size
+            // a text that is cut or has a second line takes the full width between the edges
+            assertTrue("$it: $size", size.width < 1920 - 2 * 96)
+        }
+    }
+
+    // the dialog stays on a phone, and a screen reader reads the digits one by one
+    @Test
+    @Config(qualifiers = PHONE)
+    fun `PIN on a phone`() {
+        pinPicture("phone-pin-dark", tv = false)
+        rule.onNodeWithText("AirPlay PIN").assertIsDisplayed()
+        rule.onNodeWithText("4071").assertContentDescriptionEquals("4 0 7 1")
+    }
+
+    @Test @Config(qualifiers = PHONE) fun `PIN on a phone in the light theme`() = pinPicture("phone-pin-light", tv = false, dark = false)
+    @Test @Config(qualifiers = PHONE) fun `PIN on a phone in the black theme`() = pinPicture("phone-pin-black", tv = false, black = true)
+
+    private val overlayLine = "Display over other apps"
+    private val overlayCommand = "SYSTEM_ALERT_WINDOW allow"
+
+    private fun startWithoutOverlay(dark: Boolean = true, black: Boolean = false) {
+        ShadowSettings.setCanDrawOverlays(false)
+        start(dark, black)
+    }
+
+    @Test
+    fun `a TV asks for the permission to open for a sender, and the remote closes that for good`() {
+        remote()
+        startWithoutOverlay()
+        rule.onNodeWithText(overlayLine, substring = true).assertIsDisplayed()
+        rule.onNodeWithText("Stop").assertIsFocused()
+        rule.onNodeWithText(overlayCommand, substring = true).assertDoesNotExist()
+        picture("tv-overlay-dark")
+        keys("d")
+        rule.onNodeWithText("Open settings").assertIsFocused()
+        keys("r")
+        rule.onNodeWithText("No thanks").assertIsFocused()
+        keys("o")
+        rule.onNodeWithText(overlayLine, substring = true).assertDoesNotExist()
+        rule.onNodeWithText("Stop").assertIsFocused()
+        assertEquals(false to true, viewModel.pref(Prefs.ASK_OVERLAY).value to viewModel.pref(Prefs.LAUNCH_ON_CONNECT).value)
+    }
+
+    @Test
+    fun `the line goes away with the permission, and a try without success shows the ADB command`() {
+        remote()
+        startWithoutOverlay()
+        keys("do")
+        val opened = shadowOf(rule.activity).nextStartedActivity
+        assertEquals(Settings.ACTION_MANAGE_OVERLAY_PERMISSION to "package:${rule.activity.packageName}", opened.action to opened.dataString)
+        rule.onNodeWithText("adb shell appops set ${rule.activity.packageName} $overlayCommand", substring = true).assertIsDisplayed()
+        picture("tv-overlay-command")
+        rule.activityRule.scenario.moveToState(Lifecycle.State.STARTED)
+        ShadowSettings.setCanDrawOverlays(true)
+        rule.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
+        rule.onNodeWithText(overlayLine, substring = true).assertDoesNotExist()
+        rule.onNodeWithText("Stop").assertIsFocused()
+    }
+
+    // Fire OS can have no such screen
+    @Test
+    fun `without a system screen the button shows the ADB command`() {
+        remote()
+        startWithoutOverlay()
+        shadowOf(ApplicationProvider.getApplicationContext<Application>()).checkActivities(true)
+        keys("do")
+        assertNull(shadowOf(rule.activity).nextStartedActivity)
+        rule.onNodeWithText(overlayCommand, substring = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun `no question for the permission while the app does not open for a sender`() {
+        viewModel.set(Prefs.LAUNCH_ON_CONNECT, false)
+        startWithoutOverlay()
+        rule.onNodeWithText(overlayLine, substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    @Config(sdk = [28])
+    fun `Android 9 needs no permission to open for a sender`() {
+        startWithoutOverlay()
+        rule.onNodeWithText("Living room").assertIsDisplayed()
+        rule.onNodeWithText(overlayLine, substring = true).assertDoesNotExist()
+    }
+
+    private fun overlayPicture(name: String, dark: Boolean = true, black: Boolean = false) {
+        startWithoutOverlay(dark, black)
+        rule.onNodeWithText(overlayLine, substring = true).assertIsDisplayed()
+        picture(name)
+    }
+
+    @Test fun `overlay line on a TV in the light theme`() { remote(); overlayPicture("tv-overlay-light", dark = false) }
+    @Test fun `overlay line on a TV in the black theme`() { remote(); overlayPicture("tv-overlay-black", black = true) }
+    @Test @Config(qualifiers = PHONE) fun `overlay line on a phone`() = overlayPicture("phone-overlay-dark")
+    @Test @Config(qualifiers = PHONE) fun `overlay line on a phone in the light theme`() = overlayPicture("phone-overlay-light", dark = false)
+    @Test @Config(qualifiers = PHONE) fun `overlay line on a phone in the black theme`() = overlayPicture("phone-overlay-black", black = true)
 
     @Test
     fun `a receiver without a name shows the name of the device`() {

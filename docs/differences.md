@@ -53,6 +53,7 @@ Features:
 - New setting "When AirPlay stops": previous screen (default, the behaviour of #98), home screen, or stay. The home-screen intent comes from [#85](https://github.com/jqssun/android-airplay-server/pull/85) (by philsaino). It acts only while the receiver is on screen.
 - The DACP one-shot query (#108) no longer stops the app on a network error.
 - An HTTPS video playlist with plain-HTTP segments (#86) plays again.
+- An HTTPS video asks the site for its files with the name of an Apple TV, not of Safari on an iPhone (#86). Two users of upstream saw sites that refuse the Safari name with HTTP 412 or 404. Both names got the same answer on 11 public video hosts (2026-12-27).
 - Reopening the receiver from Recents no longer closes it again for a session that already ended (#98).
 - A configuration change keeps the "opened for this session" mark (#98).
 - The play log names only the URL schemes `http`, `https` and `mlhls`, and "other" for any other (#103).
@@ -83,6 +84,7 @@ Features:
 - The settings show what they do: small pictures of each choice, and for each switch what happens when it is off and on.
 - The logs are in the settings, in the group "Developer", and no longer on the start screen.
 - The app opens, and other players pause, when a sender starts sound, picture, video or a PIN. Before, each short connection to the port did this, also from the Apple devices that check a receiver when it starts (#69).
+- On Android 10 and later, the start screen names the missing permission "Display over other apps", with a button for it. Without this permission the app cannot open for a sender, and a new installation did not say so. "No thanks" closes the line for good. After a try without success it also shows the ADB command, because Fire OS can have no screen for this permission.
 - Music that a sender plays as a video stream without a picture, for example from Plex, shows the music view. Before, the TV stayed black. The buttons on the TV also work: play and pause, 10 s back and forward, and the next or previous song on the sender.
 - During a film, the media information of Android shows the title of the film if it has one, and not the last song.
 - The receiver tells the sender when a song or video has ended. Before, Plex did not start the next song.
@@ -90,6 +92,7 @@ Features:
 - The settings have a "Donate" group for [Ko-fi](https://ko-fi.com/elfensky): a button on a phone or tablet, a QR code on a TV. A donation unlocks nothing: all features stay free. The Google Play version does not have this group.
 - PIN pairing: the receiver remembers a sender only after the proof of the PIN. Steps in the wrong order no longer stop the app.
 - The PIN stays on the screen while the user types it on the sender, also when the sender closes its connection for that time, as an iPad does. It goes away when sound, picture or video starts, when the user closes it, or 2 minutes after the last request. If the app opened only for the PIN, "When AirPlay stops" then applies. The device stays awake for that time.
+- A TV shows the PIN on a full, dark screen in every theme, with large digits and one line that says where to type them. Before, it was a small dialog, very bright in the light theme. OK and Back close it. A phone and a tablet keep the dialog. A screen reader reads the PIN digit by digit.
 - The receiver handles a second event connection and malformed event messages of an AirPlay video: it refuses them and continues to work.
 - Only this device can read the playlists of an AirPlay video. The receiver gives them to its own player through a small web server. Before, that server also answered other devices on the network. The idea comes from [#122](https://github.com/jqssun/android-airplay-server/pull/122) (by Aldiwildan77).
 - When a sender leaves the network during an AirPlay video, the receiver closes its connections after about 5 minutes. Before, they stayed open, and the next video did not start. A paused video stays while the sender is on the network.
