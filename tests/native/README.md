@@ -5,10 +5,10 @@ with the application's PCM timeline buffer. They run on the host without an
 Android SDK. Python 3, Git, Clang, Clang++, and pkg-config
 must be available on `PATH`, with the headers of OpenSSL.
 
-Initialize the UxPlay submodule before running them:
+Initialize the UxPlay and libplist submodules before running them:
 
 ```sh
-git submodule update --init app/src/main/cpp/third_party/UxPlay
+git submodule update --init app/src/main/cpp/third_party/UxPlay app/src/main/cpp/third_party/libplist
 python3 tests/native/run_tests.py --udp
 ```
 
@@ -30,6 +30,10 @@ Coverage includes:
   without another incoming data packet, and recovery after FLUSH.
 - PIN pairing with a real SRP client: the right PIN, a wrong PIN, a sender that
   skips the proof, and steps in the wrong order.
+- Access of senders (`access_test.c`): the real request code of UxPlay, with
+  senders at any IPv4 or IPv6 address and without sockets. It always runs with
+  AddressSanitizer. `AIRPLAY_TEST_LOG=1` shows the log of UxPlay.
+  - Only this device can read the playlists of an AirPlay video.
 - PCM flushing that discards old samples while retaining samples decoded after
   the flush boundary, repeated timeline resets, and adaptive-delay reset.
 

@@ -90,6 +90,7 @@ Features:
 - PIN pairing: the receiver remembers a sender only after the proof of the PIN. Steps in the wrong order no longer stop the app.
 - The PIN stays on the screen while the user types it on the sender, also when the sender closes its connection for that time, as an iPad does. It goes away when sound, picture or video starts, when the user closes it, or 2 minutes after the last request. If the app opened only for the PIN, "When AirPlay stops" then applies. The device stays awake for that time.
 - The receiver handles a second event connection and malformed event messages of an AirPlay video: it refuses them and continues to work.
+- Only this device can read the playlists of an AirPlay video. The receiver gives them to its own player through a small web server. Before, that server also answered other devices on the network. The idea comes from [#122](https://github.com/jqssun/android-airplay-server/pull/122) (by Aldiwildan77).
 - When a sender leaves the network during an AirPlay video, the receiver closes its connections after about 5 minutes. Before, they stayed open, and the next video did not start. A paused video stays while the sender is on the network.
 - With the PIN on, a sender that did not pair with the PIN cannot start mirroring or sound. AirPlay video does not check this yet ([roadmap.md](roadmap.md)).
 - The app follows the newest UxPlay code, not its releases. Dependabot proposes the newest commit each week, and the tests run on it. The patches in `app/src/main/cpp/patches/UxPlay` are only for what UxPlay does not have.
