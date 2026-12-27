@@ -15,7 +15,7 @@ class VideoRenderer(ctx: Context) {
     val selector = DecoderSelector(ctx)
     private var avcDecoder: MediaCodecInfo? = null
     private var hevcDecoder: MediaCodecInfo? = null
-    private var maxFps = 0
+    var maxFps = 0; private set
     private var codec: MediaCodec? = null
     private var displaySurface: Surface? = null
     private var currentH265 = false
@@ -77,12 +77,22 @@ class VideoRenderer(ctx: Context) {
 
     // unknown limits default to 1080p
     fun maxResolution(): Pair<Int, Int> =
-        listOfNotNull(avcDecoder?.let { it to DecoderSelector.AVC }, hevcDecoder?.let { it to DecoderSelector.HEVC })
+        _selected()
             .map { (info, mime) ->
                 runCatching { info.videoCaps(mime).let { it.supportedWidths.upper to it.supportedHeights.upper } }
                     .getOrDefault(1920 to 1080)
             }
             .reduceOrNull { (w1, h1), (w2, h2) -> minOf(w1, w2) to minOf(h1, h2) } ?: (1920 to 1080)
+
+    // strict decoders refuse to start above their rate limit, and the screen stays black
+    fun limitFps(w: Int, h: Int, fps: Int): Int = synchronized(lock) {
+        val supported = fps <= SAFE_FPS || _selected().all { (info, mime) -> selector.canMeet(info, mime, w, h, fps) }
+        maxFps = if (supported) fps else SAFE_FPS
+        maxFps
+    }
+
+    private fun _selected() =
+        listOfNotNull(avcDecoder?.let { it to DecoderSelector.AVC }, hevcDecoder?.let { it to DecoderSelector.HEVC })
 
     // codec per mirror session; pipeline persists across sessions
     fun startSession() = synchronized(lock) { _resetStats() }
@@ -321,6 +331,7 @@ class VideoRenderer(ctx: Context) {
     companion object {
         private const val TAG = "VideoRenderer"
         private const val BENCH_TAG = "BENCHMARK"
+        private const val SAFE_FPS = 60
         private const val FEED_WAIT_US = 20_000L
         private const val FEED_RETRIES = 10
         private const val FIRST_FEED_RETRIES = 50

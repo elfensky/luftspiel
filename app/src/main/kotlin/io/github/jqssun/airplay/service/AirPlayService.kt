@@ -466,7 +466,6 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
         NativeBridge.nativeSetLang(nativeHandle, ConfigurationCompat.getLocales(resources.configuration).toLanguageTags().replace(',', ':'))
         NativeBridge.nativeSetFeature(nativeHandle, NativeBridge.FT_MIRROR, advertiseMirroring)
         NativeBridge.nativeSetFeature(nativeHandle, NativeBridge.FT_AUDIO, advertiseAudio)
-        NativeBridge.nativeSetPlist(nativeHandle, "maxFPS", maxFps)
         NativeBridge.nativeSetPlist(nativeHandle, "overscanned", if (overscanned) 1 else 0)
         if (audioLatencyMs >= 0) {
             NativeBridge.nativeSetPlist(nativeHandle, "audio_delay_micros", audioLatencyMs * 1000)
@@ -478,7 +477,7 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
         videoRenderer.setResolution(w, h)
         _videoResolution.value = "${w}x${h}"
         _videoAspect.value = w.toFloat() / h
-        NativeBridge.nativeSetDisplaySize(nativeHandle, w, h, maxFps)
+        _advertiseDisplay(w, h)
 
         val requestedPort = prefs[Prefs.SERVER_PORT]
         val port = NativeBridge.nativeStart(nativeHandle, requestedPort)
@@ -540,6 +539,14 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
         return w.coerceAtMost(maxW) to h.coerceAtMost(maxH)
     }
 
+    private fun _advertiseDisplay(w: Int, h: Int) {
+        val before = videoRenderer.maxFps
+        val fps = videoRenderer.limitFps(w, h, prefs[Prefs.MAX_FPS])
+        if (fps < before) log("Decoder does not support ${w}x${h} at $before fps, using $fps")
+        NativeBridge.nativeSetPlist(nativeHandle, "maxFPS", fps)
+        NativeBridge.nativeSetDisplaySize(nativeHandle, w, h, fps)
+    }
+
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
         if (newConfig.orientation == lastOrientation) return
@@ -547,7 +554,7 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
         if (nativeHandle == 0L || _serverState.value != ServerState.RUNNING) return
         if (!_orientationFollowsDevice()) return
         val (w, h) = _displaySize()
-        NativeBridge.nativeSetDisplaySize(nativeHandle, w, h, prefs[Prefs.MAX_FPS])
+        _advertiseDisplay(w, h)
         log("Advertising ${w}x${h} from next session")
     }
 

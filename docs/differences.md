@@ -24,6 +24,7 @@ Bug fixes:
 - [#80](https://github.com/jqssun/android-airplay-server/pull/80) Keep PIN-paired senders after a restart (by LimboK151)
 - From [#95](https://github.com/jqssun/android-airplay-server/pull/95): a TV no longer turns the app for a tall video, and shows no rotate button (by Techdruid)
 - From [#78](https://github.com/jqssun/android-airplay-server/pull/78): the first picture on a new display uses its own position data (by kaka0030)
+- From [#123](https://github.com/jqssun/android-airplay-server/pull/123): mirroring keeps its picture when "Maximum FPS" is higher than the video decoder supports (by Aldiwildan77). The receiver then asks for 60 pictures per second and writes one line to the log. Luftspiel also does this after the device turns. The setting keeps its value.
 
 Features:
 
