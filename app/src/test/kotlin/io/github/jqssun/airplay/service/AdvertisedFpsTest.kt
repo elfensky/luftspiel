@@ -26,7 +26,7 @@ import org.robolectric.shadows.ShadowLog
 import org.robolectric.util.ReflectionHelpers
 import org.robolectric.util.ReflectionHelpers.ClassParameter
 
-// a unit test cannot load the native library: this records what the receiver advertises
+// a unit test cannot load the native library: this records what the service sends to it. One fake for all tests: Robolectric mixes two of them
 @Implements(NativeBridge::class, isInAndroidSdk = false)
 class ShadowNativeBridge {
     @Implementation
@@ -41,7 +41,11 @@ class ShadowNativeBridge {
     @Implementation
     fun nativeSetDisplaySize(handle: Long, w: Int, h: Int, fps: Int) { refreshRate = fps }
 
+    @Implementation
+    fun nativeEndPlayWait(handle: Long) { ended += handle }
+
     companion object {
+        val ended = mutableListOf<Long>()
         var maxFps = 0
         var refreshRate = 0
 
