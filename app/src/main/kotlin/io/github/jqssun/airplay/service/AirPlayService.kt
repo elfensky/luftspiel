@@ -12,6 +12,7 @@ import android.content.SharedPreferences
 import android.content.pm.ServiceInfo
 import android.content.res.Configuration
 import android.media.AudioManager
+import android.net.wifi.WifiManager
 import android.os.Binder
 import android.os.Build
 import android.os.Handler
@@ -88,6 +89,15 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
     private var nsdManager: NsdServiceManager? = null
     private var usbAdvertiser: UsbMdnsAdvertiser? = null
     private var wakeLock: PowerManager.WakeLock? = null
+    /** Android uses the low-latency mode only while the app is on the screen. Before 14 the old mode works behind it, for music. */
+    private val _wifiLocks by lazy {
+        val wifi = applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
+        buildList {
+            @Suppress("DEPRECATION")
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) add(WifiManager.WIFI_MODE_FULL_HIGH_PERF)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) add(WifiManager.WIFI_MODE_FULL_LOW_LATENCY)
+        }.map { wifi.createWifiLock(it, "airplay:session").apply { setReferenceCounted(false) } }
+    }
     private var foregroundStarted = false
     private var lastOrientation = Configuration.ORIENTATION_UNDEFINED
 
@@ -613,6 +623,7 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
         nsdManager = null
         wakeLock?.release()
         wakeLock = null
+        _keepWifiAwake(false)
         videoRenderer.release()
         airPlayVideoPlayer.stop()
         mediaSession?.isActive = false
@@ -969,8 +980,19 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
         _audioFocus = null
     }
 
+    /** The Wi-Fi radio sleeps for short times to save power, and packets then arrive late. */
+    private fun _keepWifiAwake(on: Boolean) {
+        try {
+            _wifiLocks.forEach { if (on) it.acquire() else it.release() }
+        } catch (e: RuntimeException) {
+            // for example too many locks on the device: the session works without it
+            Log.w(TAG, "Android refused the Wi-Fi lock", e)
+        }
+    }
+
     override fun onConnectionInit() {
         _connectionCount.value++
+        if (_connectionCount.value == 1) _keepWifiAwake(true)
         log("Sender connected (${_connectionCount.value})")
     }
 
@@ -991,6 +1013,7 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
     override fun onConnectionDestroy() {
         _connectionCount.value = (_connectionCount.value - 1).coerceAtLeast(0)
         if (_connectionCount.value == 0) {
+            _keepWifiAwake(false)
             // clients may drop without POST /stop; must run before the poll-state reset
             _endVideoPlayback("AirPlay Video stopped (disconnect)")
             _mainHandler.post(_endSoundOnly)

@@ -105,6 +105,7 @@ Features:
 - With the PIN on, a new sender cannot end the session of another sender while it asks for the PIN or types it. With "Allow new connections" on, it takes over after the right PIN.
 - The receiver always remembers a new sender. Before, sender 17 and all later ones had to type the PIN again and again.
 - The number of wrong PINs has a limit. After 5 wrong PINs, the receiver refuses new PIN entries from that sender for 1 minute, then 2, 4 and so on, to at most 1 hour. After 25 wrong PINs from all senders in 10 minutes, it refuses all new PIN entries until these 10 minutes end. Each time, a new PIN comes on the screen. A sender that paired before does not need a PIN, so the limit does not stop it. A restart of the receiver ends the wait.
+- Wi-Fi does not sleep while a sender is connected, so that packets do not arrive late. From Android 14, this works only while the app is on the screen. The standard Android 9 ignores such a request, so it has an effect there only if the maker of the device changed that. The idea comes from [#77](https://github.com/jqssun/android-airplay-server/pull/77) (by sparr0wl).
 - The app follows the newest UxPlay code, not its releases. Dependabot proposes the newest commit each week, and the tests run on it. The patches in `app/src/main/cpp/patches/UxPlay` are only for what UxPlay does not have.
 
 ## Known limits
