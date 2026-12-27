@@ -71,6 +71,7 @@
 
     <!-- Dialogs -->
     <string name="dialog_pin_title">AirPlay PIN</string>
+    <string name="pin_hint">Type this code on your iPhone, iPad or Mac</string>
     <string name="btn_ok">OK</string>
 
     <!-- Logs screen -->
