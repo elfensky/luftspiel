@@ -76,27 +76,12 @@ class AirPlayVideoPlayer(
         // One HTTP/2-capable stack for HTTPS media on every CDN host.
         // Other sources retain the pre-existing platform path (including the local AirPlay relay).
         if (!android.net.Uri.parse(location).scheme.equals("https", ignoreCase = true)) {
-            return DefaultMediaSourceFactory(context).setLoadErrorHandlingPolicy(_loadErrors)
+            return DefaultMediaSourceFactory(context)
         }
         val http = OkHttpDataSource.Factory(mediaHttp)
             .setUserAgent("Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1")
         return DefaultMediaSourceFactory(context)
             .setDataSourceFactory(DefaultDataSource.Factory(context, http))
-            .setLoadErrorHandlingPolicy(_loadErrors)
-    }
-
-    // from play() until the timeline is known
-    @Volatile private var _opening: android.net.Uri? = null
-
-    // a wrong or expired address stays wrong, and the sender waits for the answer to /play: no 3 s of retries.
-    // Later errors keep them: a live playlist can be absent for a moment.
-    @androidx.annotation.OptIn(UnstableApi::class)
-    private val _loadErrors = object : DefaultLoadErrorHandlingPolicy() {
-        override fun getRetryDelayMsFor(info: LoadErrorHandlingPolicy.LoadErrorInfo): Long {
-            val status = (info.exception as? HttpDataSource.InvalidResponseCodeException)?.responseCode
-            return if (status in GONE && info.loadEventInfo.dataSpec.uri == _opening) C.TIME_UNSET
-                else super.getRetryDelayMsFor(info)
-        }
     }
 
     private fun tokenTimeState(uri: android.net.Uri?): String {
@@ -114,6 +99,20 @@ class AirPlayVideoPlayer(
     var onMedia: ((metadata: MediaMetadata, soundOnly: Boolean) -> Unit)? = null
     var onEnded: (() -> Unit)? = null
     var onError: ((String) -> Unit)? = null
+
+    // from play() until the timeline is known
+    @Volatile private var _opening: android.net.Uri? = null
+
+    // a wrong or expired address stays wrong, and the sender waits for the answer to /play: no 3 s of retries.
+    // Later errors keep them: a live playlist can be absent for a moment.
+    @androidx.annotation.OptIn(UnstableApi::class)
+    private val _loadErrors = object : DefaultLoadErrorHandlingPolicy() {
+        override fun getRetryDelayMsFor(info: LoadErrorHandlingPolicy.LoadErrorInfo): Long {
+            val status = (info.exception as? HttpDataSource.InvalidResponseCodeException)?.responseCode
+            return if (status in GONE && info.loadEventInfo.dataSpec.uri == _opening) C.TIME_UNSET
+                else super.getRetryDelayMsFor(info)
+        }
+    }
 
     private val _reportTick = object : Runnable {
         override fun run() {
@@ -231,7 +230,7 @@ class AirPlayVideoPlayer(
         @androidx.annotation.OptIn(UnstableApi::class)
         val renderers = _renderersFactory().setEnableDecoderFallback(true)
         val p = (buildPlayer?.invoke(context)
-            ?: ExoPlayer.Builder(context, renderers).setMediaSourceFactory(mediaSourceFactory(location)).build()).also {
+            ?: ExoPlayer.Builder(context, renderers).setMediaSourceFactory(mediaSourceFactory(location).setLoadErrorHandlingPolicy(_loadErrors)).build()).also {
             it.addListener(_listener)
             pendingSurface?.let { s -> it.setVideoSurface(s) }
             it.volume = clientGain

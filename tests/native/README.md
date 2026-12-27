@@ -19,6 +19,9 @@ enabled by default; each subprocess has a 60-second timeout.
 
 Coverage includes:
 
+- The callbacks from UxPlay to the app (`android_raop_callbacks.c`) against a fake
+  JVM (`android_stubs`): the signals of a flush and of the first sound after it,
+  and the end of the wait before the answer to `/play`.
 - Empty RTP payloads and AAC-ELD no-data markers, including duplicates and
   16-bit sequence-number wraparound.
 - Recovery after a silent packet without waiting for the 256-packet buffer to
@@ -30,9 +33,6 @@ Coverage includes:
   without another incoming data packet, and recovery after FLUSH.
 - PIN pairing with a real SRP client: the right PIN, a wrong PIN, a sender that
   skips the proof, and steps in the wrong order.
-- The callbacks from UxPlay to the app (`android_raop_callbacks.c`) against a fake
-  JVM (`android_stubs`): the signals of a flush and of the first sound after it,
-  and the end of the wait before the answer to `/play`.
 - PCM flushing that discards old samples while retaining samples decoded after
   the flush boundary, repeated timeline resets, and adaptive-delay reset.
 
