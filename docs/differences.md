@@ -52,6 +52,7 @@ Features:
 - New setting "When AirPlay stops": previous screen (default, the behaviour of #98), home screen, or stay. The home-screen intent comes from [#85](https://github.com/jqssun/android-airplay-server/pull/85) (by philsaino). It acts only while the receiver is on screen.
 - The DACP one-shot query (#108) no longer stops the app on a network error.
 - An HTTPS video playlist with plain-HTTP segments (#86) plays again.
+- An HTTPS video asks the site for its files with the name of an Apple TV, not of Safari on an iPhone (#86). Two users of upstream saw sites that refuse the Safari name with HTTP 412 or 404. Both names got the same answer on 11 public video hosts (2026-12-27).
 - Reopening the receiver from Recents no longer closes it again for a session that already ended (#98).
 - A configuration change keeps the "opened for this session" mark (#98).
 - The play log names only the URL schemes `http`, `https` and `mlhls`, and "other" for any other (#103).
