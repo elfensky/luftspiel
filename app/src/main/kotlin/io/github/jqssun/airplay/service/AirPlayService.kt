@@ -475,6 +475,7 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
         NativeBridge.nativeSetFeature(nativeHandle, NativeBridge.FT_MIRROR, advertiseMirroring)
         NativeBridge.nativeSetFeature(nativeHandle, NativeBridge.FT_AUDIO, advertiseAudio)
         NativeBridge.nativeSetPlist(nativeHandle, "overscanned", if (overscanned) 1 else 0)
+        NativeBridge.nativeSetPlist(nativeHandle, "pin_each_time", if (prefs[Prefs.PIN_EACH_TIME]) 1 else 0)
         if (audioLatencyMs >= 0) {
             NativeBridge.nativeSetPlist(nativeHandle, "audio_delay_micros", audioLatencyMs * 1000)
         }
@@ -590,9 +591,26 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
         stopSelf()
     }
 
-    private fun _restartServer() {
+    /**
+     * A running receiver also has the keys and the addresses of the senders in memory, and writes the file.
+     * So it stops first, which ends all sessions.
+     */
+    fun forgetPairedSenders() {
+        val forget = {
+            val file = pairedSendersFile(this)
+            if (file.delete() || !file.exists()) log("Paired senders forgotten")
+            else {
+                Log.w(TAG, "could not delete the paired senders")
+                log("Could not forget the paired senders")
+            }
+        }
+        if (_serverState.value == ServerState.RUNNING) _restartServer(forget) else forget()
+    }
+
+    private fun _restartServer(whileStopped: () -> Unit = {}) {
         if (_serverState.value != ServerState.RUNNING) return
         _shutdown()
+        whileStopped()
         _startServer(ensureServiceStarted = false)
         if (_serverState.value != ServerState.RUNNING) stopSelf()
     }
@@ -1498,6 +1516,8 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
 
         // the PIN leaves the screen this long after the last request for it
         private const val PIN_SHOWN_MS = 120_000L
+        /** One key per line; nativeInit makes this name from its key file. */
+        fun pairedSendersFile(context: Context) = context.filesDir.resolve("airplay.pem.clients")
         // measured on iPadOS: the report of a pause comes after 0.3 s, of a quick resume after 4 s
         private const val PAUSE_REPORT_MS = 2_000L
         // a skip or a seek sends new sound within this time

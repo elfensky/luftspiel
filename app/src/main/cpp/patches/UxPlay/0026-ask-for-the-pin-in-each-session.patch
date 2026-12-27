@@ -1,0 +1,247 @@
+diff --git a/lib/raop.c b/lib/raop.c
+index 07890e2..91c175f 100644
+--- a/lib/raop.c
++++ b/lib/raop.c
+@@ -51,6 +51,8 @@ static void plist_mem_free(void *ptr) {
+ #define PIN_PAUSE_MAX_SECONDS (60 * 60)
+ #define PIN_TRIES_ALL 25                    /* wrong PINs of all addresses in PIN_ALL_SECONDS before a pause for all */
+ #define PIN_ALL_SECONDS (10 * 60)
++#define PIN_SESSION_SECONDS 60              /* pin_each_time: a session ends this long after its last connection */
++#define PIN_CLIENT_PK_SIZE 48               /* a public key as base64 string */
+ 
+ typedef struct pin_sender_s {
+     unsigned char address[16];
+@@ -61,6 +63,16 @@ typedef struct pin_sender_s {
+     uint64_t paused_until;
+ } pin_sender_t;
+ 
++/* pin_each_time: a client that typed the PIN, at one of its addresses */
++typedef struct pin_session_s {
++    char client_pk[PIN_CLIENT_PK_SIZE];
++    unsigned char address[16];
++    int address_len;
++    unsigned int zone_id;
++    int connections;                        /* open connections with access */
++    uint64_t last_seen;                     /* start or end of a connection */
++} pin_session_t;
++
+ struct raop_s {
+     /* Callbacks for audio and video */
+     raop_callbacks_t callbacks;
+@@ -102,6 +114,10 @@ struct raop_s {
+     pin_sender_t pin_wrong[PIN_SENDERS];
+     int pin_all_wrong;
+     uint64_t pin_all_since;
++
++    /* a paired client has access until its session ends, and each PIN works once */
++    bool pin_each_time;
++    pin_session_t pin_sessions[PIN_SENDERS];
+   
+      /* public key as string */
+     char pk_str[2*ED25519_KEY_SIZE + 1];
+@@ -150,6 +166,8 @@ struct raop_conn_s {
+     bool pin_key_ok;
+     bool pair_verified;
+     bool address_paired;     /* an AirPlay video connection accepted by the address of a paired client */
++    char client_pk[PIN_CLIENT_PK_SIZE];     /* pin_each_time: the key of the running pair-verify */
++    pin_session_t *pin_session;             /* pin_each_time: this connection keeps that session open */
+     bool registration_pending;
+     bool have_active_remote;
+     sdp_t *sdp;
+@@ -208,8 +226,76 @@ pin_remember_address(raop_conn_t *conn) {
+     }
+ }
+ 
++/* the open session with this key, or without a key: with the address of this connection */
++static pin_session_t *
++pin_session_find(raop_conn_t *conn, const char *client_pk) {
++    uint64_t now = pin_now();
++    for (int i = 0; i < PIN_SENDERS; i++) {
++        pin_session_t *session = &conn->raop->pin_sessions[i];
++        if (!session->connections && now - session->last_seen >= PIN_SESSION_SECONDS) {
++            continue;
++        }
++        if (client_pk ? !strcmp(session->client_pk, client_pk) :
++            (session->address_len == conn->remotelen && session->zone_id == conn->zone_id &&
++             !memcmp(session->address, conn->remote, conn->remotelen))) {
++            return session;
++        }
++    }
++    return NULL;
++}
++
++/* the connection leaves its session, and enters the new one if there is one */
++static void
++pin_session_enter(raop_conn_t *conn, pin_session_t *session) {
++    if (conn->pin_session) {
++        conn->pin_session->connections--;
++        conn->pin_session->last_seen = pin_now();
++    }
++    conn->pin_session = session;
++    if (session) {
++        session->connections++;
++        session->last_seen = pin_now();
++    }
++}
++
++/* the client on this connection proved the PIN, or the key of an open session */
++static void
++pin_session_open(raop_conn_t *conn, const char *client_pk) {
++    pin_session_t *session = NULL;
++    if (conn->remotelen <= 0 || conn->remotelen > (int) sizeof(session->address)) {
++        return;
++    }
++    for (int i = 0; i < PIN_SENDERS; i++) {
++        pin_session_t *entry = &conn->raop->pin_sessions[i];
++        if (!strcmp(entry->client_pk, client_pk) && entry->address_len == conn->remotelen &&
++            entry->zone_id == conn->zone_id && !memcmp(entry->address, conn->remote, conn->remotelen)) {
++            session = entry;
++            break;
++        }
++        /* there are fewer connections than entries, so one entry has none */
++        if (!entry->connections && (!session || entry->last_seen < session->last_seen)) {
++            session = entry;
++        }
++    }
++    if (!session) {
++        return;
++    }
++    snprintf(session->client_pk, sizeof(session->client_pk), "%s", client_pk);
++    memcpy(session->address, conn->remote, conn->remotelen);
++    session->address_len = conn->remotelen;
++    session->zone_id = conn->zone_id;
++    pin_session_enter(conn, session);
++}
++
+ static bool
+ pin_address_is_paired(raop_conn_t *conn) {
++    if (conn->raop->pin_each_time) {
++        pin_session_t *session = pin_session_find(conn, NULL);
++        if (session) {
++            pin_session_enter(conn, session);
++        }
++        return session != NULL;
++    }
+     pin_sender_t *sender = pin_sender(conn->raop->pin_paired, conn, false);
+     uint64_t now = pin_now();
+     if (!sender || now - sender->last_seen >= PIN_ADDRESS_SECONDS) {
+@@ -231,6 +317,23 @@ pin_is_paused(raop_conn_t *conn) {
+            (raop->pin_all_wrong >= PIN_TRIES_ALL && now - raop->pin_all_since < PIN_ALL_SECONDS);
+ }
+ 
++/* true if there is a new PIN. Without a fixed PIN (> 9999) each PAIR-PIN-START makes a new one */
++static bool
++pin_change(raop_t *raop) {
++    if (raop->pin <= 9999) {
++        return false;
++    }
++    int new_pin;
++    do {
++        new_pin = random_pin();
++    } while (new_pin + 10000 == raop->pin);
++    if (new_pin < 0) {
++        return false;
++    }
++    raop->pin = (unsigned short) (new_pin + 10000);
++    return true;
++}
++
+ /* Counts per address, so that one client cannot stop the pairing of the others. The count of all addresses is
+    for a client that changes its address. */
+ static void
+@@ -261,20 +364,10 @@ pin_was_wrong(raop_conn_t *conn) {
+         return;
+     }
+     logger_log(raop->logger, LOGGER_WARNING, "too many wrong PINs: pairing is paused and the PIN changes");
+-    /* without a fixed PIN (> 9999) each PAIR-PIN-START makes a new one */
+-    if (raop->pin > 9999) {
+-        int new_pin;
+-        do {
+-            new_pin = random_pin();
+-        } while (new_pin + 10000 == raop->pin);
+-        if (new_pin > 0) {
+-            raop->pin = (unsigned short) (new_pin + 10000);
+-            char pin[6] = { '\0' };
+-            snprintf(pin, 5, "%04d", new_pin);
+-            if (raop->callbacks.display_pin) {
+-                raop->callbacks.display_pin(raop->callbacks.cls, pin);
+-            }
+-        }
++    if (pin_change(raop) && raop->callbacks.display_pin) {
++        char pin[6] = { '\0' };
++        snprintf(pin, 5, "%04u", raop->pin % 10000);
++        raop->callbacks.display_pin(raop->callbacks.cls, pin);
+     }
+ }
+ 
+@@ -765,6 +858,7 @@ conn_destroy(void *ptr) {
+     raop_conn_t *conn = ptr;
+     raop_t *raop = conn->raop;
+     logger_log(raop->logger, LOGGER_DEBUG, "Destroying connection");
++    pin_session_enter(conn, NULL);
+ 
+     if (raop->video_play_conn == ptr) {
+         raop->video_play_conn = NULL;
+@@ -990,6 +1084,8 @@ int raop_set_plist(raop_t *raop, const char *plist_item, const int value) {
+     } else if (strcmp(plist_item, "pin") == 0) {
+         raop->pin = value;
+         raop->use_pin = true;
++    } else if (strcmp(plist_item, "pin_each_time") == 0) {
++        raop->pin_each_time = (value > 0 ? true : false);
+     } else if (strcmp(plist_item, "hls") == 0) {
+         raop->hls_support = (value > 0 ? true : false);
+     } else {
+diff --git a/lib/raop_handlers.h b/lib/raop_handlers.h
+index 08d45fe..3f3ba1a 100644
+--- a/lib/raop_handlers.h
++++ b/lib/raop_handlers.h
+@@ -437,7 +437,7 @@ raop_handler_pairsetup_pin(raop_conn_t *conn,
+             goto authentication_failed;
+         } else {
+             logger_log(raop->logger, LOGGER_DEBUG, "pair-pin-setup success\n");
+-            conn->registration_pending = true;
++            conn->registration_pending = !raop->pin_each_time;
+         }
+         if (raop->use_pin) {
+             pin_sender_t *sender = pin_sender(raop->pin_wrong, conn, false);
+@@ -448,7 +448,11 @@ raop_handler_pairsetup_pin(raop_conn_t *conn,
+             char *client_device_id = NULL;
+             char *client_pk = NULL;
+             get_pairing_session_client_data(conn->session, &client_device_id, &client_pk);
+-            if (client_pk && raop->callbacks.register_client) {
++            if (client_pk && raop->pin_each_time) {
++                pin_session_open(conn, client_pk);
++                /* a client can save the PIN and send it again without its user */
++                pin_change(raop);
++            } else if (client_pk && raop->callbacks.register_client) {
+                 raop->callbacks.register_client(raop->callbacks.cls, client_device_id, client_pk, "");
+             }
+             free(client_pk);
+@@ -543,7 +547,13 @@ raop_handler_pairverify(raop_conn_t *conn,
+              * This check runs on every step 1, whatever the session state. */
+             const unsigned char *pk = data + 4 + X25519_KEY_SIZE;
+             bool authorized_key = pairing_session_check_pin_paired_key(conn->session, pk);
+-            if (!authorized_key) {
++            if (raop->pin_each_time) {
++                char *pk64 = NULL;
++                ed25519_pk_to_base64(pk, &pk64);
++                snprintf(conn->client_pk, sizeof(conn->client_pk), "%s", pk64);
++                free(pk64);
++                authorized_key = authorized_key || pin_session_find(conn, conn->client_pk);
++            } else if (!authorized_key) {
+                 authorized_key = true;
+                 if (raop->callbacks.check_register) {
+                     char *pk64 = NULL;
+@@ -581,7 +591,11 @@ raop_handler_pairverify(raop_conn_t *conn,
+         logger_log(raop->logger, LOGGER_DEBUG, "pair-verify: signature is verified");
+         conn->pair_verified = (!raop->use_pin || conn->pin_key_ok);
+         if (raop->use_pin && conn->pair_verified) {
+-            pin_remember_address(conn);
++            if (raop->pin_each_time) {
++                pin_session_open(conn, conn->client_pk);
++            } else {
++                pin_remember_address(conn);
++            }
+         }
+         http_response_add_header(response, "Content-Type", "application/octet-stream");
+         break;

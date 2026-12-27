@@ -105,13 +105,19 @@ Features:
 - With the PIN on, a new sender cannot end the session of another sender while it asks for the PIN or types it. With "Allow new connections" on, it takes over after the right PIN.
 - The receiver always remembers a new sender. Before, sender 17 and all later ones had to type the PIN again and again.
 - The number of wrong PINs has a limit. After 5 wrong PINs, the receiver refuses new PIN entries from that sender for 1 minute, then 2, 4 and so on, to at most 1 hour. After 25 wrong PINs from all senders in 10 minutes, it refuses all new PIN entries until these 10 minutes end. Each time, a new PIN comes on the screen. A sender that paired before does not need a PIN, so the limit does not stop it. A restart of the receiver ends the wait.
+- "Forget paired senders" in the settings, below "Require PIN": each sender must then type the PIN again. The number shows how many senders the receiver remembers. A receiver that runs stops for a moment and starts again, so a session that runs ends, and nothing of a forgotten sender stays in memory. The PIN also changes, because an iPhone can send a saved PIN again. The receiver keeps its own key. The button also works while the receiver is stopped.
+- New setting "Ask for the PIN each time", for a shared screen, off by default. The receiver then does not store a sender, and it also asks the senders that it stored before. It keeps those in the file, for when the setting is off again.
+  - A sender that typed the PIN has access until its session ends: 1 minute after its last connection closes. This covers all connections of a session (mirroring, sound, video), and an iPad that closes its connection while the user types the PIN.
+  - Each PIN works once. An iPhone sends its saved PIN before it asks the user, so a PIN that stays the same would let it in without a question.
 - The app follows the newest UxPlay code, not its releases. Dependabot proposes the newest commit each week, and the tests run on it. The patches in `app/src/main/cpp/patches/UxPlay` are only for what UxPlay does not have.
 
 ## Known limits
 
 - The PIN stops a connection by accident. It is not strong protection against an attacker on the same network.
 - With the PIN on, a video app must prove its pairing on each connection, as Apple devices do, or use the same network address as the paired connection. A sender that does neither gets no AirPlay video. No such sender is known.
-- The receiver remembers at most 16 senders that paired with the PIN. A new sender then replaces the one that was not used for the longest time. To forget them, clear the app's data in the Android settings.
+- The receiver remembers at most 16 senders that paired with the PIN. A new sender then replaces the one that was not used for the longest time. The settings can forget all of them, but not one of them: the file holds only keys, no names.
+- With "Ask for the PIN each time" on, a saved PIN that an iPhone sends counts as one wrong PIN. The count starts again after the right PIN.
+- With "Ask for the PIN each time" on, a PIN that is on the screen for two senders works only for the first one. The second one gets a new PIN after its try.
 - Plex usually converts its music and then sends no title and no cover, so the music view shows "Unknown".
 - The Immich app on an iPhone does not send its videos over AirPlay: it stays on the loading symbol and sends no request to the receiver. Use Google Cast in Immich.
 - Plex on an iPad can stop at a song change: the sender adds the next song with `playlistInsert`, which UxPlay does not support ([roadmap.md](roadmap.md)).

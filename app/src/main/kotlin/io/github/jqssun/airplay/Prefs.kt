@@ -119,6 +119,8 @@ object Prefs {
     // without the name; only the banner of a TV has it
     val APP_ICON_MINIMAL = bool("app_icon_minimal", false)
     val REQUIRE_PIN = bool("require_pin", false, restart = true)
+    // on: a sender that typed the PIN is accepted until its session ends, and is not stored
+    val PIN_EACH_TIME = bool("pin_each_time", false, restart = true)
     val ALLOW_NEW_CONN = bool("allow_new_conn", true, restart = true)
     val AUDIO_LATENCY_MS = int("audio_latency_ms", -1, -1..1000, restart = true)
     // holds back airplay video (hls) frames to match sound that arrives late downstream, e.g. hdmi arc soundbars

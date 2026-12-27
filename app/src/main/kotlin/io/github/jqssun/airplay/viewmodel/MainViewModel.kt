@@ -373,6 +373,20 @@ class MainViewModel @Inject constructor(app: Application) : AndroidViewModel(app
         showVideoOverlay()
     }
 
+    private val _pairedSenders = MutableStateFlow(0)
+    val pairedSenders: StateFlow<Int> = _pairedSenders.asStateFlow()
+
+    fun countPairedSenders() {
+        _pairedSenders.value = runCatching {
+            AirPlayService.pairedSendersFile(getApplication()).readLines().filter(String::isNotBlank).distinct().size
+        }.getOrDefault(0)
+    }
+
+    fun forgetPairedSenders() {
+        service?.forgetPairedSenders()
+        countPairedSenders()
+    }
+
     fun dismissPin() {
         _pinCode.value = null
         service?.endPin()

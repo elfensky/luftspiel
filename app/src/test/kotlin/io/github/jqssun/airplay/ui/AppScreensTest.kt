@@ -8,6 +8,8 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.media.AudioManager
+import android.opengl.EGL14
+import android.opengl.EGLSurface
 import android.os.Looper
 import android.provider.Settings
 import android.view.View
@@ -60,6 +62,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import io.github.jqssun.airplay.Prefs
 import io.github.jqssun.airplay.audio.DacpPlayer
 import io.github.jqssun.airplay.audio.TrackInfo
+import io.github.jqssun.airplay.service.AirPlayService
 import io.github.jqssun.airplay.service.AirPlayService.ServerState
 import io.github.jqssun.airplay.ui.theme.AirPlayTheme
 import io.github.jqssun.airplay.viewmodel.MainViewModel
@@ -73,6 +76,7 @@ import org.junit.rules.RuleChain
 import org.junit.rules.TestWatcher
 import org.junit.runner.Description
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
@@ -80,6 +84,8 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowDialog
 import org.robolectric.shadows.ShadowSettings
+import org.robolectric.util.ReflectionHelpers
+import org.robolectric.util.ReflectionHelpers.ClassParameter
 import java.io.File
 
 private const val TV = "w960dp-h540dp-land-television-xhdpi"
@@ -338,6 +344,59 @@ class AppScreensTest {
         keys("roddrdlo")
         assertEquals(Prefs.RIGHT, viewModel.pref(Prefs.COVER_SIDE).value)
         picture("tv-cover-side")
+    }
+
+    private fun pairedSenders(vararg keys: String) =
+        rule.activity.filesDir.resolve("airplay.pem.clients").writeText(keys.joinToString("") { "$it\n" })
+
+    @Test
+    fun `the remote forgets the paired senders and stays on the button`() {
+        remote()
+        // Robolectric has no EGL, and the renderer reads this constant
+        EGL14.EGL_NO_SURFACE = ReflectionHelpers.callConstructor(EGLSurface::class.java, ClassParameter.from(Long::class.java, 0L))
+        viewModel.set(Prefs.REQUIRE_PIN, true)
+        pairedSenders("key-1=", "key-2=")
+        viewModel.bindService(Robolectric.buildService(AirPlayService::class.java).create().get())
+        // the clock of the test starts at 0, so the service takes "never" for "just now"
+        state("videoSessionPending", false)
+        start()
+        keys("rodrddd")
+        rule.onNodeWithText("Forget paired senders (2)").assertIsFocused()
+        picture("tv-forget-senders")
+        keys("o")
+        rule.onNodeWithText("Forget paired senders (0)").assertIsFocused()
+        keys("uo")
+        assertEquals(true, viewModel.pref(Prefs.PIN_EACH_TIME).value)
+        picture("tv-pin-each-time")
+    }
+
+    private fun pinSettings(name: String, dark: Boolean = true, black: Boolean = false) {
+        viewModel.set(Prefs.REQUIRE_PIN, true)
+        pairedSenders("key-1=")
+        start(dark, black)
+        rule.onNodeWithText("Settings").performClick()
+        rule.onNodeWithText("Forget paired senders (1)").performScrollTo().assertIsDisplayed()
+        // another sender pairs while the settings are open, and its picture closes the PIN
+        viewModel.showPin("1234")
+        rule.waitForIdle()
+        pairedSenders("key-1=", "key-2=")
+        viewModel.showPin(null)
+        rule.onNodeWithText("Forget paired senders (2)").assertIsDisplayed()
+        picture(name)
+    }
+
+    @Test @Config(qualifiers = PHONE) fun `PIN settings on a phone`() = pinSettings("phone-pin-settings")
+    @Test @Config(qualifiers = PHONE) fun `PIN settings on a phone in the light theme`() = pinSettings("phone-pin-settings-light", dark = false)
+    @Test @Config(qualifiers = PHONE) fun `PIN settings on a phone in the black theme`() = pinSettings("phone-pin-settings-black", black = true)
+
+    @Test
+    @Config(qualifiers = LONG_PHONE)
+    fun `without the PIN there is nothing to forget`() {
+        start()
+        rule.onNodeWithText("Settings").performClick()
+        rule.onNodeWithText("Require PIN (Beta)").assertIsDisplayed()
+        rule.onAllNodesWithText("Forget paired senders", substring = true).assertCountEquals(0)
+        rule.onAllNodesWithText("Ask for the PIN each time").assertCountEquals(0)
     }
 
     @Test
