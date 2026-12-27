@@ -114,6 +114,14 @@ void android_callbacks_update_playback_info(android_callback_ctx_t *ctx, double 
     pthread_mutex_unlock(&ctx->playback_info_lock);
 }
 
+/* not from the duration -1 of the player: that report can come late, when the next /play already waits */
+void android_callbacks_end_play_wait(android_callback_ctx_t *ctx) {
+    pthread_mutex_lock(&ctx->playback_info_lock);
+    ctx->play_ready = 1;
+    pthread_cond_signal(&ctx->play_ready_cond);
+    pthread_mutex_unlock(&ctx->playback_info_lock);
+}
+
 /* --- RAOP callback implementations --- */
 
 static void _audio_process(void *cls, raop_ntp_t *ntp, audio_decode_struct *data) {
@@ -397,7 +405,7 @@ static void _video_play(void *cls, const char *location, const float start_posit
 }
 
 /* self-driven senders (macOS) latch their scrubber timeline at /play; hold the response
-   until the player reports ready so that read must carry the real duration */
+   until the player reports ready so that read must carry the real duration, or until the video is over */
 static void _video_wait_ready(void *cls) {
     android_callback_ctx_t *ctx = (android_callback_ctx_t *)cls;
     struct timespec ts;

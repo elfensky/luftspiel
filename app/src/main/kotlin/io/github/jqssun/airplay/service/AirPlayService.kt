@@ -673,6 +673,8 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
         // lingering polls after a stop must not bounce the UI back to a pending session
         _videoPollSuppressed = true
         _videoPlaybackActive.value = false
+        // a video that is over before it is ready: its sender still waits for the answer to /play
+        if (nativeHandle != 0L) NativeBridge.nativeEndPlayWait(nativeHandle)
         airPlayVideoPlayer.stop()
         // the next song comes as a new stream: keep the music screen until then
         _mainHandler.postDelayed(_endSoundOnly, VIDEO_POLL_PENDING_TIMEOUT_MS)

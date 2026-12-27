@@ -21,8 +21,11 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.audio.AudioSink
 import androidx.media3.exoplayer.audio.ForwardingAudioSink
 import androidx.media3.datasource.DefaultDataSource
+import androidx.media3.datasource.HttpDataSource
 import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.exoplayer.upstream.DefaultLoadErrorHandlingPolicy
+import androidx.media3.exoplayer.upstream.LoadErrorHandlingPolicy
 import okhttp3.ConnectionSpec
 import okhttp3.OkHttpClient
 import java.util.Locale
@@ -73,12 +76,27 @@ class AirPlayVideoPlayer(
         // One HTTP/2-capable stack for HTTPS media on every CDN host.
         // Other sources retain the pre-existing platform path (including the local AirPlay relay).
         if (!android.net.Uri.parse(location).scheme.equals("https", ignoreCase = true)) {
-            return DefaultMediaSourceFactory(context)
+            return DefaultMediaSourceFactory(context).setLoadErrorHandlingPolicy(_loadErrors)
         }
         val http = OkHttpDataSource.Factory(mediaHttp)
             .setUserAgent("Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1")
         return DefaultMediaSourceFactory(context)
             .setDataSourceFactory(DefaultDataSource.Factory(context, http))
+            .setLoadErrorHandlingPolicy(_loadErrors)
+    }
+
+    // from play() until the timeline is known
+    @Volatile private var _opening: android.net.Uri? = null
+
+    // a wrong or expired address stays wrong, and the sender waits for the answer to /play: no 3 s of retries.
+    // Later errors keep them: a live playlist can be absent for a moment.
+    @androidx.annotation.OptIn(UnstableApi::class)
+    private val _loadErrors = object : DefaultLoadErrorHandlingPolicy() {
+        override fun getRetryDelayMsFor(info: LoadErrorHandlingPolicy.LoadErrorInfo): Long {
+            val status = (info.exception as? HttpDataSource.InvalidResponseCodeException)?.responseCode
+            return if (status in GONE && info.loadEventInfo.dataSpec.uri == _opening) C.TIME_UNSET
+                else super.getRetryDelayMsFor(info)
+        }
     }
 
     private fun tokenTimeState(uri: android.net.Uri?): String {
@@ -207,6 +225,8 @@ class AirPlayVideoPlayer(
         // recycling must not report the stopped sentinel: senders poll right after /play
         _stopInternal(reportStopped = false)
         _retriedWithH264 = false
+        val address = MediaItem.fromUri(location)
+        _opening = address.localConfiguration?.uri
         // Decoder fallback: if the preferred decoder fails to start, try the next one for the format.
         @androidx.annotation.OptIn(UnstableApi::class)
         val renderers = _renderersFactory().setEnableDecoderFallback(true)
@@ -217,7 +237,7 @@ class AirPlayVideoPlayer(
             it.volume = clientGain
         }
         player = p
-        p.setMediaItem(MediaItem.fromUri(location), (startPositionSeconds * 1000).toLong())
+        p.setMediaItem(address, (startPositionSeconds * 1000).toLong())
         p.playWhenReady = true
         p.prepare()
         onPlaybackInfo?.invoke(PlaybackSnapshot(startPositionSeconds, 0f, 0f, false, true))
@@ -328,6 +348,7 @@ class AirPlayVideoPlayer(
         // readyToPlay = the timeline is established, NOT exoplayer's buffering state: for vod that means the duration is known; for live there is no duration so being playable is enough. the sender holds its timeline (and /play) until this, so it must not go true early
         val ready = if (p.isCurrentMediaItemLive) p.playbackState == Player.STATE_READY
                     else durationMs != C.TIME_UNSET
+        if (ready) _opening = null
         onPlaybackInfo?.invoke(
             PlaybackSnapshot(
                 position = position,
@@ -357,6 +378,7 @@ class AirPlayVideoPlayer(
     companion object {
         private const val TAG = "AirPlayVideoPlayer"
         private const val REPORT_INTERVAL_MS = 250L
+        private val GONE = setOf(403, 404, 410)
     }
 }
 

@@ -31,6 +31,8 @@ object NativeBridge {
     external fun nativeUpdatePlaybackInfo(
         handle: Long, position: Float, duration: Float, rate: Float, readyToPlay: Boolean, ended: Boolean
     )
+    // answers a held /play of a video that will not get ready
+    external fun nativeEndPlayWait(handle: Long)
 
     external fun nativeGetRaopTxtRecords(handle: Long): Map<String, String>?
     external fun nativeGetAirplayTxtRecords(handle: Long): Map<String, String>?

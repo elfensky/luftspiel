@@ -41,7 +41,7 @@ Features:
 - Same goal as #98, which is included: [#21](https://github.com/jqssun/android-airplay-server/pull/21), [#62](https://github.com/jqssun/android-airplay-server/pull/62), [#64](https://github.com/jqssun/android-airplay-server/pull/64), [#88](https://github.com/jqssun/android-airplay-server/pull/88).
 - [#96](https://github.com/jqssun/android-airplay-server/pull/96) and the rest of [#95](https://github.com/jqssun/android-airplay-server/pull/95): Luftspiel has its own TV and music screens. The quick display of a pause comes from #96 (by lykart).
 - [#22](https://github.com/jqssun/android-airplay-server/pull/22): a timer that ends an abandoned video. It can end a video that is only paused.
-- [#15](https://github.com/jqssun/android-airplay-server/pull/15): a mix of many changes. Luftspiel covers most of them in another way.
+- [#15](https://github.com/jqssun/android-airplay-server/pull/15): a mix of many changes. Luftspiel covers most of them in another way. The early answer to a video that fails comes from it (by guslma).
 - [#76](https://github.com/jqssun/android-airplay-server/pull/76) and [#78](https://github.com/jqssun/android-airplay-server/pull/78): sharper 4K mirroring. The best candidate for later. It needs a test on a 4K TV.
 - [#60](https://github.com/jqssun/android-airplay-server/pull/60): only for HiMedia boxes. No test device.
 - [#74](https://github.com/jqssun/android-airplay-server/pull/74) and [#77](https://github.com/jqssun/android-airplay-server/pull/77): screen extension. Too large to review and support here.
@@ -90,6 +90,7 @@ Features:
 - The settings have a "Donate" group for [Ko-fi](https://ko-fi.com/elfensky): a button on a phone or tablet, a QR code on a TV. A donation unlocks nothing: all features stay free. The Google Play version does not have this group.
 - PIN pairing: the receiver remembers a sender only after the proof of the PIN. Steps in the wrong order no longer stop the app.
 - The PIN stays on the screen while the user types it on the sender, also when the sender closes its connection for that time, as an iPad does. It goes away when sound, picture or video starts, when the user closes it, or 2 minutes after the last request. If the app opened only for the PIN, "When AirPlay stops" then applies. The device stays awake for that time.
+- A direct video that fails or stops while it loads, for example from Safari, no longer blocks the receiver for up to 10 seconds: the sender gets its answer at once. An address that answers 403, 404 or 410 fails at the first try. A video that is still loading keeps the wait, because a Mac needs the correct duration.
 - The receiver handles a second event connection and malformed event messages of an AirPlay video: it refuses them and continues to work.
 - When a sender leaves the network during an AirPlay video, the receiver closes its connections after about 5 minutes. Before, they stayed open, and the next video did not start. A paused video stays while the sender is on the network.
 - With the PIN on, a sender that did not pair with the PIN cannot start mirroring or sound. AirPlay video does not check this yet ([roadmap.md](roadmap.md)).

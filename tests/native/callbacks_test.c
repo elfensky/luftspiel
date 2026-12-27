@@ -1,5 +1,7 @@
 /* The real android_raop_callbacks.c against a fake JVM that keeps the names of the called methods. */
 #include <assert.h>
+#include <stdatomic.h>
+#include <unistd.h>
 #include "android_raop_callbacks.c"
 
 static char calls[1024];
@@ -52,6 +54,46 @@ static void a_flush_and_the_first_sound_after_it_reach_the_app(void) {
     expect("");
 }
 
+static atomic_int answered;
+static void *hold_play(void *arg) { (void)arg; cbs.on_video_wait_ready(&ctx); answered = 1; return NULL; }
+
+/* /play of a new video: the sender waits for the answer */
+static pthread_t play(void) {
+    pthread_t httpd;
+    answered = 0;
+    cbs.on_video_play(&ctx, "http://10.0.0.2/a.mp4", 0.0f);
+    pthread_create(&httpd, NULL, hold_play, NULL);
+    usleep(100000);
+    assert(!answered);
+    return httpd;
+}
+
+static void answers_within_a_second(pthread_t httpd) {
+    for (int i = 0; i < 100 && !answered; i++) usleep(10000);
+    assert(answered);
+    pthread_join(httpd, NULL);
+}
+
+static void a_video_that_is_over_before_it_is_ready_ends_the_wait(void) {
+    pthread_t httpd = play();
+    android_callbacks_end_play_wait(&ctx);
+    answers_within_a_second(httpd);
+    playback_info_t info = { 0 };
+    cbs.on_video_acquire_playback_info(&ctx, &info);
+    assert(!info.ready_to_play);
+}
+
+static void the_end_of_the_last_video_does_not_end_the_wait_of_the_next(void) {
+    android_callbacks_end_play_wait(&ctx);
+    pthread_t httpd = play();
+    /* the player reports the end of the old video late */
+    android_callbacks_update_playback_info(&ctx, 0.0, -1.0, 0.0f, 0, 0);
+    usleep(100000);
+    assert(!answered);
+    android_callbacks_update_playback_info(&ctx, 0.0, 60.0, 0.0f, 1, 0);
+    answers_within_a_second(httpd);
+}
+
 int main(void) {
     env = &functions;
     jvm = &invoke;
@@ -59,6 +101,8 @@ int main(void) {
     android_callbacks_fill(&cbs, &ctx);
     ctx.audio_engine = (AudioEngine *)&ctx; /* never read here */
     a_flush_and_the_first_sound_after_it_reach_the_app();
+    a_video_that_is_over_before_it_is_ready_ends_the_wait();
+    the_end_of_the_last_video_does_not_end_the_wait_of_the_next();
     android_callbacks_destroy(&ctx, &env);
     puts("callbacks: ok");
     return 0;
