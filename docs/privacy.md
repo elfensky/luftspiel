@@ -11,7 +11,7 @@ Last change: 2026-12-23. This policy is for the Android app Luftspiel (`ren.lav.
 | Sound, video and screen of your Apple device | To play them | Not saved. The full version saves a video only if you press the download button |
 | Song title, artist and cover | To show them | The text also goes into the log |
 | Settings and the name of the receiver | To keep your choices | On the device |
-| Keys: one of the receiver, and one for each device that you paired with a PIN | To keep the pairing | On the device |
+| Keys: one of the receiver, and one for each device that you paired with a PIN | To keep the pairing. "Forget paired senders" in the settings deletes the keys of the paired devices | On the device |
 | Log: events, song titles, network addresses, an ID of the sender, and after an error the name of the video server | To find faults | On the device, at most 9999 lines |
 
 The app turns off backups and the transfer to a new device, so Android does not copy these data.

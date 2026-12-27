@@ -143,7 +143,7 @@ Points of the check against Google's TV rules (1.3.2), not changed:
 
 Other items:
 
-- [x] The PIN was weak: the number of tries had no limit, and the requests for AirPlay video did not check the pairing. Found by code reading on 2026-12-23. Corrected on 2026-12-27, tested with a test sender. The test with a real iPhone, iPad and Mac is open. The PIN still stays the same until the receiver restarts or a sender types 5 wrong PINs.
+- [x] The PIN was weak: the number of tries had no limit, and the requests for AirPlay video did not check the pairing. Found by code reading on 2026-12-23. Corrected on 2026-12-27, tested with a test sender. The test with a real iPhone, iPad and Mac is open. The PIN stays the same until the receiver restarts or a sender types 5 wrong PINs. With "Ask for the PIN each time" on, it changes after each use.
 - With a PIN or a password on, a request with an incomplete `Authorization` header reads a null pointer in UxPlay (`raop_handlers.h`, `pairing.c`) and stops the app. Found by code reading on 2026-12-22, not reproduced.
 - A seek in a live stream still reports speed 0 while it loads, so the sender may pause. Not tested.
 - [#76](https://github.com/jqssun/android-airplay-server/pull/76), [#78](https://github.com/jqssun/android-airplay-server/pull/78) Sharper 4K mirroring, straight to the screen. No 4K TV for the test.

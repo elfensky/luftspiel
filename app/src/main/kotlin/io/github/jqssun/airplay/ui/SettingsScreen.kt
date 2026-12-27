@@ -19,6 +19,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -83,6 +84,7 @@ fun SettingsScreen(viewModel: MainViewModel, onLogs: () -> Unit, onBack: () -> U
     val appIcon by viewModel.pref(Prefs.APP_ICON).collectAsState()
     val appIconMinimal by viewModel.pref(Prefs.APP_ICON_MINIMAL).collectAsState()
     val requirePin by viewModel.pref(Prefs.REQUIRE_PIN).collectAsState()
+    val pinEachTime by viewModel.pref(Prefs.PIN_EACH_TIME).collectAsState()
     val allowNewConn by viewModel.pref(Prefs.ALLOW_NEW_CONN).collectAsState()
     val usbOnly by viewModel.pref(Prefs.USB_ONLY).collectAsState()
     val ownMdns by viewModel.pref(Prefs.OWN_MDNS).collectAsState()
@@ -197,6 +199,30 @@ fun SettingsScreen(viewModel: MainViewModel, onLogs: () -> Unit, onBack: () -> U
                 off = Effect(stringResource(R.string.pin_off), sentPicture),
                 on = Effect(stringResource(R.string.pin_on), pinCode)
             )
+
+            if (requirePin) {
+                SettingSwitch(
+                    title = stringResource(R.string.setting_pin_each_time),
+                    description = stringResource(R.string.setting_pin_each_time_desc),
+                    checked = pinEachTime,
+                    onCheckedChange = { viewModel.set(Prefs.PIN_EACH_TIME, it) },
+                    off = Effect(stringResource(R.string.pin_each_time_off)),
+                    on = Effect(stringResource(R.string.pin_each_time_on))
+                )
+
+                val senders by viewModel.pairedSenders.collectAsState()
+                val connections by viewModel.connectionCount.collectAsState()
+                val shownPin by viewModel.pinCode.collectAsState()
+                // a sender that pairs now changes these two
+                LaunchedEffect(connections, shownPin) { viewModel.countPairedSenders() }
+                // not disabled at 0: the remote would lose the focus after the press
+                ListItem(
+                    modifier = Modifier.dpadFocus(RectangleShape).clickable(role = Role.Button, onClick = viewModel::forgetPairedSenders),
+                    headlineContent = { Text(stringResource(R.string.setting_forget_senders, senders)) },
+                    supportingContent = { Text(stringResource(R.string.setting_forget_senders_desc)) },
+                    trailingContent = { Icon(Icons.Default.Delete, contentDescription = null) }
+                )
+            }
 
             SettingSwitch(
                 title = stringResource(R.string.setting_allow_new_conn),
