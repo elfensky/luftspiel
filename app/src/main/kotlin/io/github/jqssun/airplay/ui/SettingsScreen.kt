@@ -1,11 +1,5 @@
 package io.github.jqssun.airplay.ui
 
-import android.content.ActivityNotFoundException
-import android.content.Context
-import android.content.Intent
-import android.net.Uri
-import android.os.Build
-import android.provider.Settings
 import androidx.activity.compose.BackHandler
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
@@ -48,13 +42,13 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.toColorInt
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import io.github.jqssun.airplay.BuildConfig
 import io.github.jqssun.airplay.Prefs
 import io.github.jqssun.airplay.R
 import io.github.jqssun.airplay.appSettingsIntent
+import io.github.jqssun.airplay.canAutoLaunch
+import io.github.jqssun.airplay.openOverlaySettings
 import io.github.jqssun.airplay.deviceName
 import io.github.jqssun.airplay.openLink
 import io.github.jqssun.airplay.viewmodel.MainViewModel
@@ -214,15 +208,7 @@ fun SettingsScreen(viewModel: MainViewModel, onLogs: () -> Unit, onBack: () -> U
             )
 
             val ctx = LocalContext.current
-            val lifecycleOwner = LocalLifecycleOwner.current
-            var hasOverlayPermission by remember { mutableStateOf(canAutoLaunch(ctx)) }
-            DisposableEffect(lifecycleOwner) {
-                val observer = LifecycleEventObserver { _, event ->
-                    if (event == Lifecycle.Event.ON_RESUME) hasOverlayPermission = canAutoLaunch(ctx)
-                }
-                lifecycleOwner.lifecycle.addObserver(observer)
-                onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
-            }
+            val hasOverlayPermission = rememberCanAutoLaunch()
             val needsOverlayPermission = launchOnConnect && !hasOverlayPermission
             val autoLaunch = launchOnConnect && hasOverlayPermission
             ListItem(
@@ -233,7 +219,7 @@ fun SettingsScreen(viewModel: MainViewModel, onLogs: () -> Unit, onBack: () -> U
                         role = Role.Switch,
                         onValueChange = {
                             viewModel.set(Prefs.LAUNCH_ON_CONNECT, it)
-                            if (it && !canAutoLaunch(ctx)) _openOverlaySettings(ctx)
+                            if (it && !ctx.canAutoLaunch() && !ctx.openOverlaySettings()) ctx.startActivity(ctx.appSettingsIntent())
                         }
                     ),
                 headlineContent = { Text(stringResource(R.string.setting_launch_on_connect)) },
@@ -694,17 +680,16 @@ fun SettingsScreen(viewModel: MainViewModel, onLogs: () -> Unit, onBack: () -> U
     }
 }
 
-private fun canAutoLaunch(ctx: Context): Boolean =
-    Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || Settings.canDrawOverlays(ctx)
-
-// overlay settings screen may not exist on some builds
-private fun _openOverlaySettings(ctx: Context) {
-    val overlay = Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${ctx.packageName}"))
-    try {
-        ctx.startActivity(overlay.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-    } catch (_: ActivityNotFoundException) {
-        ctx.startActivity(ctx.appSettingsIntent())
+/** Looks again when the user comes back from the system settings. */
+@Composable
+internal fun rememberCanAutoLaunch(): Boolean {
+    val ctx = LocalContext.current
+    var allowed by remember { mutableStateOf(ctx.canAutoLaunch()) }
+    LifecycleResumeEffect(ctx) {
+        allowed = ctx.canAutoLaunch()
+        onPauseOrDispose { }
     }
+    return allowed
 }
 
 private val GROUPS = listOfNotNull(

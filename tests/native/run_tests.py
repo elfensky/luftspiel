@@ -65,6 +65,9 @@ def main():
             '-I', str(CPP), str(native / 'timeline_test.cpp'), '-pthread',
             '-o', str(tmp / 'timeline_test'))
         run(str(tmp / 'timeline_test'))
+        run('clang', '-std=gnu17', *common, *platform, '-I', str(native / 'android_stubs'), '-I', str(CPP),
+            '-I', str(tmp / 'lib'), str(native / 'callbacks_test.c'), '-pthread', '-o', str(tmp / 'callbacks_test'))
+        run(str(tmp / 'callbacks_test'))
         # the client half of SRP is in the source, but switched off
         for name in ('srp.c', 'srp.h'):
             source = tmp / 'lib' / name
@@ -74,6 +77,23 @@ def main():
             *(str(tmp / 'lib' / name) for name in ('pairing.c', 'crypto.c', 'srp.c', 'utils.c')),
             *openssl, '-lm', '-o', str(tmp / 'pin_test'))
         run(str(tmp / 'pin_test'), str(tmp / 'key.pem'))
+        run('clang', '-std=gnu17', *common, '-Wall', '-Wextra', '-Werror', '-I', str(CPP),
+            str(native / 'registered_clients_test.c'), '-o', str(tmp / 'registered_test'))
+        run(str(tmp / 'registered_test'), str(tmp / 'clients'))
+        # access_test.c includes httpd.c and raop.c. UxPlay's own code has findings of UBSan and leaks: only AddressSanitizer
+        lib, plist = tmp / 'lib', CPP / 'third_party/libplist'
+        sources = [p for d in ('', 'llhttp', 'playfair', 'fairplay_v2') for p in sorted((lib / d).glob('*.c'))
+                   if p.name not in ('httpd.c', 'raop.c')]
+        sources += [CPP / 'android_dnssd_shim.c', *sorted((plist / 'src').glob('*.c')),
+                    plist / 'libcnary/node.c', plist / 'libcnary/node_list.c']
+        includes = [lib, lib / 'llhttp', lib / 'playfair', lib / 'fairplay_v2', CPP, plist / 'include', plist / 'src',
+                    plist / 'libcnary/include']
+        run('clang', '-std=gnu17', '-g', '-w', *([] if args.no_sanitize else ['-fsanitize=address']), *platform,
+            '-D_GNU_SOURCE', '-DHAVE_STRNDUP', '-DPACKAGE_VERSION="2.6.0"', '-DPLIST_210', '-DPLIST_230',
+            *(f'-I{path}' for path in includes), str(native / 'access_test.c'), *map(str, sources),
+            *openssl, '-pthread', '-lm', '-o', str(tmp / 'access_test'))
+        os.environ['ASAN_OPTIONS'] = 'detect_leaks=0'
+        run(str(tmp / 'access_test'), str(tmp / 'key.pem'))
 
 
 if __name__ == '__main__':

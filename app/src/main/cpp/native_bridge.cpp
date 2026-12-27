@@ -161,6 +161,8 @@ Java_io_github_jqssun_airplay_bridge_NativeBridge_nativeStop(
     server_ctx_t *ctx = (server_ctx_t *)(intptr_t)handle;
     if (!ctx || !ctx->raop) return;
 
+    // the http thread can wait for a video that loads, and the main thread waits for it here
+    android_callbacks_end_play_wait(&ctx->cb_ctx);
     raop_stop_httpd(ctx->raop);
     LOGI("AirPlay server stopped");
 
@@ -362,6 +364,15 @@ Java_io_github_jqssun_airplay_bridge_NativeBridge_nativeUpdatePlaybackInfo(
     server_ctx_t *ctx = (server_ctx_t *)(intptr_t)handle;
     if (!ctx) return;
     android_callbacks_update_playback_info(&ctx->cb_ctx, position, duration, rate, readyToPlay ? 1 : 0, ended ? 1 : 0);
+}
+
+extern "C"
+JNIEXPORT void JNICALL
+Java_io_github_jqssun_airplay_bridge_NativeBridge_nativeEndPlayWait(
+        JNIEnv *env, jobject thiz, jlong handle) {
+
+    server_ctx_t *ctx = (server_ctx_t *)(intptr_t)handle;
+    if (ctx) android_callbacks_end_play_wait(&ctx->cb_ctx);
 }
 
 extern "C"

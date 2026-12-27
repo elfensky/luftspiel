@@ -5,6 +5,7 @@
 #include <pthread.h>
 #include "raop.h"
 #include "audio_engine.h"
+#include "registered_clients.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -20,6 +21,8 @@ typedef struct {
     jmethodID on_client_volume;
     jmethodID on_client_volume_query;
     jmethodID on_audio_teardown;
+    jmethodID on_audio_flush;
+    jmethodID on_audio_resume;
     jmethodID on_conn_init;
     jmethodID on_conn_destroy;
     jmethodID on_conn_reset;
@@ -34,13 +37,11 @@ typedef struct {
     jmethodID on_video_rate;
     jmethodID on_video_stop;
     jmethodID on_video_session_poll;
+    /* the sender dropped its sound (FLUSH) and sent no new sound yet */
+    int audio_flushed;
     int h265_enabled;
     int require_pin;
-    char *registered_keys[16];
-    int registered_count;
-    /* file the registered client keys are kept in, one per line, so paired senders stay
-       paired across receiver restarts and reboots; NULL keeps them in memory only */
-    char *registered_path;
+    registered_clients_t registered;
     /* playback info snapshot pushed by kotlin, read on the native httpd thread */
     pthread_mutex_t playback_info_lock;
     double playback_position;
@@ -51,7 +52,8 @@ typedef struct {
     /* holds the /play response until the player is ready, so self-driven senders (macOS)
        establish their timeline after the real duration is known, not at duration 0 */
     pthread_cond_t play_ready_cond;
-    int play_ready;
+    int play_ready; /* also set when the video fails or stops; the sender reads only playback_ready */
+    int play_loading; /* the player has the new video: before that, "ready" is of the old one */
     AudioEngine *audio_engine;
 } android_callback_ctx_t;
 
@@ -61,6 +63,8 @@ void android_callbacks_destroy(android_callback_ctx_t *ctx, JNIEnv *env);
 void android_callbacks_fill(raop_callbacks_t *cbs, android_callback_ctx_t *ctx);
 void android_callbacks_update_playback_info(android_callback_ctx_t *ctx, double position,
                                              double duration, float rate, int ready, int ended);
+/* the video of the last /play failed or was stopped: answer its sender now, not after the time limit */
+void android_callbacks_end_play_wait(android_callback_ctx_t *ctx);
 
 #ifdef __cplusplus
 }

@@ -116,6 +116,10 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
     val sessionOpen get() = _sessionOpen.get()
     // the last sender left and the session waits for [_sessionOver]
     private val _sessionLeft = AtomicBoolean()
+    /** The app is on the screen, also as a small window. */
+    var screenShown = false
+    // a video of a session that is already open: the app opens again when the video has a picture
+    private var _openForPicture = false
     @Volatile private var _shuttingDown = false
     private val _endedSession = MutableStateFlow(0L)
     val endedSession = _endedSession.asStateFlow()
@@ -181,6 +185,7 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
     @Volatile private var _progressBaseMs = 0L
     @Volatile private var _progressBaseTime = 0L
     @Volatile private var _pausedAt = 0L
+    @Volatile private var _pausedByFlush = false
 
     fun currentPositionMs(): Long {
         if (_progressBaseTime == 0L || !_playing.value) return _positionMs.value
@@ -337,6 +342,9 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
             if (soundOnly) _showSoundOnly(metadata) else {
                 _endSoundOnly.run()
                 _updateMediaMetadata()
+                if (_openForPicture && !screenShown && shouldLaunchOnConnect()) launchMainActivity(_sessionId)
+                // the title can come later, after the user left again
+                _openForPicture = false
             }
         }
         airPlayVideoPlayer.onEnded = { _endVideoPlayback("AirPlay Video stopped (player)") }
@@ -466,7 +474,6 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
         NativeBridge.nativeSetLang(nativeHandle, ConfigurationCompat.getLocales(resources.configuration).toLanguageTags().replace(',', ':'))
         NativeBridge.nativeSetFeature(nativeHandle, NativeBridge.FT_MIRROR, advertiseMirroring)
         NativeBridge.nativeSetFeature(nativeHandle, NativeBridge.FT_AUDIO, advertiseAudio)
-        NativeBridge.nativeSetPlist(nativeHandle, "maxFPS", maxFps)
         NativeBridge.nativeSetPlist(nativeHandle, "overscanned", if (overscanned) 1 else 0)
         if (audioLatencyMs >= 0) {
             NativeBridge.nativeSetPlist(nativeHandle, "audio_delay_micros", audioLatencyMs * 1000)
@@ -478,7 +485,7 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
         videoRenderer.setResolution(w, h)
         _videoResolution.value = "${w}x${h}"
         _videoAspect.value = w.toFloat() / h
-        NativeBridge.nativeSetDisplaySize(nativeHandle, w, h, maxFps)
+        _advertiseDisplay(w, h)
 
         val requestedPort = prefs[Prefs.SERVER_PORT]
         val port = NativeBridge.nativeStart(nativeHandle, requestedPort)
@@ -540,6 +547,14 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
         return w.coerceAtMost(maxW) to h.coerceAtMost(maxH)
     }
 
+    private fun _advertiseDisplay(w: Int, h: Int) {
+        val before = videoRenderer.maxFps
+        val fps = videoRenderer.limitFps(w, h, prefs[Prefs.MAX_FPS])
+        if (fps < before) log("Decoder does not support ${w}x${h} at $before fps, using $fps")
+        NativeBridge.nativeSetPlist(nativeHandle, "maxFPS", fps)
+        NativeBridge.nativeSetDisplaySize(nativeHandle, w, h, fps)
+    }
+
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
         if (newConfig.orientation == lastOrientation) return
@@ -547,7 +562,7 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
         if (nativeHandle == 0L || _serverState.value != ServerState.RUNNING) return
         if (!_orientationFollowsDevice()) return
         val (w, h) = _displaySize()
-        NativeBridge.nativeSetDisplaySize(nativeHandle, w, h, prefs[Prefs.MAX_FPS])
+        _advertiseDisplay(w, h)
         log("Advertising ${w}x${h} from next session")
     }
 
@@ -672,6 +687,8 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
         // lingering polls after a stop must not bounce the UI back to a pending session
         _videoPollSuppressed = true
         _videoPlaybackActive.value = false
+        // a video that is over before it is ready: its sender still waits for the answer to /play
+        if (nativeHandle != 0L) NativeBridge.nativeEndPlayWait(nativeHandle)
         airPlayVideoPlayer.stop()
         // the next song comes as a new stream: keep the music screen until then
         _mainHandler.postDelayed(_endSoundOnly, VIDEO_POLL_PENDING_TIMEOUT_MS)
@@ -711,7 +728,9 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
     }
 
     override fun onVideoPlay(location: String, startPositionSeconds: Float) {
-        _openSession()
+        val opened = _openSession()
+        // before the player gets the new video: until then its events are of the last one
+        _mainHandler.post { _openForPicture = !opened }
         clearPin()
         _videoLocation.value = location
         _videoPlaySeq.value++
@@ -958,13 +977,15 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
     /**
      * The first sound, picture, video or PIN of a sender. A connection alone is not enough: other devices
      * connect for some milliseconds only to see if the receiver answers, and that must not open the app.
+     * Returns false if the session was open before.
      */
-    private fun _openSession() {
-        if (_connectionCount.value == 0 || !_sessionOpen.compareAndSet(false, true)) return
+    private fun _openSession(): Boolean {
+        if (_connectionCount.value == 0 || !_sessionOpen.compareAndSet(false, true)) return false
         // the sender comes back with the typed PIN: still the session that opened the app
         val session = if (_sessionLeft.getAndSet(false)) _sessionId else ++_sessionId
         _mainHandler.post { _takeAudioFocus() }
         if (shouldLaunchOnConnect()) launchMainActivity(session)
+        return true
     }
 
     override fun onConnectionDestroy() {
@@ -1085,6 +1106,26 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
         _setPlaying(false)
     }
 
+    // from upstream PR #96 (by lykart): a skip and a seek flush too, so only a flush without new sound is a pause
+    override fun onAudioFlush() {
+        _mainHandler.removeCallbacks(_flushPause)
+        _mainHandler.postDelayed(_flushPause, FLUSH_PAUSE_MS)
+    }
+
+    private val _flushPause = Runnable {
+        // a film and mirroring have their own state, and a pause from the TV must not end with late sound
+        if (!_audioOnly.value || _videoPlaybackActive.value || !_playing.value) return@Runnable
+        _setPlaying(false)
+        _pausedByFlush = true
+    }
+
+    override fun onAudioResume() {
+        _mainHandler.post {
+            _mainHandler.removeCallbacks(_flushPause)
+            if (_pausedByFlush) _setPlaying(true)
+        }
+    }
+
     override fun onDacpId(dacpId: String, activeRemote: String) {
         dacpController?.update(dacpId, activeRemote)
         log("DACP: $dacpId")
@@ -1174,6 +1215,8 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
     }
 
     private fun _setPlaying(playing: Boolean) {
+        _mainHandler.removeCallbacks(_flushPause)
+        _pausedByFlush = false
         if (!playing) {
             // freeze position, before the flag stops the extrapolation
             _positionMs.value = currentPositionMs()
@@ -1457,6 +1500,8 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
         private const val PIN_SHOWN_MS = 120_000L
         // measured on iPadOS: the report of a pause comes after 0.3 s, of a quick resume after 4 s
         private const val PAUSE_REPORT_MS = 2_000L
+        // a skip or a seek sends new sound within this time
+        private const val FLUSH_PAUSE_MS = 350L
         // a real cover comes well within this time of its track
         private const val COVER_WAIT_MS = 3_000L
         // measured on iPadOS: 0.14 s; longer keeps the cover of a track that was skipped at once

@@ -5,10 +5,10 @@ with the application's PCM timeline buffer. They run on the host without an
 Android SDK. Python 3, Git, Clang, Clang++, and pkg-config
 must be available on `PATH`, with the headers of OpenSSL.
 
-Initialize the UxPlay submodule before running them:
+Initialize the UxPlay and libplist submodules before running them:
 
 ```sh
-git submodule update --init app/src/main/cpp/third_party/UxPlay
+git submodule update --init app/src/main/cpp/third_party/UxPlay app/src/main/cpp/third_party/libplist
 python3 tests/native/run_tests.py --udp
 ```
 
@@ -19,6 +19,9 @@ enabled by default; each subprocess has a 60-second timeout.
 
 Coverage includes:
 
+- The callbacks from UxPlay to the app (`android_raop_callbacks.c`) against a fake
+  JVM (`android_stubs`): the signals of a flush and of the first sound after it,
+  and the end of the wait before the answer to `/play`.
 - Empty RTP payloads and AAC-ELD no-data markers, including duplicates and
   16-bit sequence-number wraparound.
 - Recovery after a silent packet without waiting for the 256-packet buffer to
@@ -30,6 +33,18 @@ Coverage includes:
   without another incoming data packet, and recovery after FLUSH.
 - PIN pairing with a real SRP client: the right PIN, a wrong PIN, a sender that
   skips the proof, and steps in the wrong order.
+- Access of senders (`access_test.c`): the real request code of UxPlay, with
+  senders at any IPv4 or IPv6 address and without sockets. It always runs with
+  AddressSanitizer. `AIRPLAY_TEST_LOG=1` shows the log of UxPlay.
+  - Only this device can read the playlists of an AirPlay video.
+  - With the PIN off, every sender has access, as before.
+  - With the PIN on, a sender that did not pair gets only discovery and pairing,
+    and it cannot end or change a session.
+  - A paired sender has mirroring, sound and video over IPv4 and IPv6, also
+    after a restart without a new PIN.
+  - The limit of wrong PINs, and 1000 pairings with the right PIN.
+- The list of paired senders: the 17th sender, a sender in use, and a file that
+  cannot be written.
 - PCM flushing that discards old samples while retaining samples decoded after
   the flush boundary, repeated timeline resets, and adaptive-delay reset.
 

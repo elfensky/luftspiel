@@ -24,6 +24,8 @@ Bug fixes:
 - [#80](https://github.com/jqssun/android-airplay-server/pull/80) Keep PIN-paired senders after a restart (by LimboK151)
 - From [#95](https://github.com/jqssun/android-airplay-server/pull/95): a TV no longer turns the app for a tall video, and shows no rotate button (by Techdruid)
 - From [#78](https://github.com/jqssun/android-airplay-server/pull/78): the first picture on a new display uses its own position data (by kaka0030)
+- From [#78](https://github.com/jqssun/android-airplay-server/pull/78): mirroring shows a picture when the decoder has finished it (by kaka0030). Before, the last change of the screen could wait in the decoder until the next change. The part of #78 that skips old pictures is not included.
+- From [#123](https://github.com/jqssun/android-airplay-server/pull/123): mirroring keeps its picture when "Maximum FPS" is higher than the video decoder supports (by Aldiwildan77). The receiver then asks for 60 pictures per second and writes one line to the log. Luftspiel also does this after the device turns. The setting keeps its value.
 
 Features:
 
@@ -38,11 +40,11 @@ Features:
 
 ## Upstream pull requests not included
 
-- Same goal as #98, which is included: [#21](https://github.com/jqssun/android-airplay-server/pull/21), [#62](https://github.com/jqssun/android-airplay-server/pull/62), [#64](https://github.com/jqssun/android-airplay-server/pull/64), [#88](https://github.com/jqssun/android-airplay-server/pull/88).
-- [#96](https://github.com/jqssun/android-airplay-server/pull/96) and the rest of [#95](https://github.com/jqssun/android-airplay-server/pull/95): Luftspiel has its own TV and music screens.
+- Same goal as #98, which is included: [#21](https://github.com/jqssun/android-airplay-server/pull/21), [#62](https://github.com/jqssun/android-airplay-server/pull/62), [#64](https://github.com/jqssun/android-airplay-server/pull/64), [#88](https://github.com/jqssun/android-airplay-server/pull/88). The new start of the app for a second video comes from #21 (by birax) and #15.
+- [#96](https://github.com/jqssun/android-airplay-server/pull/96) and the rest of [#95](https://github.com/jqssun/android-airplay-server/pull/95): Luftspiel has its own TV and music screens. The quick display of a pause comes from #96 (by lykart).
 - [#22](https://github.com/jqssun/android-airplay-server/pull/22): a timer that ends an abandoned video. It can end a video that is only paused.
 - [#15](https://github.com/jqssun/android-airplay-server/pull/15): a mix of many changes. Luftspiel covers most of them in another way.
-- [#76](https://github.com/jqssun/android-airplay-server/pull/76) and [#78](https://github.com/jqssun/android-airplay-server/pull/78): sharper 4K mirroring. The best candidate for later. It needs a test on a 4K TV.
+- [#76](https://github.com/jqssun/android-airplay-server/pull/76) and [#78](https://github.com/jqssun/android-airplay-server/pull/78), the other parts: sharper 4K mirroring. The best candidate for later. It needs a test on a 4K TV.
 - [#60](https://github.com/jqssun/android-airplay-server/pull/60): only for HiMedia boxes. No test device.
 - [#74](https://github.com/jqssun/android-airplay-server/pull/74) and [#77](https://github.com/jqssun/android-airplay-server/pull/77): screen extension. Too large to review and support here.
 
@@ -52,6 +54,7 @@ Features:
 - New setting "When AirPlay stops": previous screen (default, the behaviour of #98), home screen, or stay. The home-screen intent comes from [#85](https://github.com/jqssun/android-airplay-server/pull/85) (by philsaino). It acts only while the receiver is on screen.
 - The DACP one-shot query (#108) no longer stops the app on a network error.
 - An HTTPS video playlist with plain-HTTP segments (#86) plays again.
+- An HTTPS video asks the site for its files with the name of an Apple TV, not of Safari on an iPhone (#86). Two users of upstream saw sites that refuse the Safari name with HTTP 412 or 404. Both names got the same answer on 11 public video hosts (2026-12-27).
 - Reopening the receiver from Recents no longer closes it again for a session that already ended (#98).
 - A configuration change keeps the "opened for this session" mark (#98).
 - The play log names only the URL schemes `http`, `https` and `mlhls`, and "other" for any other (#103).
@@ -67,7 +70,9 @@ Features:
 - The app no longer closes on devices without picture-in-picture ([#110](https://github.com/jqssun/android-airplay-server/issues/110)).
 - New setting "Use the built-in mDNS responder", off by default. Turn it on if senders stop seeing the receiver after some time, for example on Android 14 with many IPv6 addresses ([#101](https://github.com/jqssun/android-airplay-server/issues/101), patch from the reporter of the issue).
 - A video playlist whose address has no `.m3u8` plays ([#111](https://github.com/jqssun/android-airplay-server/issues/111), patch from the reporter of the issue).
+- A direct video that fails or stops while it loads, for example from Safari, no longer blocks the receiver for up to 10 seconds: the sender gets its answer at once. An address that answers 403, 404 or 410 fails at the first try. A video that is still loading keeps the wait, because a Mac needs the correct duration. The idea comes from [#15](https://github.com/jqssun/android-airplay-server/pull/15) (by guslma).
 - After a pause from the TV, the app stays on "paused" ([#84](https://github.com/jqssun/android-airplay-server/issues/84)). The position also stops at the right time.
+- The music view shows a pause on the phone after about 0.4 s. Before, it showed "playing" until the sender closed the sound, some seconds later. A skip or a seek does not show a pause if the new sound comes within that time. Mirroring and films do not change.
 - The TV remote controls the sender in every session. Before, it did nothing in about 1 of 16 sessions, when the sender's remote-control ID started with a zero.
 - New full-screen music view for TVs. It opens when a sender plays only sound: the album cover fills the height of the screen, with title, artist and album beside it. Any remote key shows the controls, OK also pauses (from 1.3.2, for a film too), and Back returns to the normal screen. The setting "Enter fullscreen automatically" controls it, and "Album cover side" puts the cover left, right, or on changing sides against OLED burn-in. Design: [tv-music-screen.md](tv-music-screen.md).
 - The cover of an earlier album no longer stays when the next track has no cover, or a cover that cannot be read.
@@ -82,22 +87,30 @@ Features:
 - The settings show what they do: small pictures of each choice, and for each switch what happens when it is off and on.
 - The logs are in the settings, in the group "Developer", and no longer on the start screen.
 - The app opens, and other players pause, when a sender starts sound, picture, video or a PIN. Before, each short connection to the port did this, also from the Apple devices that check a receiver when it starts (#69).
+- On Android 10 and later, the start screen names the missing permission "Display over other apps", with a button for it. Without this permission the app cannot open for a sender, and a new installation did not say so. "No thanks" closes the line for good. After a try without success it also shows the ADB command, because Fire OS can have no screen for this permission.
 - Music that a sender plays as a video stream without a picture, for example from Plex, shows the music view. Before, the TV stayed black. The buttons on the TV also work: play and pause, 10 s back and forward, and the next or previous song on the sender.
+- A new video of a sender that is still connected opens the app again when the user left it, if "Open this application for a sender" is on. This includes a video that YouTube starts by itself. The app waits until it knows that the stream has a picture: the next song from Plex does not open it.
 - During a film, the media information of Android shows the title of the film if it has one, and not the last song.
 - The receiver tells the sender when a song or video has ended. Before, Plex did not start the next song.
 - The settings have a "Report a problem" group: the mail address support@drunik.be and the issues page on GitHub, as buttons on a phone and as QR codes on a TV. The app never opens a browser on a TV, so the privacy policy has a QR code too.
 - The settings have a "Donate" group for [Ko-fi](https://ko-fi.com/elfensky): a button on a phone or tablet, a QR code on a TV. A donation unlocks nothing: all features stay free. The Google Play version does not have this group.
 - PIN pairing: the receiver remembers a sender only after the proof of the PIN. Steps in the wrong order no longer stop the app.
 - The PIN stays on the screen while the user types it on the sender, also when the sender closes its connection for that time, as an iPad does. It goes away when sound, picture or video starts, when the user closes it, or 2 minutes after the last request. If the app opened only for the PIN, "When AirPlay stops" then applies. The device stays awake for that time.
+- A TV shows the PIN on a full, dark screen in every theme, with large digits and one line that says where to type them. Before, it was a small dialog, very bright in the light theme. OK and Back close it. A phone and a tablet keep the dialog. A screen reader reads the PIN digit by digit.
 - The receiver handles a second event connection and malformed event messages of an AirPlay video: it refuses them and continues to work.
+- Only this device can read the playlists of an AirPlay video. The receiver gives them to its own player through a small web server. Before, that server also answered other devices on the network. The idea comes from [#122](https://github.com/jqssun/android-airplay-server/pull/122) (by Aldiwildan77).
 - When a sender leaves the network during an AirPlay video, the receiver closes its connections after about 5 minutes. Before, they stayed open, and the next video did not start. A paused video stays while the sender is on the network.
-- With the PIN on, a sender that did not pair with the PIN cannot start mirroring or sound. AirPlay video does not check this yet ([roadmap.md](roadmap.md)).
+- With the PIN on, a sender that did not pair with the PIN cannot start mirroring, sound or AirPlay video, and it cannot end or change a session that runs. Before, AirPlay video did not check this. The idea comes from [#122](https://github.com/jqssun/android-airplay-server/pull/122) (by Aldiwildan77).
+- With the PIN on, a new sender cannot end the session of another sender while it asks for the PIN or types it. With "Allow new connections" on, it takes over after the right PIN.
+- The receiver always remembers a new sender. Before, sender 17 and all later ones had to type the PIN again and again.
+- The number of wrong PINs has a limit. After 5 wrong PINs, the receiver refuses new PIN entries from that sender for 1 minute, then 2, 4 and so on, to at most 1 hour. After 25 wrong PINs from all senders in 10 minutes, it refuses all new PIN entries until these 10 minutes end. Each time, a new PIN comes on the screen. A sender that paired before does not need a PIN, so the limit does not stop it. A restart of the receiver ends the wait.
 - The app follows the newest UxPlay code, not its releases. Dependabot proposes the newest commit each week, and the tests run on it. The patches in `app/src/main/cpp/patches/UxPlay` are only for what UxPlay does not have.
 
 ## Known limits
 
 - The PIN stops a connection by accident. It is not strong protection against an attacker on the same network.
-- The receiver remembers at most 16 senders that paired with the PIN. To forget them, clear the app's data in the Android settings.
+- With the PIN on, a video app must prove its pairing on each connection, as Apple devices do, or use the same network address as the paired connection. A sender that does neither gets no AirPlay video. No such sender is known.
+- The receiver remembers at most 16 senders that paired with the PIN. A new sender then replaces the one that was not used for the longest time. To forget them, clear the app's data in the Android settings.
 - Plex usually converts its music and then sends no title and no cover, so the music view shows "Unknown".
 - The Immich app on an iPhone does not send its videos over AirPlay: it stays on the loading symbol and sends no request to the receiver. Use Google Cast in Immich.
 - Plex on an iPad can stop at a song change: the sender adds the next song with `playlistInsert`, which UxPlay does not support ([roadmap.md](roadmap.md)).

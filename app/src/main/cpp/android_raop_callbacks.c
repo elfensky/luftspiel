@@ -41,14 +41,14 @@ void android_callbacks_init(android_callback_ctx_t *ctx, JNIEnv *env, jobject ca
     ctx->callback_obj = (*env)->NewGlobalRef(env, callback_obj);
     ctx->h265_enabled = 1;
     ctx->require_pin = 0;
-    ctx->registered_count = 0;
-    ctx->registered_path = NULL;
+    memset(&ctx->registered, 0, sizeof(ctx->registered));
     ctx->audio_engine = NULL;
-    memset(ctx->registered_keys, 0, sizeof(ctx->registered_keys));
 
     pthread_mutex_init(&ctx->playback_info_lock, NULL);
     pthread_cond_init(&ctx->play_ready_cond, NULL);
     ctx->play_ready = 0;
+    ctx->play_loading = 0;
+    ctx->audio_flushed = 0;
     ctx->playback_position = 0.0;
     /* -1.0 is the video finished sentinel, reserved for _video_stop */
     ctx->playback_duration = 0.0;
@@ -63,6 +63,8 @@ void android_callbacks_init(android_callback_ctx_t *ctx, JNIEnv *env, jobject ca
     ctx->on_client_volume = (*env)->GetMethodID(env, cls, "onClientVolume", "(F)V");
     ctx->on_client_volume_query = (*env)->GetMethodID(env, cls, "onClientVolumeQuery", "()F");
     ctx->on_audio_teardown = (*env)->GetMethodID(env, cls, "onAudioTeardown", "()V");
+    ctx->on_audio_flush = (*env)->GetMethodID(env, cls, "onAudioFlush", "()V");
+    ctx->on_audio_resume = (*env)->GetMethodID(env, cls, "onAudioResume", "()V");
     ctx->on_conn_init = (*env)->GetMethodID(env, cls, "onConnectionInit", "()V");
     ctx->on_conn_destroy = (*env)->GetMethodID(env, cls, "onConnectionDestroy", "()V");
     ctx->on_conn_reset = (*env)->GetMethodID(env, cls, "onConnectionReset", "(I)V");
@@ -85,13 +87,7 @@ void android_callbacks_destroy(android_callback_ctx_t *ctx, JNIEnv *env) {
         (*env)->DeleteGlobalRef(env, ctx->callback_obj);
         ctx->callback_obj = NULL;
     }
-    for (int i = 0; i < ctx->registered_count; i++) {
-        free(ctx->registered_keys[i]);
-        ctx->registered_keys[i] = NULL;
-    }
-    ctx->registered_count = 0;
-    free(ctx->registered_path);
-    ctx->registered_path = NULL;
+    registered_clients_free(&ctx->registered);
     pthread_cond_destroy(&ctx->play_ready_cond);
     pthread_mutex_destroy(&ctx->playback_info_lock);
 }
@@ -104,10 +100,19 @@ void android_callbacks_update_playback_info(android_callback_ctx_t *ctx, double 
     ctx->playback_duration = duration;
     ctx->playback_rate = rate;
     ctx->playback_ready = ready;
-    if (ready && !ctx->play_ready) {
+    if (!ready) ctx->play_loading = 1;
+    if (ready && ctx->play_loading && !ctx->play_ready) {
         ctx->play_ready = 1;
         pthread_cond_signal(&ctx->play_ready_cond);
     }
+    pthread_mutex_unlock(&ctx->playback_info_lock);
+}
+
+/* not from the duration -1 of the player: that report can come late, when the next /play already waits */
+void android_callbacks_end_play_wait(android_callback_ctx_t *ctx) {
+    pthread_mutex_lock(&ctx->playback_info_lock);
+    ctx->play_ready = 1;
+    pthread_cond_signal(&ctx->play_ready_cond);
     pthread_mutex_unlock(&ctx->playback_info_lock);
 }
 
@@ -116,6 +121,12 @@ void android_callbacks_update_playback_info(android_callback_ctx_t *ctx, double 
 static void _audio_process(void *cls, raop_ntp_t *ntp, audio_decode_struct *data) {
     android_callback_ctx_t *ctx = (android_callback_ctx_t *)cls;
     if (!ctx->audio_engine || !data->data || data->data_len <= 0) return;
+    /* atomic: two senders have two receive threads */
+    if (__atomic_exchange_n(&ctx->audio_flushed, 0, __ATOMIC_ACQ_REL)) {
+        LOGI("audio after flush");
+        JNIEnv *env = _get_env(ctx);
+        if (env) (*env)->CallVoidMethod(env, ctx->callback_obj, ctx->on_audio_resume);
+    }
     audio_engine_decode(ctx->audio_engine, data->data, data->data_len,
                         (int)data->ct, (int64_t)data->ntp_time_local);
 }
@@ -239,6 +250,9 @@ static void _audio_flush(void *cls) {
     android_callback_ctx_t *ctx = (android_callback_ctx_t *)cls;
     LOGI("audio_flush");
     audio_engine_flush(ctx->audio_engine);
+    __atomic_store_n(&ctx->audio_flushed, 1, __ATOMIC_RELEASE);
+    JNIEnv *env = _get_env(ctx);
+    if (env) (*env)->CallVoidMethod(env, ctx->callback_obj, ctx->on_audio_flush);
 }
 
 static void _audio_stop_coverart_rendering(void *cls) {
@@ -310,50 +324,21 @@ static void _mirror_video_running(void *cls, bool running) {
 static void _register_client(void *cls, const char *device_id, const char *pk_str, const char *name) {
     android_callback_ctx_t *ctx = (android_callback_ctx_t *)cls;
     (void)device_id; (void)name;
-    if (ctx->registered_count >= 16) return;
-    for (int i = 0; i < ctx->registered_count; i++) {
-        if (ctx->registered_keys[i] && strcmp(ctx->registered_keys[i], pk_str) == 0) return;
-    }
-    ctx->registered_keys[ctx->registered_count++] = strdup(pk_str);
-    LOGI("registered client pk (slot %d)", ctx->registered_count);
-    if (ctx->registered_path) {
-        FILE *f = fopen(ctx->registered_path, "a");
-        bool saved = f && fprintf(f, "%s\n", pk_str) > 0;
-        if (f && fclose(f) != 0) saved = false;
-        if (!saved) {
-            LOGW("could not save registered client to %s", ctx->registered_path);
-        }
+    if (!registered_clients_add(&ctx->registered, pk_str)) {
+        LOGW("could not save the paired sender: it must pair again after a restart");
     }
 }
 
 /* Reads the client keys saved by _register_client, so a sender that paired with the PIN once is
    admitted again after the receiver restarts, as on an Apple TV. */
 void android_callbacks_load_registered(android_callback_ctx_t *ctx, const char *path) {
-    free(ctx->registered_path);
-    ctx->registered_path = path ? strdup(path) : NULL;
-    if (!path) return;
-    FILE *f = fopen(path, "r");
-    if (!f) return;
-    char line[1024];
-    while (ctx->registered_count < 16 && fgets(line, sizeof(line), f)) {
-        line[strcspn(line, "\r\n")] = '\0';
-        if (!line[0]) continue;
-        bool known = false;
-        for (int i = 0; i < ctx->registered_count; i++) {
-            if (strcmp(ctx->registered_keys[i], line) == 0) { known = true; break; }
-        }
-        if (!known) ctx->registered_keys[ctx->registered_count++] = strdup(line);
-    }
-    fclose(f);
-    LOGI("loaded %d registered client(s)", ctx->registered_count);
+    registered_clients_load(&ctx->registered, path);
+    LOGI("loaded %d registered client(s)", ctx->registered.count);
 }
 
 static bool _check_register(void *cls, const char *pk_str) {
     android_callback_ctx_t *ctx = (android_callback_ctx_t *)cls;
-    for (int i = 0; i < ctx->registered_count; i++) {
-        if (ctx->registered_keys[i] && strcmp(ctx->registered_keys[i], pk_str) == 0) return true;
-    }
-    return false;
+    return registered_clients_use(&ctx->registered, pk_str);
 }
 
 /* --- AirPlay Video (HLS) playback callbacks --- */
@@ -373,10 +358,11 @@ static const char *_logged_scheme(const char *url) {
 static void _video_play(void *cls, const char *location, const float start_position) {
     android_callback_ctx_t *ctx = (android_callback_ctx_t *)cls;
     LOGI("video_play: %s://" REDACTED " @ %.2fs", _logged_scheme(location), start_position);
+    android_callbacks_update_playback_info(ctx, start_position, 0.0, 0.0f, 0, 0);
     pthread_mutex_lock(&ctx->playback_info_lock);
     ctx->play_ready = 0;
+    ctx->play_loading = 0;
     pthread_mutex_unlock(&ctx->playback_info_lock);
-    android_callbacks_update_playback_info(ctx, start_position, 0.0, 0.0f, 0, 0);
     JNIEnv *env = _get_env(ctx);
     if (!env || !location) return;
     jstring jloc = (*env)->NewStringUTF(env, location);
@@ -385,7 +371,7 @@ static void _video_play(void *cls, const char *location, const float start_posit
 }
 
 /* self-driven senders (macOS) latch their scrubber timeline at /play; hold the response
-   until the player reports ready so that read must carry the real duration */
+   until the player reports ready so that read must carry the real duration, or until the video is over */
 static void _video_wait_ready(void *cls) {
     android_callback_ctx_t *ctx = (android_callback_ctx_t *)cls;
     struct timespec ts;

@@ -11,6 +11,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.annotation.OptIn as AndroidxOptIn
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
@@ -38,10 +39,16 @@ import androidx.compose.ui.input.pointer.pointerInput
 import android.content.Context
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -62,6 +69,7 @@ import io.github.jqssun.airplay.ui.gestures.ServerVolumeState
 import io.github.jqssun.airplay.ui.gestures.ZoomState
 import io.github.jqssun.airplay.viewmodel.DebugInfo
 import io.github.jqssun.airplay.ui.theme.PictureTheme
+import io.github.jqssun.airplay.ui.theme.accentField
 import io.github.jqssun.airplay.viewmodel.MainViewModel
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -590,25 +598,58 @@ fun MainScreen(
         )
     }
 
-    // pin dialog
-    if (pin != null) {
-        AlertDialog(
-            onDismissRequest = { viewModel.dismissPin() },
-            title = { Text(stringResource(R.string.dialog_pin_title)) },
-            text = {
-                Text(
-                    text = pin!!,
-                    style = MaterialTheme.typography.displayMedium,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = { viewModel.dismissPin() }) { Text(stringResource(R.string.btn_ok)) }
-            }
-        )
+    pin?.let {
+        if (isTv()) TvPin(it, viewModel.pref(Prefs.ACCENT).collectAsState().value, viewModel::dismissPin)
+        else PinDialog(it, viewModel::dismissPin)
     }
 
+}
+
+// with the spaces, a screen reader reads the digits one by one and not as a number
+private fun spaced(pin: String) = pin.toList().joinToString(" ")
+
+@Composable
+private fun PinDialog(pin: String, onClose: () -> Unit) = AlertDialog(
+    onDismissRequest = onClose,
+    title = { Text(stringResource(R.string.dialog_pin_title)) },
+    text = {
+        Text(
+            text = pin,
+            style = MaterialTheme.typography.displayMedium,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.fillMaxWidth().semantics { contentDescription = spaced(pin) },
+        )
+    },
+    confirmButton = {
+        TextButton(onClick = onClose) { Text(stringResource(R.string.btn_ok)) }
+    }
+)
+
+/** Dark in every theme, in the colour of the music view without a cover. A window of its own keeps OK away from the buttons under it. */
+@Composable
+private fun TvPin(pin: String, accent: String, onClose: () -> Unit) = Dialog(
+    onDismissRequest = onClose,
+    properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
+) {
+    val focus = remember { FocusRequester() }
+    var focused by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { focus.requestFocusUntilLanded(attempts = 20) { focused } }
+    val field = CoverField(accentField(accent))
+    Column(
+        Modifier.fillMaxSize().background(field.color)
+            .focusRequester(focus).onFocusChanged { focused = it.isFocused }
+            .clickable(interactionSource = null, indication = null, onClickLabel = stringResource(R.string.btn_ok), onClick = onClose)
+            // a new PIN can come while this one shows
+            .semantics { liveRegion = LiveRegionMode.Polite }
+            .padding(edge()),
+        verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(spaced(pin), color = field.content, fontSize = 144.sp, lineHeight = 172.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        Text(
+            stringResource(R.string.pin_hint), color = field.content, fontSize = 28.sp, lineHeight = 36.sp,
+            textAlign = TextAlign.Center, modifier = Modifier.padding(top = 16.dp)
+        )
+    }
 }
 
 /** Nothing is on before the user chooses it, and "No thanks" is as easy as the other button. */

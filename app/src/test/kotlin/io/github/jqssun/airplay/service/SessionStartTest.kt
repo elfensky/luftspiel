@@ -8,12 +8,17 @@ import android.content.pm.PackageManager
 import android.media.AudioManager
 import android.opengl.EGL14
 import android.opengl.EGLSurface
+import androidx.lifecycle.ViewModelProvider
 import androidx.media3.common.MediaMetadata
+import androidx.media3.common.PlaybackParameters
+import androidx.media3.exoplayer.ExoPlayer
 import io.github.jqssun.airplay.AirPlayApp
 import io.github.jqssun.airplay.MainActivity
 import io.github.jqssun.airplay.Prefs
 import io.github.jqssun.airplay.SystemPip
 import io.github.jqssun.airplay.renderer.AirPlayVideoPlayer
+import io.github.jqssun.airplay.viewmodel.MainViewModel
+import java.lang.reflect.Proxy
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
@@ -280,5 +285,98 @@ class SessionStartTest {
         service.onMirrorRunning(true)
         ShadowLooper.idleMainLooper()
         assertEquals(false, service.soundOnly.value)
+    }
+
+    private fun load(picture: Boolean) =
+        ReflectionHelpers.callInstanceMethod<AirPlayVideoPlayer>(service, "getAirPlayVideoPlayer").onMedia!!(MediaMetadata.EMPTY, !picture)
+
+    private fun play(picture: Boolean) {
+        service.onVideoPlay("http://10.0.0.2/a.m3u8", 0f)
+        // the start alone does not say if a picture comes
+        if (service.videoPlaySeq.value > 1) assertNull(opened())
+        load(picture)
+    }
+
+    @Test
+    fun `a second video opens the app again for the same session, but only once`() {
+        service.onConnectionInit()
+        play(picture = true)
+        assertEquals(1L, opened()!!.getLongExtra(AirPlayService.EXTRA_LAUNCHED_FOR_SESSION, 0L))
+        assertNull(opened())
+        play(picture = true)
+        assertEquals(1L, opened()!!.getLongExtra(AirPlayService.EXTRA_LAUNCHED_FOR_SESSION, 0L))
+        // the title of the same video can come later, after the user left again
+        load(picture = true)
+        assertNull(opened())
+    }
+
+    @Test
+    fun `the next song of a stream without a picture does not open the app again`() {
+        service.onConnectionInit()
+        play(picture = false)
+        assertNotNull(opened())
+        repeat(2) {
+            service.onVideoStop()
+            play(picture = false)
+            assertNull(opened())
+        }
+    }
+
+    @Test
+    fun `a second video does not open the app when the setting is off`() {
+        Prefs.LAUNCH_ON_CONNECT.write(service.getSharedPreferences(Prefs.NAME, Context.MODE_PRIVATE), false)
+        service.onConnectionInit()
+        repeat(2) { play(picture = true) }
+        assertNull(opened())
+    }
+
+    /** A player that only knows if it plays: the real one gives up when the test moves the clock. */
+    private fun stillPlayer(): ExoPlayer {
+        var plays = false
+        return Proxy.newProxyInstance(ExoPlayer::class.java.classLoader, arrayOf(ExoPlayer::class.java)) { _, method, args ->
+            if (method.name == "setPlayWhenReady") plays = args[0] as Boolean
+            when (method.returnType) {
+                Boolean::class.java -> method.name == "getPlayWhenReady" && plays
+                Int::class.java -> 0
+                Long::class.java -> 0L
+                Float::class.java -> 0f
+                PlaybackParameters::class.java -> PlaybackParameters.DEFAULT
+                else -> null
+            }
+        } as ExoPlayer
+    }
+
+    @Test
+    @Config(application = AirPlayApp::class)
+    fun `on a TV, a second video after Home comes to the front and plays, and its end closes the app`() {
+        shadowOf(service.packageManager).setSystemFeature(PackageManager.FEATURE_LEANBACK, true)
+        running()
+        ReflectionHelpers.setField(
+            ReflectionHelpers.callInstanceMethod<AirPlayVideoPlayer>(service, "getAirPlayVideoPlayer"), "buildPlayer", { _: Context -> stillPlayer() }
+        )
+        service.onConnectionInit()
+        play(picture = true)
+        val screen = Robolectric.buildActivity(MainActivity::class.java, opened()).setup()
+        val playing = ViewModelProvider(screen.get())[MainViewModel::class.java].videoPlaying
+        ShadowLooper.idleMainLooper(1, TimeUnit.SECONDS)
+        // the question for the notification permission
+        opened()
+        // the user looks at the app: the next video needs no second start
+        play(picture = true)
+        assertNull(opened())
+        ShadowLooper.idleMainLooper(1, TimeUnit.SECONDS)
+        assertTrue(playing.value)
+
+        screen.pause().stop()
+        assertFalse(playing.value)
+        play(picture = true)
+        screen.newIntent(opened()).restart().start().resume()
+        ShadowLooper.idleMainLooper(1, TimeUnit.SECONDS)
+        assertTrue(playing.value)
+
+        assertFalse(wentBack(screen.get()))
+        service.onConnectionDestroy()
+        ShadowLooper.idleMainLooper()
+        assertTrue(wentBack(screen.get()))
     }
 }

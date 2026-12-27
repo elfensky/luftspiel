@@ -57,7 +57,7 @@ The app itself rendered these pictures. The cover is a drawing and the song does
 > [!WARNING]
 > Protected (DRM) content does not play, for example from the Apple TV app.
 
-Known limits: [docs/differences.md](docs/differences.md#known-limits).
+Known limits: [docs/differences.md](docs/differences.md#known-limits). Blurry mirroring from a Mac, or a TCL TV that does not connect: [docs/troubleshooting.md](docs/troubleshooting.md).
 
 ## Music from one app, pictures from another
 
@@ -67,6 +67,18 @@ AirPlay music continues in the background. So a TV with Google Cast can show pic
 2. Cast the photos with Google Cast to the same TV, for example from Immich on a phone.
 
 The music comes from this app, the pictures come from the Google Cast app of the TV. The setting "Run in background" must be on. Seen on a Mi Box S with Plexamp and Immich. Videos in Immich also need Google Cast: over AirPlay the Immich app stays on its loading symbol. A video over Google Cast can stop the music, because both use the sound output. That case is not tested.
+
+## Open for a sender
+
+When a sender starts sound, picture, video or a PIN, Luftspiel opens by itself. From Android 10 this needs the permission "Display over other apps". Without it, you can hear the sound and see no picture. The start screen has a button for this permission while it is missing.
+
+Some devices have no screen for this permission, for example a Fire TV. Then use a computer with ADB:
+
+```bash
+adb shell appops set ren.lav.luftspiel SYSTEM_ALERT_WINDOW allow
+```
+
+To undo it, use `default` in place of `allow`. After the command, leave Luftspiel and open it again: the line on the start screen then goes away.
 
 ## Configure from ADB
 
