@@ -92,12 +92,15 @@ Features:
 - The receiver handles a second event connection and malformed event messages of an AirPlay video: it refuses them and continues to work.
 - Only this device can read the playlists of an AirPlay video. The receiver gives them to its own player through a small web server. Before, that server also answered other devices on the network. The idea comes from [#122](https://github.com/jqssun/android-airplay-server/pull/122) (by Aldiwildan77).
 - When a sender leaves the network during an AirPlay video, the receiver closes its connections after about 5 minutes. Before, they stayed open, and the next video did not start. A paused video stays while the sender is on the network.
-- With the PIN on, a sender that did not pair with the PIN cannot start mirroring or sound. AirPlay video does not check this yet ([roadmap.md](roadmap.md)).
+- With the PIN on, a sender that did not pair with the PIN cannot start mirroring, sound or AirPlay video, and it cannot end or change a session that runs. Before, AirPlay video did not check this. The idea comes from [#122](https://github.com/jqssun/android-airplay-server/pull/122) (by Aldiwildan77).
+- With the PIN on, a new sender cannot end the session of another sender while it asks for the PIN or types it. With "Allow new connections" on, it takes over after the right PIN.
+- The number of wrong PINs has a limit. After 5 wrong PINs, the receiver refuses new PIN entries from that sender for 1 minute, then 2, 4 and so on, to at most 1 hour. After 25 wrong PINs from all senders in 10 minutes, it refuses all new PIN entries until these 10 minutes end. Each time, a new PIN comes on the screen. A sender that paired before does not need a PIN, so the limit does not stop it. A restart of the receiver ends the wait.
 - The app follows the newest UxPlay code, not its releases. Dependabot proposes the newest commit each week, and the tests run on it. The patches in `app/src/main/cpp/patches/UxPlay` are only for what UxPlay does not have.
 
 ## Known limits
 
 - The PIN stops a connection by accident. It is not strong protection against an attacker on the same network.
+- With the PIN on, a video app must prove its pairing on each connection, as Apple devices do, or use the same network address as the paired connection. A sender that does neither gets no AirPlay video. No such sender is known.
 - The receiver remembers at most 16 senders that paired with the PIN. To forget them, clear the app's data in the Android settings.
 - Plex usually converts its music and then sends no title and no cover, so the music view shows "Unknown".
 - The Immich app on an iPhone does not send its videos over AirPlay: it stays on the loading symbol and sends no request to the receiver. Use Google Cast in Immich.

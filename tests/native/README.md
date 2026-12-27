@@ -34,6 +34,12 @@ Coverage includes:
   senders at any IPv4 or IPv6 address and without sockets. It always runs with
   AddressSanitizer. `AIRPLAY_TEST_LOG=1` shows the log of UxPlay.
   - Only this device can read the playlists of an AirPlay video.
+  - With the PIN off, every sender has access, as before.
+  - With the PIN on, a sender that did not pair gets only discovery and pairing,
+    and it cannot end or change a session.
+  - A paired sender has mirroring, sound and video over IPv4 and IPv6, also
+    after a restart without a new PIN.
+  - The limit of wrong PINs, and 1000 pairings with the right PIN.
 - PCM flushing that discards old samples while retaining samples decoded after
   the flush boundary, repeated timeline resets, and adaptive-delay reset.
 
