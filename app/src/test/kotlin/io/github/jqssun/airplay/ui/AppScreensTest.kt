@@ -27,6 +27,7 @@ import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertWidthIsAtLeast
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.isDialog
@@ -200,6 +201,23 @@ class AppScreensTest {
         rule.onNodeWithContentDescription("QR code for the issues page on GitHub").assertIsDisplayed()
         rule.onNodeWithContentDescription("QR code for an email to support").assertIsDisplayed()
         picture("tv-report")
+        keys("rolo")
+        rule.onNodeWithContentDescription("QR code for the issues page on GitHub").performTouchInput { click() }
+        assertNull("a TV must not open a browser", shadowOf(rule.activity).nextStartedActivity)
+    }
+
+    @Test
+    fun `a TV shows a code for the privacy policy`() {
+        remote()
+        start()
+        keys("roddddd")
+        rule.onNodeWithText("Privacy").assertIsFocused()
+        keys("rddo")
+        rule.onNodeWithContentDescription("QR code for the privacy policy").assertIsDisplayed()
+        rule.onNodeWithText("github.com/elfensky/luftspiel/blob/main/docs/privacy.md", substring = true).assertIsDisplayed()
+        picture("tv-privacy")
+        rule.onNodeWithText("Privacy policy").performTouchInput { click() }
+        assertNull("a TV must not open a browser", shadowOf(rule.activity).nextStartedActivity)
     }
 
     // Google allows no small window with a film or music on a TV, so there is no button for it
@@ -287,8 +305,8 @@ class AppScreensTest {
         rule.onNodeWithContentDescription("QR code for the Ko-fi page").assertIsDisplayed()
         rule.onNodeWithText("ko-fi.com/elfensky").assertIsDisplayed()
         picture("tv-donate")
-        // no browser on a TV: the click must not stop the app
         keys("ro")
+        assertNull("a TV must not open a browser", shadowOf(rule.activity).nextStartedActivity)
     }
 
     @Test
