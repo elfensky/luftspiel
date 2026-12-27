@@ -61,6 +61,7 @@ Features:
 - After a seek, the receiver reports the new position from the moment the seek arrives. Before, the first position report after the seek could still hold the old position.
 - A `/scrub` or `/rate` request without a valid number is ignored. It no longer stops the app. Before, any device on the network could stop it with one request.
 - The receiver starts again after an app update, if "Start server at boot" is on. Before, it stayed off until somebody opened the app or restarted the device.
+- On Android 17, the receiver starts after the user allows the local network. Before, the first start of a new installation showed "Error starting server", because Android starts a new app also with the signal of a boot. If Android refuses that start, the app no longer stops.
 - Picture-in-picture starts by itself only with a picture (film or mirroring), on phones and tablets. Before, music gave a black window. A TV has no picture-in-picture: [Google does not allow it there for films and music](https://developer.android.com/training/tv/get-started/multitasking#usage-types).
 - On a TV, a film pauses when the user leaves the app. Music continues.
 - The app no longer closes on devices without picture-in-picture ([#110](https://github.com/jqssun/android-airplay-server/issues/110)).
