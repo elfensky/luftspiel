@@ -251,11 +251,10 @@ fun VideoControlsBottom(
     positionMs: Long,
     durationMs: Long,
     contentScale: VideoContentScale,
-    isPipSupported: Boolean,
     onRotateClick: (() -> Unit)?,
     onLockClick: () -> Unit,
     onContentScaleClick: () -> Unit,
-    onPipClick: () -> Unit,
+    onPipClick: (() -> Unit)?,
     onSeek: (Long) -> Unit,
     onSeekEnd: () -> Unit,
     modifier: Modifier = Modifier,
@@ -330,7 +329,7 @@ fun VideoControlsBottom(
             PlayerButton(onClick = onContentScaleClick) {
                 Icon(contentScale.icon(), contentDescription = stringResource(contentScale.nameRes()))
             }
-            if (isPipSupported) {
+            if (onPipClick != null) {
                 PlayerButton(onClick = onPipClick) {
                     Icon(Icons.Rounded.PictureInPictureAlt, contentDescription = stringResource(R.string.cd_pip))
                 }

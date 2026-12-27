@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.media.AudioManager
 import android.opengl.EGL14
 import android.opengl.EGLSurface
@@ -11,13 +12,16 @@ import androidx.media3.common.MediaMetadata
 import io.github.jqssun.airplay.AirPlayApp
 import io.github.jqssun.airplay.MainActivity
 import io.github.jqssun.airplay.Prefs
+import io.github.jqssun.airplay.SystemPip
 import io.github.jqssun.airplay.renderer.AirPlayVideoPlayer
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -31,6 +35,9 @@ import org.robolectric.util.ReflectionHelpers.ClassParameter
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class)
 class SessionStartTest {
+
+    @get:Rule
+    val systemPip = SystemPip()
 
     private val service by lazy {
         // Robolectric has no EGL, and the renderer reads this constant
@@ -173,6 +180,33 @@ class SessionStartTest {
     @Config(application = AirPlayApp::class)
     fun `previous screen - without a typed PIN the app closes after 2 minutes`() =
         pinOnScreen(Prefs.PREVIOUS, ::wentBack) { ShadowLooper.idleMainLooper(121, TimeUnit.SECONDS) }
+
+    /** The screen finds this service, with a running server. */
+    private fun running() = service.getSharedPreferences(Prefs.NAME, Context.MODE_PRIVATE).also { prefs ->
+        Prefs.AUTO_START.write(prefs, false)
+        shadowOf(service.application).setComponentNameAndServiceForBindService(
+            ComponentName(service, AirPlayService::class.java), service.onBind(Intent())
+        )
+        ReflectionHelpers.getField<MutableStateFlow<AirPlayService.ServerState>>(service, "_serverState").value = AirPlayService.ServerState.RUNNING
+    }
+
+    @Test
+    @Config(application = AirPlayApp::class)
+    fun `previous screen - the end of mirroring on a phone leaves no empty small window`() {
+        shadowOf(service.packageManager).setSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE, true)
+        running()
+        service.onConnectionInit()
+        service.onMirrorRunning(true)
+        service.onVideoSize(1920f, 1080f, 1920f, 1080f)
+        val screen = Robolectric.buildActivity(MainActivity::class.java, opened()).setup().get()
+        ShadowLooper.idleMainLooper(1, TimeUnit.SECONDS)
+        assertTrue(systemPip.params!!.isAutoEnterEnabled)
+        service.onConnectionDestroy()
+        // no time passes: the app leaves the screen before its next look at the service
+        ShadowLooper.idleMainLooper()
+        assertTrue(wentBack(screen))
+        assertFalse(systemPip.params!!.isAutoEnterEnabled)
+    }
 
     @Test
     fun `a signal that comes after the last connection closed opens nothing`() {

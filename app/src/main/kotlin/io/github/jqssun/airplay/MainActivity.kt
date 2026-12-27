@@ -32,12 +32,15 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import io.github.jqssun.airplay.service.AirPlayService
 import io.github.jqssun.airplay.ui.MainScreen
+import io.github.jqssun.airplay.ui.hasPip
+import io.github.jqssun.airplay.ui.isTvDevice
 import io.github.jqssun.airplay.ui.theme.AirPlayTheme
 import io.github.jqssun.airplay.viewmodel.LocalNetworkAccess
 import io.github.jqssun.airplay.viewmodel.MainViewModel
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.launch
@@ -133,11 +136,24 @@ class MainActivity : ComponentActivity() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && _pipSupported) {
             lifecycleScope.launch {
                 repeatOnLifecycle(Lifecycle.State.STARTED) {
-                    combine(
-                        viewModel.serverState, viewModel.connectionCount,
+                    combine<Any, Unit>(
+                        viewModel.serverState, viewModel.connectionCount, viewModel.mirroringActive,
                         viewModel.videoPlaybackActive, viewModel.videoPlaybackAspect,
                         viewModel.videoAspect
-                    ) { _, _, _, _, _ -> }.collect { setPictureInPictureParams(_pipParams()) }
+                    ) { }.collect { setPictureInPictureParams(_pipParams()) }
+                }
+            }
+        }
+
+        // music after a film or a mirror would leave a black small window
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                combine(viewModel.audioOnly, viewModel.mirroringActive, viewModel.videoPlaybackActive) { audio, mirror, film ->
+                    audio && !mirror && !film
+                }.collectLatest { music ->
+                    // a sender that changes from mirroring to a film is without a picture for a moment
+                    delay(3_000)
+                    if (music && isInPip.value) moveTaskToBack(true)
                 }
             }
         }
@@ -213,6 +229,9 @@ class MainActivity : ComponentActivity() {
     private fun _afterSession(svc: AirPlayService, ended: Long, openedForIt: Boolean) {
         // a new sender may have started before this ran
         if (ended == _handledEnd || svc.sessionOpen) return
+        // the picture ended just now: Android must not keep this screen as a black small window when it leaves
+        viewModel.updateFromService()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && _pipSupported) setPictureInPictureParams(_pipParams())
         when (viewModel.pref(Prefs.AFTER_SESSION).value) {
             Prefs.PREVIOUS -> if (openedForIt) moveTaskToBack(true) else return
             Prefs.HOME -> if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED) && !isInPip.value) _goHome() else return
@@ -257,11 +276,7 @@ class MainActivity : ComponentActivity() {
         _refreshForeground()
     }
 
-    // some TV boxes lack the feature, and Android throws on PiP calls there
-    private val _pipSupported by lazy {
-        Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
-            packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)
-    }
+    private val _pipSupported by lazy { hasPip() }
 
     fun enterPip() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || !_pipSupported) return
@@ -279,9 +294,11 @@ class MainActivity : ComponentActivity() {
         return builder.build()
     }
 
+    // only with a picture: music would be a black window
     private fun _shouldAutoPip(): Boolean =
         viewModel.serverState.value == AirPlayService.ServerState.RUNNING &&
-            viewModel.connectionCount.value > 0
+            viewModel.connectionCount.value > 0 &&
+            (viewModel.mirroringActive.value || viewModel.videoPlaybackActive.value)
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
@@ -334,6 +351,8 @@ class MainActivity : ComponentActivity() {
         super.onStop()
         _resumedSinceStop = false
         if (!isChangingConfigurations && !isInPip.value) _dismissAfterSession.value = 0L
+        // Google's rule TV-NP: a film stops when the user leaves the app. Music goes on.
+        if (!isChangingConfigurations && isTvDevice()) viewModel.setVideoPlaying(false)
         // never stop mid-session
         if (!viewModel.pref(Prefs.RUN_IN_BACKGROUND).value && !isChangingConfigurations &&
             viewModel.serverState.value == AirPlayService.ServerState.RUNNING &&

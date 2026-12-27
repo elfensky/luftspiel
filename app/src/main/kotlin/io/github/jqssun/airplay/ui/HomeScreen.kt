@@ -117,7 +117,7 @@ internal fun HomeScreen(
     player: Player?,
     video: @Composable () -> Unit,
     onFullscreen: () -> Unit,
-    onPip: () -> Unit,
+    onPip: (() -> Unit)?,
     onLocalNetwork: () -> Unit,
     onMusicFullscreen: (() -> Unit)?,
     onSettings: () -> Unit,
@@ -156,7 +156,7 @@ internal fun HomeScreen(
             }
             if (running && mirroring && !music) {
                 Pill(stringResource(R.string.cd_fullscreen), onFullscreen, container = container)
-                Pill(stringResource(R.string.cd_pip), onPip, container = container)
+                if (onPip != null) Pill(stringResource(R.string.cd_pip), onPip, container = container)
             }
         }
     }

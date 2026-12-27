@@ -32,6 +32,7 @@ import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -200,6 +201,33 @@ class AppScreensTest {
         rule.onNodeWithContentDescription("QR code for an email to support").assertIsDisplayed()
         picture("tv-report")
     }
+
+    // Google allows no small window with a film or music on a TV, so there is no button for it
+    private fun pipButtons(expected: Int) {
+        shadowOf(rule.activity.packageManager).setSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE, true)
+        viewModel.set(Prefs.AUTO_FULLSCREEN, false)
+        state("mirroringActive", true); state("connectionCount", 1)
+        start()
+        rule.onAllNodesWithText("Picture-in-Picture").assertCountEquals(expected)
+        rule.onNodeWithText("Fullscreen").performClick()
+        rule.onAllNodesWithContentDescription("Picture-in-Picture").assertCountEquals(expected)
+        rule.onNodeWithContentDescription("Exit fullscreen").assertExists()
+        state("mirroringActive", false); state("videoPlaybackActive", true)
+        rule.mainClock.autoAdvance = false
+        // the first frames only build the screen of the film
+        rule.mainClock.advanceTimeBy(1_000)
+        viewModel.showVideoOverlay()
+        rule.mainClock.advanceTimeBy(1_000)
+        rule.onNodeWithContentDescription("Lock controls").assertExists()
+        rule.onAllNodesWithContentDescription("Picture-in-Picture").assertCountEquals(expected)
+    }
+
+    @Test
+    fun `a TV has no button for picture-in-picture`() { remote(); pipButtons(0) }
+
+    @Test
+    @Config(qualifiers = PHONE)
+    fun `a phone has a button for picture-in-picture`() = pipButtons(1)
 
     @Test
     fun `a TV asks once and sends nothing without a yes`() {

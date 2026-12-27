@@ -51,7 +51,6 @@ Built in .10, each tested on the Mi Box S except where a line says otherwise.
 
 Open findings of the .11 and .12 tests, all older than these versions:
 
-- Picture-in-picture during music shows a black window.
 - On a TV, the text of the normal screen is hard to read over the cover.
 - On Android 8 and 9, the system does not start the receiver again after a crash of the app. The receiver stays off the network until the app opens or the device restarts.
 - A request can have a body of any size (UxPlay `http_request.c`), so a sender on the network can fill the memory.

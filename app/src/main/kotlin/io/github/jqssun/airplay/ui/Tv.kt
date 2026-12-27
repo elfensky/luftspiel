@@ -4,6 +4,7 @@ import android.app.UiModeManager
 import android.content.Context
 import android.content.pm.PackageManager
 import android.content.res.Configuration
+import android.os.Build
 import androidx.compose.foundation.border
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -31,6 +32,14 @@ fun Context.isTvDevice(): Boolean =
     packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK) ||
         (getSystemService(Context.UI_MODE_SERVICE) as UiModeManager).currentModeType ==
         Configuration.UI_MODE_TYPE_TELEVISION
+
+/**
+ * Google allows no small window with a film or music on a TV: "any playback of media content, are not allowed".
+ * https://developer.android.com/training/tv/get-started/multitasking#usage-types
+ * Other devices can lack the feature, and Android throws on the calls there.
+ */
+fun Context.hasPip(): Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+    packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE) && !isTvDevice()
 
 @Composable
 fun isTv(): Boolean {
