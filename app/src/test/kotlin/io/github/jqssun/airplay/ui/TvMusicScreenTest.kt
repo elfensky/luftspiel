@@ -14,6 +14,7 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -91,8 +92,10 @@ class TvMusicScreenTest {
         idle(1_500)
     }
 
-    private fun ok() {
-        rule.onRoot().performKeyInput { pressKey(Key.DirectionCenter) }
+    private fun ok() = key(Key.DirectionCenter)
+
+    private fun key(key: Key) {
+        rule.onRoot().performKeyInput { pressKey(key) }
         idle(1_500)
     }
 
@@ -193,13 +196,24 @@ class TvMusicScreenTest {
     @Test
     fun `a key shows the controls without a press, the next one presses, and they go away`() {
         start()
-        ok()
+        key(Key.DirectionUp)
         picture("controls")
         val pressesOfTheWakeKey = playerCalls
         ok()
         idle(6_000)
         rule.onNodeWithContentDescription("Play/Pause").assertDoesNotExist()
         assertEquals(listOf(0, 1), listOf(pressesOfTheWakeKey, playerCalls))
+    }
+
+    // Google's rule TV-PC
+    @Test
+    fun `OK pauses at the first press, and the next OK continues`() {
+        start()
+        ok()
+        rule.onNodeWithContentDescription("Play/Pause").assertIsFocused()
+        assertEquals(1, playerCalls)
+        ok()
+        assertEquals(2, playerCalls)
     }
 
     @Test

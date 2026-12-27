@@ -236,6 +236,7 @@ fun TvMusicScreen(
 
     val field = rememberCoverField(shown.track.coverArt, innerEdge(!shown.coverRight), blend, accent)
     val fieldColor by animateColorAsState(field.color, tween(FADE_MS), label = "field")
+    val playPause: () -> Unit = { player?.run { if (playWhenReady) pause() else play() } }
     // the key that wakes the controls must not also press the button that then gets the focus
     var wakeKey by remember { mutableStateOf<Key?>(null) }
 
@@ -255,6 +256,8 @@ fun TvMusicScreen(
                 controlsVisible = true
                 // a media key also does its own job
                 if (e.key in MEDIA_KEYS) return@onPreviewKeyEvent false
+                // Google's rule TV-PC: OK pauses at the first press
+                if (e.key in OK_KEYS) playPause()
                 wakeKey = e.key
                 true
             }
@@ -299,7 +302,7 @@ fun TvMusicScreen(
                 RoundButton(
                     if (progress.playing) Icons.Default.Pause else Icons.Default.PlayArrow,
                     stringResource(R.string.cd_play_pause),
-                    onPress = { player?.run { if (playWhenReady) pause() else play() } },
+                    onPress = playPause,
                     size = 60.dp,
                     modifier = Modifier.focusRequester(playFocus).onFocusChanged { playFocused = it.isFocused }
                 )

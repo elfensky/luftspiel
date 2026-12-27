@@ -295,6 +295,7 @@ fun MainScreen(
                     } else {
                         handlePlayerKeyEvent(
                             keyEvent = keyEvent,
+                            tv = tv,
                             controlsVisible = overlayVisible,
                             controlsLocked = controlsLocked,
                             isPlayPauseFocused = isPlayPauseFocused,

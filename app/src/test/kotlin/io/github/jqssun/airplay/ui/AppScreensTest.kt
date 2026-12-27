@@ -598,6 +598,34 @@ class AppScreensTest {
         rule.onNodeWithContentDescription("Rotate screen").assertExists()
     }
 
+    /** Plays a film with hidden controls. Returns if it plays after each of three keys: OK, OK, and a long press of OK. */
+    private fun okDuringFilm(): List<Boolean> {
+        state("videoPlaybackActive", true)
+        rule.mainClock.autoAdvance = false
+        start()
+        rule.mainClock.advanceTimeBy(1_000)
+        rule.onNodeWithContentDescription("Lock controls").assertDoesNotExist()
+        return listOf(50L, 50L, 1_500L).map { ms ->
+            // the test sends repeated key events after 0.5 s, as a remote does
+            rule.onRoot().performKeyInput { keyDown(Key.DirectionCenter); advanceEventTime(ms); keyUp(Key.DirectionCenter) }
+            rule.mainClock.advanceTimeBy(1_000)
+            rule.onNodeWithContentDescription("Lock controls").assertExists()
+            viewModel.videoPlaying.value
+        }
+    }
+
+    // Google's rule TV-PC
+    @Test
+    fun `OK pauses a film on a TV at the first press, and the next OK continues`() {
+        remote()
+        assertEquals(listOf(false, true, false), okDuringFilm())
+    }
+
+    @Test
+    @Config(qualifiers = PHONE)
+    fun `the first OK of a keyboard on a phone only shows the controls`() =
+        assertEquals(listOf(true, false, true), okDuringFilm())
+
     // a dialog window made behind the TV home screen stays empty on Android 9, also when the app comes to the front
     @Test
     fun `a PIN that comes in the background opens its dialog only when the app is in front`() {

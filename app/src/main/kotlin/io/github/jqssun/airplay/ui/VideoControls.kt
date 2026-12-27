@@ -441,6 +441,7 @@ fun VideoContentFrame(
 // hidden controls make dpad seek, locked controls only unlock via center
 fun handlePlayerKeyEvent(
     keyEvent: KeyEvent,
+    tv: Boolean,
     controlsVisible: Boolean,
     controlsLocked: Boolean,
     isPlayPauseFocused: Boolean,
@@ -472,13 +473,17 @@ fun handlePlayerKeyEvent(
         Key.MediaRewind -> { viewModel.seekVideoBy(-seekIncrementMs); showControls(); true }
         Key.MediaStop -> { viewModel.stopVideoPlayback(); true }
         Key.DirectionCenter, Key.Enter, Key.NumPadEnter -> {
+            // a long press repeats the key
+            val first = keyEvent.nativeKeyEvent.repeatCount == 0
             when {
                 !controlsVisible -> {
+                    // Google's rule TV-PC: on a TV, OK pauses at the first press
+                    if (tv && first) viewModel.toggleVideoPlayPause()
                     showControls()
                     true
                 }
                 isPlayPauseFocused -> {
-                    viewModel.toggleVideoPlayPause()
+                    if (first) viewModel.toggleVideoPlayPause()
                     showControls()
                     true
                 }
