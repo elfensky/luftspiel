@@ -9,6 +9,7 @@ import android.view.WindowManager
 import androidx.lifecycle.ViewModelProvider
 import androidx.test.core.app.ApplicationProvider
 import io.github.jqssun.airplay.service.AirPlayService
+import io.github.jqssun.airplay.service.SenderQuestion
 import io.github.jqssun.airplay.service.AirPlayService.ServerState
 import io.github.jqssun.airplay.viewmodel.MainViewModel
 import java.lang.reflect.Proxy
@@ -102,13 +103,15 @@ class PlayRulesTest {
         window.attributes.flags and WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON != 0
 
     @Test
-    fun `the screen stays on for a PIN after the sender closed its connection`() {
+    fun `the screen stays on for a PIN or a question after the sender closed its connection`() {
         val screen = open().get()
         assertFalse(screen.keepsScreenOn())
         screen.set("pinCode", "1234")
         assertTrue(screen.keepsScreenOn())
         screen.set("pinCode", null)
         assertFalse(screen.keepsScreenOn())
+        screen.set("question", SenderQuestion(1, "iPhone", "10.0.0.2"))
+        assertTrue(screen.keepsScreenOn())
     }
 
     @Test

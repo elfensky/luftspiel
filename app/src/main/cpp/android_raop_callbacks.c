@@ -69,6 +69,7 @@ void android_callbacks_init(android_callback_ctx_t *ctx, JNIEnv *env, jobject ca
     ctx->on_conn_destroy = (*env)->GetMethodID(env, cls, "onConnectionDestroy", "()V");
     ctx->on_conn_reset = (*env)->GetMethodID(env, cls, "onConnectionReset", "(I)V");
     ctx->on_display_pin = (*env)->GetMethodID(env, cls, "onDisplayPin", "(Ljava/lang/String;)V");
+    ctx->on_ask_sender = (*env)->GetMethodID(env, cls, "onAskSender", "(I[BLjava/lang/String;)V");
     ctx->on_metadata = (*env)->GetMethodID(env, cls, "onMetadata", "([B)V");
     ctx->on_coverart = (*env)->GetMethodID(env, cls, "onCoverArt", "([B)V");
     ctx->on_progress = (*env)->GetMethodID(env, cls, "onProgress", "(JJJ)V");
@@ -219,6 +220,21 @@ static void _display_pin(void *cls, char *pin) {
     jstring jpin = (*env)->NewStringUTF(env, pin);
     (*env)->CallVoidMethod(env, ctx->callback_obj, ctx->on_display_pin, jpin);
     (*env)->DeleteLocalRef(env, jpin);
+}
+
+/* bytes and not a string: the name is any text of an unknown device, and NewStringUTF stops the app on some of it */
+static void _ask_user(void *cls, int id, const char *name, const char *address) {
+    android_callback_ctx_t *ctx = (android_callback_ctx_t *)cls;
+    JNIEnv *env = _get_env(ctx);
+    if (!env) return;
+    jint len = name ? (jint)strnlen(name, 256) : 0;
+    jbyteArray jname = (*env)->NewByteArray(env, len);
+    if (!jname) return;
+    if (len) (*env)->SetByteArrayRegion(env, jname, 0, len, (const jbyte *)name);
+    jstring jaddress = (*env)->NewStringUTF(env, address);
+    (*env)->CallVoidMethod(env, ctx->callback_obj, ctx->on_ask_sender, (jint)id, jname, jaddress);
+    (*env)->DeleteLocalRef(env, jaddress);
+    (*env)->DeleteLocalRef(env, jname);
 }
 
 /* Stubs for less critical callbacks */
@@ -468,6 +484,7 @@ void android_callbacks_fill(raop_callbacks_t *cbs, android_callback_ctx_t *ctx) 
     cbs->audio_get_format = _audio_get_format;
     cbs->mirror_video_running = _mirror_video_running;
     cbs->display_pin = _display_pin;
+    cbs->ask_user = _ask_user;
     cbs->video_set_codec_and_size = _video_set_codec_and_size;
     cbs->on_video_play = _video_play;
     cbs->on_video_wait_ready = _video_wait_ready;

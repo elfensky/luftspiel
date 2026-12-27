@@ -46,6 +46,10 @@ Coverage includes:
   - "Ask for the PIN each time": one PIN for all connections of a session, the
     end of the session, a PIN that works once, and 100 sessions of a sender that
     first sends its saved PIN.
+  - "Ask on this screen": one answer for all connections of a session, the
+    minute after "Allow", the pauses after "Refuse", a video without a name, and
+    the session that runs. One test uses real sockets: other senders get their
+    answers while one waits.
 - The list of paired senders: the 17th sender, a sender in use, and a file that
   cannot be written.
 - A stop of the mirroring while the app holds a frame: the app hears of the stop

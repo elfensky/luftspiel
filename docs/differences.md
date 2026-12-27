@@ -110,6 +110,12 @@ Features:
 - New setting "Ask for the PIN each time", for a shared screen, off by default. The receiver then does not store a sender, and it also asks the senders that it stored before. It keeps those in the file, for when the setting is off again.
   - A sender that typed the PIN has access until its session ends: 1 minute after its last connection closes. This covers all connections of a session (mirroring, sound, video), and an iPad that closes its connection while the user types the PIN.
   - Each PIN works once. An iPhone sends its saved PIN before it asks the user, so a PIN that stays the same would let it in without a question.
+- New setting "Ask on this screen", below "Require PIN", off by default. A new sender waits, and the screen asks "Allow this device?" with the name of the sender. It protects mirroring, sound and AirPlay video.
+  - "Refuse" has the first focus. Back, and no answer in 30 seconds, also mean "Refuse".
+  - "Allow" is for one session: it ends 1 minute after the last connection of the sender closes. The receiver stores nothing, so the next session is a new question. If the sender did not wait for the answer, it can connect again within 1 minute after "Allow".
+  - The session that runs continues while the question is on the screen. Other players pause only after "Allow".
+  - One question at a time. After "Refuse" or no answer, that sender cannot ask for 1 minute, and no sender can ask for 10 seconds.
+  - With "Require PIN" on, the receiver asks for the PIN and not this question. With "Allow new connections" off, it refuses a new sender during a session and does not ask.
 - The receiver comes back after a crash also when Android does not start it again. A job looks about every 15 minutes and starts it, so it can take up to about 30 minutes. This works only while "Run in background" is on. After "Stop" it stays off. After three crashes, each less than a minute after a start, it waits until somebody opens the app. From Android 12, this needs the permission "Display over other apps". The idea comes from [#15](https://github.com/jqssun/android-airplay-server/pull/15) (by guslma).
 - Wi-Fi does not sleep while a sender is connected, so that packets do not arrive late. From Android 14, this works only while the app is on the screen. The standard Android 9 ignores such a request, so it has an effect there only if the maker of the device changed that. The idea comes from [#77](https://github.com/jqssun/android-airplay-server/pull/77) (by sparr0wl).
 - The app follows the newest UxPlay code, not its releases. Dependabot proposes the newest commit each week, and the tests run on it. The patches in `app/src/main/cpp/patches/UxPlay` are only for what UxPlay does not have.
@@ -121,6 +127,9 @@ Features:
 - The receiver remembers at most 16 senders that paired with the PIN. A new sender then replaces the one that was not used for the longest time. The settings can forget all of them, but not one of them: the file holds only keys, no names.
 - With "Ask for the PIN each time" on, a saved PIN that an iPhone sends counts as one wrong PIN. The count starts again after the right PIN.
 - With "Ask for the PIN each time" on, a PIN that is on the screen for two senders works only for the first one. The second one gets a new PIN after its try.
+- "Ask on this screen": the sender chooses its own name, so the name can be false. The question stops a connection by accident, as the PIN does. It is not strong protection against an attacker on the same network.
+- "Ask on this screen": AirPlay video requests contain no name. If a sender starts with a video, the question shows its network address.
+- "Ask on this screen": it is not known how long an iPhone, an iPad or a Mac waits for the answer. The test used a test sender. If the device shows an error before the answer, press "Allow" and connect again within 1 minute.
 - Plex usually converts its music and then sends no title and no cover, so the music view shows "Unknown".
 - The Immich app on an iPhone does not send its videos over AirPlay: it stays on the loading symbol and sends no request to the receiver. Use Google Cast in Immich.
 - Plex on an iPad can stop at a song change: the sender adds the next song with `playlistInsert`, which UxPlay does not support ([roadmap.md](roadmap.md)).

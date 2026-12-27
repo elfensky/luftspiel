@@ -14,10 +14,14 @@ static jobject same(JNIEnv *e, jobject o) { (void)e; return o; }
 static void forget(JNIEnv *e, jobject o) { (void)e; (void)o; }
 static jmethodID method(JNIEnv *e, jclass c, const char *name, const char *type) { (void)e; (void)c; (void)type; return name; }
 static void call(JNIEnv *e, jobject o, jmethodID name, ...) { (void)e; (void)o; strcat(strcat(calls, name), " "); }
+static char name_bytes[1024];
+static jbyteArray new_bytes(JNIEnv *e, jint len) { (void)e; assert(len < 1024); memset(name_bytes, 0, 1024); return name_bytes; }
+static void set_bytes(JNIEnv *e, jbyteArray a, jint from, jint len, const jbyte *b) { (void)e; memcpy((char *)a + from, b, len); }
 static jstring text(JNIEnv *e, const char *s) { (void)e; return (jstring)s; }
 static const struct JNINativeInterface functions = {
     .GetJavaVM = get_jvm, .ExceptionCheck = no_exception, .NewGlobalRef = same, .DeleteGlobalRef = forget,
     .DeleteLocalRef = forget, .GetObjectClass = same, .GetMethodID = method, .CallVoidMethod = call, .NewStringUTF = text,
+    .NewByteArray = new_bytes, .SetByteArrayRegion = set_bytes,
 };
 static const struct JNIInvokeInterface invoke = { .GetEnv = get_env };
 
@@ -105,6 +109,19 @@ static void the_last_report_of_the_old_video_does_not_count_for_the_next(void) {
     answers_within_a_second(httpd);
 }
 
+static void the_name_of_a_sender_is_short_or_empty(void) {
+    calls[0] = 0;
+    char longest[1000];
+    memset(longest, 'x', sizeof(longest));
+    longest[999] = 0;
+    cbs.ask_user(&ctx, 1, longest, "10.0.0.2");
+    expect("onAskSender ");
+    assert(strlen(name_bytes) == 256);
+    cbs.ask_user(&ctx, 2, NULL, "10.0.0.2");
+    expect("onAskSender ");
+    assert(!name_bytes[0]);
+}
+
 int main(void) {
     env = &functions;
     jvm = &invoke;
@@ -115,6 +132,7 @@ int main(void) {
     a_video_that_is_over_before_it_is_ready_ends_the_wait();
     the_end_of_the_last_video_does_not_end_the_wait_of_the_next();
     the_last_report_of_the_old_video_does_not_count_for_the_next();
+    the_name_of_a_sender_is_short_or_empty();
     android_callbacks_destroy(&ctx, &env);
     puts("callbacks: ok");
     return 0;

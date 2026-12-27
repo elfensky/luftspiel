@@ -292,6 +292,16 @@ Java_io_github_jqssun_airplay_bridge_NativeBridge_nativeSetPlist(
     env->ReleaseStringUTFChars(key, key_c);
 }
 
+/* the answer to onAskSender with this id */
+extern "C"
+JNIEXPORT void JNICALL
+Java_io_github_jqssun_airplay_bridge_NativeBridge_nativeAnswerSender(
+        JNIEnv *env, jobject thiz, jlong handle, jint id, jboolean allow) {
+
+    server_ctx_t *ctx = (server_ctx_t *)(intptr_t)handle;
+    if (ctx && ctx->raop) raop_answer_client(ctx->raop, id, allow);
+}
+
 extern "C"
 JNIEXPORT void JNICALL
 Java_io_github_jqssun_airplay_bridge_NativeBridge_nativeSetH265Enabled(

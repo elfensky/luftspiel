@@ -1,0 +1,443 @@
+diff --git a/lib/httpd.c b/lib/httpd.c
+index cdc3de8..868c44a 100644
+--- a/lib/httpd.c
++++ b/lib/httpd.c
+@@ -47,6 +47,7 @@ struct http_connection_s {
+     connection_type_t type;
+     http_request_t *request;
+     int pending_remove;
++    int held;                   /* the request has no answer yet: it goes to conn_request again and again */
+     time_t last_active;
+ };
+ typedef struct http_connection_s http_connection_t;
+@@ -104,6 +105,17 @@ httpd_set_connection_type (httpd_t *httpd, void *user_data, connection_type_t ty
+     return -1;
+ }
+   
++/* conn_request calls this in place of making a response. It gets the same request again after at most about one second.
++   So one client can wait while the only thread serves the others. */
++void
++httpd_hold_request(httpd_t *httpd, void *user_data) {
++    for (int i = 0; i < httpd->max_connections; i++) {
++        if (httpd->connections[i].connected && httpd->connections[i].user_data == user_data) {
++            httpd->connections[i].held = 1;
++        }
++    }
++}
++
+ int
+ httpd_count_connection_type (httpd_t *httpd, connection_type_t type) {
+     int count = 0;
+@@ -222,6 +234,7 @@ httpd_remove_connection(httpd_t *httpd, http_connection_t *connection, int sock_
+         logger_log(httpd->logger, LOGGER_DEBUG, "connection removal was requested");
+         connection->pending_remove = 0;
+     }
++    connection->held = 0;
+     if (connection->request) {
+         http_request_destroy(connection->request);
+         connection->request = NULL;
+@@ -410,6 +423,7 @@ httpd_thread(void *arg)
+         struct timeval tv;
+         int nfds = 0;
+         int nfds_set = 0;
++        int held = 0;
+         time_t now = time(NULL);
+ 
+         MUTEX_LOCK(httpd->run_mutex);
+@@ -458,6 +472,10 @@ httpd_thread(void *arg)
+                 httpd_remove_connection(httpd, connection, 0);
+                 continue;
+             }
++            if (connection->held) {
++                held++;
++                continue;
++            }
+             socket_fd = connection->socket_fd;
+             FD_SET(socket_fd, &rfds);
+             if (nfds <= socket_fd) {
+@@ -466,7 +484,7 @@ httpd_thread(void *arg)
+         }
+ 
+         nfds_set = select(nfds, &rfds, NULL, NULL, &tv);
+-        if (nfds_set == 0) {
++        if (nfds_set == 0 && !held) {
+             /* Timeout happened */
+             continue;
+         } else if (nfds_set == -1) {
+@@ -503,6 +521,17 @@ httpd_thread(void *arg)
+             if (!connection->connected) {
+                 continue;
+             }
++            if (connection->held) {
++                char next;
++                int ret = (int) recv(connection->socket_fd, &next, 1, MSG_PEEK | MSG_DONTWAIT);
++                if (ret == 0 || (ret == -1 && errno != EAGAIN && errno != EWOULDBLOCK && errno != EINTR)) {
++                    /* the client did not wait */
++                    httpd_remove_connection(httpd, connection, 0);
++                    continue;
++                }
++                connection->held = 0;
++                goto handle_request;
++            }
+             if (!FD_ISSET(connection->socket_fd, &rfds)) {
+                 continue;
+             }
+@@ -602,6 +631,7 @@ httpd_thread(void *arg)
+                 continue;
+             }
+ 
++            handle_request:
+             /* If request is finished, process and deallocate */
+             if (http_request_is_complete(connection->request)) {
+                 http_response_t *response = NULL;
+@@ -615,6 +645,9 @@ httpd_thread(void *arg)
+                                connection->socket_fd, i, method, url, protocol);
+                 }
+                 httpd->callbacks.conn_request(connection->user_data, connection->request, &response);
++                if (connection->held) {
++                    continue;
++                }
+  
+                 if (response) {
+                     int datalen = 0;
+diff --git a/lib/httpd.h b/lib/httpd.h
+index 3c0363c..9cfde48 100644
+--- a/lib/httpd.h
++++ b/lib/httpd.h
+@@ -41,6 +41,7 @@ bool httpd_nohold(httpd_t *httpd);
+ void httpd_remove_known_connections(httpd_t *httpd);
+ void httpd_remove_connections_by_type(httpd_t *httpd, connection_type_t type);
+ 
++void httpd_hold_request(httpd_t *httpd, void *user_data);
+ int httpd_set_connection_type (httpd_t *http, void *user_data, connection_type_t type);
+ int httpd_count_connection_type (httpd_t *http, connection_type_t type);
+ int httpd_get_connection_socket (httpd_t *httpd, void *user_data);
+diff --git a/lib/raop.c b/lib/raop.c
+index 91c175f..9475e21 100644
+--- a/lib/raop.c
++++ b/lib/raop.c
+@@ -19,6 +19,7 @@
+ #include <string.h>
+ #include <assert.h>
+ #include <time.h>
++#include <plist/plist.h>
+ 
+ #include "raop.h"
+ #include "raop_rtp.h"
+@@ -54,6 +55,11 @@ static void plist_mem_free(void *ptr) {
+ #define PIN_SESSION_SECONDS 60              /* pin_each_time: a session ends this long after its last connection */
+ #define PIN_CLIENT_PK_SIZE 48               /* a public key as base64 string */
+ 
++/* limits of "ask": the user accepts each new client on the screen */
++#define ASK_SECONDS 35                      /* the app itself refuses after 30: this is for an app that gives no answer */
++#define ASK_PAUSE_SECONDS 10                /* no question of any client after "Refuse" ... */
++#define ASK_CLIENT_PAUSE_SECONDS 60         /* ... and none of the refused one */
++
+ typedef struct pin_sender_s {
+     unsigned char address[16];
+     int address_len;                        /* 0: not used */
+@@ -63,7 +69,7 @@ typedef struct pin_sender_s {
+     uint64_t paused_until;
+ } pin_sender_t;
+ 
+-/* pin_each_time: a client that typed the PIN, at one of its addresses */
++/* pin_each_time and ask: a client that typed the PIN or that the user accepted, at one of its addresses */
+ typedef struct pin_session_s {
+     char client_pk[PIN_CLIENT_PK_SIZE];
+     unsigned char address[16];
+@@ -118,6 +124,15 @@ struct raop_s {
+     /* a paired client has access until its session ends, and each PIN works once */
+     bool pin_each_time;
+     pin_session_t pin_sessions[PIN_SENDERS];
++
++    /* the user accepts each new client on the screen: the answer opens one of the sessions above. Not together with a PIN */
++    bool ask;
++    pin_session_t ask_client;               /* the client of the last question, last_seen: when it was asked */
++    int ask_id;
++    bool ask_open;                          /* the question has no answer yet */
++    uint64_t ask_paused_until;
++    uint64_t ask_answered_at;               /* these two come from another thread */
++    int ask_answer;                         /* 2 * ask_id, + 1: accepted */
+   
+      /* public key as string */
+     char pk_str[2*ED25519_KEY_SIZE + 1];
+@@ -166,8 +181,8 @@ struct raop_conn_s {
+     bool pin_key_ok;
+     bool pair_verified;
+     bool address_paired;     /* an AirPlay video connection accepted by the address of a paired client */
+-    char client_pk[PIN_CLIENT_PK_SIZE];     /* pin_each_time: the key of the running pair-verify */
+-    pin_session_t *pin_session;             /* pin_each_time: this connection keeps that session open */
++    char client_pk[PIN_CLIENT_PK_SIZE];     /* pin_each_time and ask: the key of the running pair-verify */
++    pin_session_t *pin_session;             /* pin_each_time and ask: this connection keeps that session open */
+     bool registration_pending;
+     bool have_active_remote;
+     sdp_t *sdp;
+@@ -194,29 +209,34 @@ pin_now(void) {
+     return (uint64_t) ts.tv_sec;
+ }
+ 
+-/* the entry for the address of this connection. If there is none: NULL, or with "add" a new one in place of the oldest */
++/* the entry for this address. If there is none: NULL, or with "add" a new one in place of the oldest */
+ static pin_sender_t *
+-pin_sender(pin_sender_t *list, raop_conn_t *conn, bool add) {
++pin_sender_at(pin_sender_t *list, const unsigned char *address, int address_len, unsigned int zone_id, bool add) {
+     pin_sender_t *oldest = list;
+     for (int i = 0; i < PIN_SENDERS; i++) {
+-        if (list[i].address_len == conn->remotelen && list[i].zone_id == conn->zone_id &&
+-            !memcmp(list[i].address, conn->remote, conn->remotelen)) {
++        if (list[i].address_len == address_len && list[i].zone_id == zone_id &&
++            !memcmp(list[i].address, address, address_len)) {
+             return &list[i];
+         }
+         if (list[i].last_seen < oldest->last_seen) {
+             oldest = &list[i];
+         }
+     }
+-    if (!add || conn->remotelen <= 0 || conn->remotelen > (int) sizeof(oldest->address)) {
++    if (!add || address_len <= 0 || address_len > (int) sizeof(oldest->address)) {
+         return NULL;
+     }
+     memset(oldest, 0, sizeof(*oldest));
+-    memcpy(oldest->address, conn->remote, conn->remotelen);
+-    oldest->address_len = conn->remotelen;
+-    oldest->zone_id = conn->zone_id;
++    memcpy(oldest->address, address, address_len);
++    oldest->address_len = address_len;
++    oldest->zone_id = zone_id;
+     return oldest;
+ }
+ 
++static pin_sender_t *
++pin_sender(pin_sender_t *list, raop_conn_t *conn, bool add) {
++    return pin_sender_at(list, conn->remote, conn->remotelen, conn->zone_id, add);
++}
++
+ /* the client on this connection proved that it has a paired key */
+ static void
+ pin_remember_address(raop_conn_t *conn) {
+@@ -289,7 +309,7 @@ pin_session_open(raop_conn_t *conn, const char *client_pk) {
+ 
+ static bool
+ pin_address_is_paired(raop_conn_t *conn) {
+-    if (conn->raop->pin_each_time) {
++    if (conn->raop->pin_each_time || conn->raop->ask) {
+         pin_session_t *session = pin_session_find(conn, NULL);
+         if (session) {
+             pin_session_enter(conn, session);
+@@ -376,6 +396,118 @@ request_is_pin_entry(const char *url) {
+     return !strcmp(url, "/pair-pin-start") || !strcmp(url, "/pair-setup-pin");
+ }
+ 
++/* the key that this connection must prove in the next step of pair-verify */
++static void
++pin_set_client_pk(raop_conn_t *conn, const unsigned char *pk) {
++    char *pk64 = NULL;
++    ed25519_pk_to_base64(pk, &pk64);
++    snprintf(conn->client_pk, sizeof(conn->client_pk), "%s", pk64);
++    free(pk64);
++}
++
++/* opens a session for the client of the question, or starts the pause after "Refuse". No answer is "Refuse" */
++static void
++ask_take_answer(raop_t *raop) {
++    if (!raop->ask_open) {
++        return;
++    }
++    pin_session_t *client = &raop->ask_client;
++    uint64_t when = pin_now();
++    int answer = __atomic_load_n(&raop->ask_answer, __ATOMIC_ACQUIRE);
++    bool answered = (answer / 2 == raop->ask_id);
++    if (answered) {
++        when = raop->ask_answered_at;
++    } else if (when - client->last_seen < ASK_SECONDS) {
++        return;
++    }
++    raop->ask_open = false;
++    if (answered && answer % 2) {
++        /* there are fewer connections than entries, so one entry has none */
++        pin_session_t *session = NULL;
++        for (int i = 0; i < PIN_SENDERS; i++) {
++            pin_session_t *entry = &raop->pin_sessions[i];
++            if (!entry->connections && (!session || entry->last_seen < session->last_seen)) {
++                session = entry;
++            }
++        }
++        if (session) {
++            *session = *client;
++            session->last_seen = when;
++        }
++        return;
++    }
++    raop->ask_paused_until = when + ASK_PAUSE_SECONDS;
++    pin_sender_t *sender = pin_sender_at(raop->pin_wrong, client->address, client->address_len, client->zone_id, true);
++    if (sender) {
++        sender->last_seen = when;
++        sender->paused_until = when + ASK_CLIENT_PAUSE_SECONDS;
++    }
++}
++
++/* The user accepted this client: the connection is then a part of its session. A client that proved a key is known by
++   that key. Only the address is known of a client that does not pair, and only when it wants more than discovery. */
++static bool
++ask_is_accepted(raop_conn_t *conn, bool public) {
++    ask_take_answer(conn->raop);
++    if (conn->pin_session) {
++        return true;
++    }
++    if (conn->pair_verified) {
++        if (pin_session_find(conn, conn->client_pk)) {
++            pin_session_open(conn, conn->client_pk);
++        }
++    } else if (!public) {
++        pin_session_enter(conn, pin_session_find(conn, NULL));
++    }
++    return conn->pin_session != NULL;
++}
++
++/* True: the client must wait for the answer of the user. There is one question at a time, all other clients are refused */
++static bool
++ask_must_wait(raop_conn_t *conn, http_request_t *request) {
++    raop_t *raop = conn->raop;
++    pin_session_t *client = &raop->ask_client;
++    const char *client_pk = conn->pair_verified ? conn->client_pk : "";
++    if (raop->ask_open) {
++        return (*client_pk && !strcmp(client->client_pk, client_pk)) ||
++               (client->address_len == conn->remotelen && client->zone_id == conn->zone_id &&
++                !memcmp(client->address, conn->remote, conn->remotelen));
++    }
++    uint64_t now = pin_now();
++    pin_sender_t *sender = pin_sender(raop->pin_wrong, conn, false);
++    if (now < raop->ask_paused_until || (sender && now < sender->paused_until) || !raop->callbacks.ask_user ||
++        conn->remotelen <= 0 || conn->remotelen > (int) sizeof(client->address)) {
++        return false;
++    }
++    memset(client, 0, sizeof(*client));
++    snprintf(client->client_pk, sizeof(client->client_pk), "%s", client_pk);
++    memcpy(client->address, conn->remote, conn->remotelen);
++    client->address_len = conn->remotelen;
++    client->zone_id = conn->zone_id;
++    client->last_seen = now;
++    raop->ask_id++;
++    raop->ask_open = true;
++
++    /* only SETUP has the name */
++    char *name = NULL;
++    plist_t root = NULL;
++    int len = 0;
++    const char *data = http_request_get_data(request, &len);
++    if (data && len > 0) {
++        plist_from_bin(data, len, &root);
++    }
++    plist_t name_node = plist_dict_get_item(root, "name");
++    if (PLIST_IS_STRING(name_node)) {
++        plist_get_string_val(name_node, &name);
++    }
++    char address[40] = { '\0' };
++    utils_ipaddress_to_string(conn->remotelen, conn->remote, conn->zone_id, address, (int) sizeof(address));
++    raop->callbacks.ask_user(raop->callbacks.cls, raop->ask_id, name, address);
++    plist_mem_free(name);
++    plist_free(root);
++    return true;
++}
++
+ /* discovery and pairing: all that a client needs before it has proved a paired key */
+ static bool
+ request_is_public(const char *method, const char *url, const char *protocol) {
+@@ -554,14 +686,23 @@ conn_request(void *ptr, http_request_t *request, http_response_t **response) {
+ 
+     /* With a PIN, a client has access after pair-verify with a paired key on the same connection. Apple clients do that
+        also on each AirPlay video connection. Some clients do not, so the address of a paired client is enough there. */
+-    bool trusted = !raop->use_pin || hls_request || conn->pair_verified;
++    bool public = request_is_public(method, url, protocol) ||
++        (raop->ask && !strcmp(url, "/fp-setup"));     /* before the SETUP with the name of the client */
++    bool trusted = hls_request || (raop->ask ? ask_is_accepted(conn, public) : !raop->use_pin || conn->pair_verified);
+     if (!trusted && !cseq && !strcmp(protocol, "HTTP/1.1")) {
+         if (!conn->address_paired) {
+             conn->address_paired = pin_address_is_paired(conn);
+         }
+         trusted = conn->address_paired;
+     }
+-    if (!trusted && !request_is_public(method, url, protocol)) {
++    if (!trusted && !public) {
++        /* ask only when the client wants to start, and only if it could then replace a running session */
++        if (raop->ask && (!strcmp(method, "SETUP") || !strcmp(url, "/reverse") || !strcmp(url, "/play")) &&
++            (httpd_nohold(raop->httpd) || !httpd_count_connection_type(raop->httpd, CONNECTION_TYPE_RAOP)) &&
++            ask_must_wait(conn, request)) {
++            httpd_hold_request(raop->httpd, conn);
++            return;
++        }
+         logger_log(raop->logger, LOGGER_INFO, "refusing %s: the client is not paired", method);
+         *response = http_response_create();
+         if (!strcmp(protocol, "RTSP/1.0")) {
+@@ -1086,6 +1227,8 @@ int raop_set_plist(raop_t *raop, const char *plist_item, const int value) {
+         raop->use_pin = true;
+     } else if (strcmp(plist_item, "pin_each_time") == 0) {
+         raop->pin_each_time = (value > 0 ? true : false);
++    } else if (strcmp(plist_item, "ask") == 0) {
++        raop->ask = (value > 0 ? true : false);
+     } else if (strcmp(plist_item, "hls") == 0) {
+         raop->hls_support = (value > 0 ? true : false);
+     } else {
+@@ -1094,6 +1237,13 @@ int raop_set_plist(raop_t *raop, const char *plist_item, const int value) {
+     return retval;
+ }
+ 
++void
++raop_answer_client(raop_t *raop, int id, bool accept) {
++    assert(raop);
++    raop->ask_answered_at = pin_now();
++    __atomic_store_n(&raop->ask_answer, 2 * id + (accept ? 1 : 0), __ATOMIC_RELEASE);
++}
++
+ void
+ raop_set_port(raop_t *raop, unsigned short port) {
+     assert(raop);
+diff --git a/lib/raop.h b/lib/raop.h
+index 2706d2e..ebec344 100644
+--- a/lib/raop.h
++++ b/lib/raop.h
+@@ -112,6 +112,9 @@ struct raop_callbacks_s {
+     void  (*display_pin) (void *cls, char * pin);
+     void  (*register_client) (void *cls, const char *device_id, const char *pk_str, const char *name);
+     bool  (*check_register) (void *cls, const char *pk_str);
++    /* "ask": the client waits until raop_answer_client() has the answer of the user. The name comes from the client,
++       it can be false, and it is NULL if there is none. */
++    void  (*ask_user) (void *cls, int id, const char *name, const char *address);
+     const char*  (*passwd) (void *cls, int *len);
+     void  (*export_dacp) (void *cls, const char *active_remote, const char *dacp_id);
+     /* for HLS video player controls */
+@@ -154,6 +157,8 @@ RAOP_API int raop_start_httpd(raop_t *raop, unsigned short *port);
+ RAOP_API int raop_is_running(raop_t *raop);
+ RAOP_API void raop_stop_httpd(raop_t *raop);
+ RAOP_API void raop_set_dnssd(raop_t *raop, dnssd_t *dnssd);
++/* from any thread */
++RAOP_API void raop_answer_client(raop_t *raop, int id, bool accept);
+ RAOP_API void raop_destroy(raop_t *raop);
+ RAOP_API void raop_remove_known_connections(raop_t * raop);
+ RAOP_API void raop_remove_hls_connections(raop_t * raop);
+diff --git a/lib/raop_handlers.h b/lib/raop_handlers.h
+index 3f3ba1a..27eb4f9 100644
+--- a/lib/raop_handlers.h
++++ b/lib/raop_handlers.h
+@@ -541,6 +541,9 @@ raop_handler_pairverify(raop_conn_t *conn,
+             logger_log(raop->logger, LOGGER_ERR, "Error getting ED25519 signature");
+         }
+ 
++        if (raop->ask) {
++            pin_set_client_pk(conn, data + 4 + X25519_KEY_SIZE);
++        }
+         if (raop->use_pin) {
+             /* In PIN mode, the client key must either have been delivered by a successful
+              * pair-setup-pin (SRP) on this connection, or be a registered (-reg) client key.
+@@ -548,10 +551,7 @@ raop_handler_pairverify(raop_conn_t *conn,
+             const unsigned char *pk = data + 4 + X25519_KEY_SIZE;
+             bool authorized_key = pairing_session_check_pin_paired_key(conn->session, pk);
+             if (raop->pin_each_time) {
+-                char *pk64 = NULL;
+-                ed25519_pk_to_base64(pk, &pk64);
+-                snprintf(conn->client_pk, sizeof(conn->client_pk), "%s", pk64);
+-                free(pk64);
++                pin_set_client_pk(conn, pk);
+                 authorized_key = authorized_key || pin_session_find(conn, conn->client_pk);
+             } else if (!authorized_key) {
+                 authorized_key = true;

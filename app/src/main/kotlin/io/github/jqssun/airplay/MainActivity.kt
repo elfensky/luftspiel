@@ -124,7 +124,7 @@ class MainActivity : ComponentActivity() {
 
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
-                combine(viewModel.pref(Prefs.KEEP_SCREEN_ON), viewModel.connectionCount, viewModel.pinCode) { keep, _, _ ->
+                combine(viewModel.pref(Prefs.KEEP_SCREEN_ON), viewModel.connectionCount, viewModel.pinCode, viewModel.question) { keep, _, _, _ ->
                     keep && _inUse
                 }.collect { on ->
                     if (on) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -349,8 +349,8 @@ class MainActivity : ComponentActivity() {
         isInPip.value = inPip
     }
 
-    // an iPhone or iPad closes its connection while the user types the PIN
-    private val _inUse get() = viewModel.connectionCount.value > 0 || viewModel.pinCode.value != null
+    // an iPhone or iPad closes its connection while the user types the PIN, and perhaps before the user answers a question
+    private val _inUse get() = viewModel.connectionCount.value > 0 || viewModel.pinCode.value != null || viewModel.question.value != null
 
     override fun onStop() {
         super.onStop()

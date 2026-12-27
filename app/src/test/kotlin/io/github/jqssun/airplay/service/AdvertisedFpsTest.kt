@@ -39,7 +39,11 @@ class ShadowNativeBridge {
     fun nativeSetPlist(handle: Long, key: String, value: Int) {
         if (key == "maxFPS") maxFps = value
         if (key == "pin_each_time") pinEachTime = value
+        if (key == "ask") ask = value
     }
+
+    @Implementation
+    fun nativeAnswerSender(handle: Long, id: Int, allow: Boolean) { answers += id to allow }
 
     @Implementation
     fun nativeStop(handle: Long) = onStop()
@@ -55,6 +59,8 @@ class ShadowNativeBridge {
         var maxFps = 0
         var refreshRate = 0
         var pinEachTime = -1
+        var ask = -1
+        val answers = mutableListOf<Pair<Int, Boolean>>()
         var onStop = {}
 
         @JvmStatic

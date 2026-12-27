@@ -22,7 +22,7 @@ static int fake_clock(clockid_t id, struct timespec *ts) {
 static raop_t *raop;
 
 /* what the app sees */
-static struct { int plays, stops, resets, pins, dacp; char pin[8]; } seen;
+static struct { int plays, stops, resets, pins, dacp; char pin[8]; int questions, id; char name[300], address[64]; } seen;
 static char known[64][64];
 static int known_count;
 
@@ -37,6 +37,12 @@ static double on_volume(void *c) { return 0; }
 static void on_dacp(void *c, const char *remote, const char *id) { seen.dacp++; }
 static void on_info(void *c, playback_info_t *i) { memset(i, 0, sizeof(*i)); i->duration = 100; i->position = 1; }
 static void on_pin(void *c, char *pin) { seen.pins++; snprintf(seen.pin, sizeof(seen.pin), "%s", pin); }
+static void on_question(void *c, int id, const char *name, const char *address) {
+    seen.questions++;
+    seen.id = id;
+    snprintf(seen.name, sizeof(seen.name), "%s", name ? name : "(none)");
+    snprintf(seen.address, sizeof(seen.address), "%s", address);
+}
 static bool is_known(void *c, const char *pk) {
     for (int i = 0; i < known_count; i++) if (!strcmp(known[i], pk)) return true;
     return false;
@@ -53,13 +59,14 @@ static char keyfile[1024];
 static dnssd_t *dnssd;
 
 static bool each_time;  /* "Ask for the PIN each time" */
+static bool question;   /* "Ask on this screen" */
 
 static void start(bool pin, bool nohold) {
     raop_callbacks_t cb = {
         .audio_process = on_audio, .video_process = on_video, .video_reset = on_reset, .display_pin = on_pin,
         .audio_set_client_volume = on_volume, .export_dacp = on_dacp, .on_video_play = on_play, .on_video_stop = on_stop,
         .on_video_scrub = on_number, .on_video_rate = on_number, .on_video_wait_ready = on_wait,
-        .on_video_acquire_playback_info = on_info, .conn_feedback = on_wait, .audio_flush = on_wait,
+        .on_video_acquire_playback_info = on_info, .ask_user = on_question, .conn_feedback = on_wait, .audio_flush = on_wait,
     };
     /* as android_callbacks_fill does */
     if (pin) { cb.register_client = on_register; cb.check_register = is_known; }
@@ -74,6 +81,7 @@ static void start(bool pin, bool nohold) {
     CHECK(raop_init2(raop, nohold, "AA:BB:CC:DD:EE:FF", keyfile) == 0);
     if (pin) raop_set_plist(raop, "pin", 11234);    /* as nativeInit does, there with a random PIN */
     CHECK(raop_set_plist(raop, "pin_each_time", each_time) == 0);
+    CHECK(raop_set_plist(raop, "ask", question) == 0);
     int err = 0;
     dnssd = dnssd_init("Test", 4, "\xAA\xBB\xCC\xDD\xEE\xFF", 6, pin, &err);
     CHECK(dnssd);
@@ -120,6 +128,8 @@ static void leave(conn_p c) { httpd_remove_connection(raop->httpd, c, 0); }
 static char body[65536];
 static int body_len;
 
+#define HELD -1     /* no answer yet: the user must answer first */
+
 /* sends one request and returns the status, 0 without an answer */
 static int ask(conn_p c, const char *line, const char *headers, const void *data, int len) {
     static char text[8192];
@@ -132,6 +142,11 @@ static int ask(conn_p c, const char *line, const char *headers, const void *data
     http_response_t *response = NULL;
     raop->httpd->callbacks.conn_request(c->user_data, request, &response);
     http_request_destroy(request);
+    if (c->held) {      /* httpd_thread gives the request again. Here, the test does it */
+        CHECK(!response);
+        c->held = 0;
+        return HELD;
+    }
     int status = 0;
     body_len = 0;
     if (response) {
@@ -694,6 +709,270 @@ static void many_pairings(void) {
     PASS("1000 pairings with the right PIN: no refusal and no pause");
 }
 
+/* ---- "Ask on this screen" ---- */
+
+static void answer(bool accept) { raop_answer_client(raop, seen.id, accept); }
+
+/* the first SETUP of a client, which has its name */
+static int setup_as(conn_p c, const char *name) {
+    plist_t dict = plist_new_dict();
+    char *data;
+    uint32_t len;
+    if (name) plist_dict_set_item(dict, "name", plist_new_string(name));
+    plist_to_bin(dict, &data, &len);
+    int status = ask(c, "SETUP rtsp://192.0.2.1/1 RTSP/1.0", CSEQ, data, len);
+    plist_mem_free(data);
+    plist_free(dict);
+    return status;
+}
+
+/* a client up to its SETUP: it can pair and prepare without an answer */
+static conn_p paired(const char *ip, sender_t *s) {
+    conn_p c = from(ip);
+    CHECK(info(c) == 200 && verify(c, s, RAOP) && ask(c, "POST /fp-setup RTSP/1.0", CSEQ, NULL, 0) == 400);
+    return c;
+}
+
+static void the_user_accepts(void) {
+    sender_t phone = new_sender("11:11:11:11:11:11");
+    start(false, true);
+    conn_p c = paired("192.0.2.10", &phone);
+    CHECK(seen.questions == 0 && c->type == CONNECTION_TYPE_UNKNOWN);   /* a client that only looks makes no question */
+    CHECK(setup_as(c, "Anna's iPhone") == HELD && seen.questions == 1);
+    CHECK(!strcmp(seen.name, "Anna's iPhone") && !strcmp(seen.address, "192.0.2.10"));
+    now_s += 29;
+    CHECK(setup_as(c, "Anna's iPhone") == HELD && seen.questions == 1);
+    answer(true);
+    CHECK(setup_as(c, "Anna's iPhone") == 200 && c->type == CONNECTION_TYPE_RAOP);
+
+    /* sound and video of the same session, also over IPv6 and hours later */
+    now_s += 3 * 3600;
+    conn_p video = from("fe80::10"), events = from("192.0.2.10");
+    CHECK(verify(video, &phone, VIDEO) && play(video, FILM) == 200);
+    CHECK(ask(events, "POST /reverse HTTP/1.1", SESSION, NULL, 0) == 101);
+    leave(c); leave(video); leave(events);
+    now_s += 59;
+    c = paired("192.0.2.10", &phone);
+    CHECK(setup_as(c, "x") == 200);
+    leave(c);
+    now_s += 60;
+    c = paired("192.0.2.10", &phone);
+    CHECK(seen.questions == 1 && setup_as(c, NULL) == HELD && seen.questions == 2 && !strcmp(seen.name, "(none)"));
+    stop();
+    PASS("ask: \"Allow\" opens one session, for all its connections, and a new session is a new question");
+}
+
+/* an Apple client can end its connection before the user answers */
+static void the_client_does_not_wait(void) {
+    sender_t phone = new_sender("11:11:11:11:11:11"), other = new_sender("22:22:22:22:22:22");
+    for (int late = 0; late < 2; late++) {
+        start(false, true);
+        conn_p c = paired("192.0.2.10", &phone);
+        CHECK(setup_as(c, "A") == HELD);
+        leave(c);
+        now_s += 20;
+        answer(true);
+        now_s += late ? 60 : 59;
+        c = paired("fe80::10", &phone);
+        CHECK(setup_as(c, "A") == (late ? HELD : 200) && seen.questions == 1 + late);
+        if (!late) {
+            leave(c);
+            c = paired("192.0.2.20", &other);                   /* the answer is only for the client of the question */
+            CHECK(setup_as(c, "B") == HELD);
+        }
+        stop();
+    }
+    PASS("ask: a client that left before \"Allow\" is accepted for 1 minute");
+}
+
+static void the_user_refuses(void) {
+    sender_t phone = new_sender("11:11:11:11:11:11"), other = new_sender("22:22:22:22:22:22");
+    for (int silent = 0; silent < 2; silent++) {                /* silent: the app gives no answer at all */
+        start(false, true);
+        conn_p c = paired("192.0.2.10", &phone), second = paired("192.0.2.20", &other);
+        CHECK(setup_as(c, "A") == HELD);
+        CHECK(setup_as(second, "B") == 401 && seen.questions == 1 && !strcmp(seen.name, "A"));  /* one question at a time */
+        if (silent) now_s += 35; else answer(false);
+        CHECK(setup_as(c, "A") == 401 && c->type == CONNECTION_TYPE_UNKNOWN);
+        CHECK(play(from("192.0.2.10"), FILM) == 403);
+        CHECK(setup_as(second, "B") == 401);
+        now_s += 10;
+        CHECK(setup_as(c, "A") == 401 && seen.questions == 1);
+        CHECK(setup_as(second, "B") == HELD && seen.questions == 2 && !strcmp(seen.name, "B"));
+        raop_answer_client(raop, seen.id - 1, true);            /* a late answer to the first question does nothing */
+        CHECK(setup_as(second, "B") == HELD);
+        answer(true);
+        CHECK(setup_as(second, "B") == 200);
+        now_s += 50;
+        CHECK(setup_as(c, "A") == HELD && seen.questions == 3);
+        CHECK(second->connected && seen.plays == 0);
+        stop();
+    }
+
+    /* many devices that try all the time, for an hour */
+    start(false, true);
+    for (int second = 0; second < 3600; second++, now_s++) {
+        for (int i = 0; i < 40; i++) {
+            char ip[32];
+            snprintf(ip, sizeof(ip), "192.0.2.%d", 100 + i);
+            conn_p c = from(ip);
+            int before = seen.questions;
+            int status = i % 2 ? play(c, FILM) : setup_as(c, "x");
+            CHECK(status == HELD || status == (i % 2 ? 403 : 401));
+            leave(c);
+            if (seen.questions > before) answer(false);
+        }
+    }
+    printf("     40 devices for one hour: %d questions\n", seen.questions);
+    CHECK(seen.questions <= 360);
+    stop();
+    PASS("ask: after \"Refuse\" or no answer, that client waits 1 minute and every other client 10 seconds");
+}
+
+static void a_video_is_a_question_too(void) {
+    sender_t phone = new_sender("11:11:11:11:11:11");
+    start(false, true);
+    conn_p video = from("192.0.2.10"), events = from("192.0.2.10");
+    CHECK(verify(video, &phone, VIDEO));
+    CHECK(ask(video, "GET /server-info HTTP/1.1", SESSION REMOTE, NULL, 0) == 200 && seen.questions == 0);
+    /* only the start of a video makes a question */
+    const char *other[] = { "POST /stop HTTP/1.1", "GET /playback-info HTTP/1.1", "POST /rate?value=0 HTTP/1.1", "POST /scrub?position=5 HTTP/1.1",
+                            "PUT /setProperty?actionAtItemEnd HTTP/1.1", "POST /action HTTP/1.1" };
+    for (int i = 0; i < 6; i++) CHECK(ask(video, other[i], SESSION REMOTE, NULL, 0) == 403);
+    for (int i = 1; i < COUNT(control_requests); i++) {
+        conn_p c = from("192.0.2.10");
+        if (!strstr(control_requests[i], "fp-setup")) CHECK(ask(c, control_requests[i], CSEQ REMOTE, NULL, 0) == 401);
+        leave(c);
+    }
+    CHECK(seen.questions == 0);
+    CHECK(ask(events, "POST /reverse HTTP/1.1", SESSION, NULL, 0) == HELD);
+    CHECK(play(video, FILM) == HELD && seen.questions == 1 && !strcmp(seen.name, "(none)") && !strcmp(seen.address, "192.0.2.10"));
+    CHECK(seen.plays == 0 && seen.dacp == 0 && seen.stops == 0 && seen.resets == 0);
+    answer(true);
+    CHECK(ask(events, "POST /reverse HTTP/1.1", SESSION, NULL, 0) == 101 && play(video, FILM) == 200 && seen.plays == 1);
+    CHECK(ask(from("127.0.0.1"), "GET /master.m3u8 HTTP/1.1", PLAYER, NULL, 0) == 404);     /* the player of the receiver */
+    stop();
+    PASS("ask: an AirPlay video waits for the same answer, also without a name");
+}
+
+static void a_question_during_a_session(void) {
+    sender_t phone = new_sender("11:11:11:11:11:11"), guest = new_sender("22:22:22:22:22:22");
+    for (int nohold = 0; nohold < 2; nohold++) {
+        start(false, nohold);
+        conn_p c = paired("192.0.2.10", &phone);
+        CHECK(setup_as(c, "A") == HELD);
+        answer(true);
+        CHECK(setup_as(c, "A") == 200);
+        conn_p video = from("192.0.2.10");
+        CHECK(play(video, FILM) == 200);
+        int resets = seen.resets;
+        conn_p other = from("192.0.2.66");
+        CHECK(info(other) == (nohold ? 200 : 409));
+        CHECK(verify(other, &guest, VIDEO));
+        CHECK(setup_as(other, "B") == (nohold ? HELD : 401));
+        CHECK(play(from("192.0.2.66"), FILM) == (nohold ? HELD : 403));
+        CHECK(seen.questions == 1 + nohold);                    /* no question about a session that nobody can replace */
+        CHECK(ask(c, "POST /feedback RTSP/1.0", CSEQ, NULL, 0) == 200);
+        CHECK(c->connected && video->connected && seen.resets == resets && seen.stops == 0 && seen.plays == 1);
+        if (nohold) {
+            answer(true);
+            CHECK(setup_as(other, "B") == 200);
+            CHECK(!c->connected && !video->connected && other->connected);
+        }
+        stop();
+    }
+    PASS("ask: the running session stays until \"Allow\"");
+}
+
+/* two devices with one address, for example behind a VPN: a client that proves its key is known by its key */
+static void a_shared_address(void) {
+    sender_t phone = new_sender("11:11:11:11:11:11"), guest = new_sender("22:22:22:22:22:22");
+    start(false, true);
+    conn_p c = paired("192.0.2.10", &phone);
+    CHECK(setup_as(c, "A") == HELD);
+    answer(true);
+    CHECK(setup_as(c, "A") == 200);
+    conn_p other = paired("192.0.2.10", &guest);
+    CHECK(setup_as(other, "B") == HELD && seen.questions == 2 && c->connected);
+    answer(false);
+    CHECK(setup_as(other, "B") == 401 && c->connected);
+    /* some clients never pair: only the address is known */
+    conn_p old = from("192.0.2.30");
+    now_s += 10;
+    CHECK(setup_as(old, "Old") == HELD);
+    answer(true);
+    CHECK(setup_as(old, "Old") == 200);
+    /* a PIN that nobody can see gives no access */
+    now_s += 100;
+    conn_p sly = from("192.0.2.40");
+    CHECK(ask_pin(sly, RAOP) == 200 && type_pin(sly, &guest, seen.pin, RAOP) == 200 && verify(sly, &guest, RAOP));
+    CHECK(setup_as(sly, "Sly") == HELD);
+    stop();
+    PASS("ask: a client is known by its key, and without a key by its address");
+}
+
+/* ---- the real thread and sockets: a client that waits must not stop the others ---- */
+
+static int dial(unsigned short port) {
+    struct sockaddr_in a = { .sin_family = AF_INET, .sin_port = htons(port), .sin_addr.s_addr = htonl(INADDR_LOOPBACK) };
+    int fd = socket(AF_INET, SOCK_STREAM, 0);
+    struct timeval limit = { .tv_sec = 5 };
+    setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &limit, sizeof(limit));
+    CHECK(connect(fd, (struct sockaddr *) &a, sizeof(a)) == 0);
+    return fd;
+}
+static void say(int fd, const char *line) {
+    char text[256];
+    int n = snprintf(text, sizeof(text), "%s\r\nCSeq: 1\r\nContent-Length: 0\r\n\r\n", line);
+    CHECK(send(fd, text, n, 0) == n);
+}
+static int hear(int fd) {
+    char text[4096];
+    int n = recv(fd, text, sizeof(text) - 1, 0);
+    CHECK(n > 0);
+    text[n] = 0;
+    return atoi(strchr(text, ' '));
+}
+static bool quiet(int fd) { char c; return recv(fd, &c, 1, MSG_PEEK | MSG_DONTWAIT) == -1; }
+
+static void others_do_not_wait(void) {
+    start(false, true);
+    unsigned short port = 0;
+    CHECK(raop_start_httpd(raop, &port) == 1 && port);
+    int waits = dial(port);
+    say(waits, "SETUP rtsp://192.0.2.1/1 RTSP/1.0");
+    for (int i = 0; i < 3; i++) {
+        int other = dial(port);
+        say(other, "OPTIONS * RTSP/1.0");
+        CHECK(hear(other) == 200);
+        close(other);
+        usleep(700000);
+    }
+    CHECK(quiet(waits) && seen.questions == 1);
+    int gone = dial(port);
+    say(gone, "SETUP rtsp://192.0.2.1/1 RTSP/1.0");
+    usleep(300000);
+    close(gone);
+    usleep(2500000);
+    CHECK(raop->httpd->open_connections == 1);                  /* a client that leaves while it waits is seen */
+    answer(true);
+    CHECK(hear(waits) == 200 && seen.questions == 1);
+    say(waits, "OPTIONS * RTSP/1.0");                           /* the connection continues */
+    CHECK(hear(waits) == 200);
+    close(waits);
+    usleep(1500000);
+    now_s += 100;
+    waits = dial(port);
+    say(waits, "SETUP rtsp://192.0.2.1/1 RTSP/1.0");
+    usleep(300000);
+    CHECK(seen.questions == 2);
+    raop_stop_httpd(raop);                                      /* the receiver stops while the question is open */
+    close(waits);
+    raop_destroy(raop);
+    dnssd_destroy(dnssd);
+    PASS("ask: other clients get their answers while one waits, and the receiver can stop");
+}
+
 static void without_pin(void) {
     known_count = 0;
     sender_t a = new_sender("11:11:11:11:11:11");
@@ -738,5 +1017,14 @@ int main(int argc, char **argv) {
     pairing_without_setup();
     one_pin_for_one_session();
     a_pin_works_once();
+    each_time = false;
+    question = true;
+    the_user_accepts();
+    the_client_does_not_wait();
+    the_user_refuses();
+    a_video_is_a_question_too();
+    a_question_during_a_session();
+    a_shared_address();
+    others_do_not_wait();
     return 0;
 }

@@ -23,6 +23,8 @@ object NativeBridge {
 
     external fun nativeSetDisplaySize(handle: Long, w: Int, h: Int, fps: Int)
     external fun nativeSetPlist(handle: Long, key: String, value: Int)
+    // the answer to [RaopCallbackHandler.onAskSender] with this id
+    external fun nativeAnswerSender(handle: Long, id: Int, allow: Boolean)
     external fun nativeSetH265Enabled(handle: Long, enabled: Boolean)
     external fun nativeSetCodecs(handle: Long, alac: Boolean, aac: Boolean)
     external fun nativeSetHlsEnabled(handle: Long, enabled: Boolean)
