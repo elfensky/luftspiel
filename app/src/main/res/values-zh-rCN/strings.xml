@@ -1,0 +1,311 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Notification -->
+    <string name="notification_channel">AirPlay 投屏服务</string>
+    <string name="notification_title">Luftspiel 正在运行</string>
+    <string name="notification_text">正在等待 AirPlay 连接</string>
+    <string name="notification_pin_title">需要 AirPlay PIN 码</string>
+    <string name="notification_pin_text">PIN 码：%1$s</string>
+    <string name="stop_service">停止</string>
+
+    <!-- Tabs -->
+    <string name="tab_logs">日志</string>
+    <string name="tab_settings">设置</string>
+
+    <!-- Overview -->
+    <string name="server_stopped">投屏服务已停止</string>
+    <string name="waiting_for_connection">AirPlay 已就绪</string>
+    <string name="choose_name_hint">请在 iPhone、iPad 或 Mac 上选择此名称</string>
+    <string name="waiting_for_playback">请在投屏设备上开始播放…</string>
+    <string name="error_starting_server">投屏服务启动失败</string>
+    <string name="connected_count">已连接 %d 台设备</string>
+    <string name="btn_start">启动</string>
+    <string name="btn_stop">停止</string>
+    <string name="btn_allow">允许</string>
+    <string name="btn_open_settings">打开设置</string>
+    <string name="local_network_label">需要附近的设备访问权限</string>
+    <string name="local_network_desc">请允许访问附近的设备，以便 AirPlay 设备发现并连接本机</string>
+    <string name="overlay_line">只有获得“显示在其他应用的上层”权限，Luftspiel 才能在有设备投屏时自动打开。</string>
+    <string name="overlay_command">如果您的设备没有此设置，请使用装有 ADB 的电脑：\nadb shell appops set %1$s SYSTEM_ALERT_WINDOW allow</string>
+    <string name="unknown_track">未知</string>
+
+    <!-- Content descriptions -->
+    <string name="cd_pip">画中画</string>
+    <string name="cd_fullscreen">全屏</string>
+    <string name="cd_exit_fullscreen">退出全屏</string>
+    <string name="cd_cover_art">封面</string>
+    <string name="cd_play_pause">播放/暂停</string>
+    <string name="cd_previous">上一首</string>
+    <string name="cd_next">下一首</string>
+    <string name="cd_rewind">快退</string>
+    <string name="cd_fast_forward">快进</string>
+    <string name="volume">音量</string>
+    <string name="volume_client">投屏设备音量</string>
+    <string name="volume_value">%1$d%%</string>
+    <string name="cd_download">下载视频</string>
+    <string name="cd_cancel_download">取消下载</string>
+
+    <!-- Video download -->
+    <string name="download_saved">已保存至 %1$s</string>
+    <string name="download_failed">下载失败</string>
+
+    <!-- Player gestures -->
+    <string name="gesture_seek_seconds">%1$d 秒</string>
+    <string name="seconds_short">%1$d 秒</string>
+    <string name="select_playback_speed">播放速度</string>
+    <string name="cd_reset_speed">恢复正常速度</string>
+    <string name="skip_silence">跳过静音片段</string>
+
+    <!-- Player controls -->
+    <string name="cd_back">返回</string>
+    <string name="cd_copy_url">复制视频链接</string>
+    <string name="cd_rotate">旋转屏幕</string>
+    <string name="cd_lock_controls">锁定播放控件</string>
+    <string name="cd_unlock_controls">解锁播放控件</string>
+    <string name="scale_best_fit">完整画面</string>
+    <string name="scale_stretch">拉伸铺满</string>
+    <string name="scale_crop">裁剪铺满</string>
+
+    <!-- Dialogs -->
+    <string name="dialog_pin_title">AirPlay PIN 码</string>
+    <string name="pin_hint">请在 iPhone、iPad 或 Mac 上输入此 PIN 码</string>
+    <string name="btn_ok">确定</string>
+
+    <!-- Logs screen -->
+    <string name="btn_export">导出</string>
+    <string name="btn_clear">清空</string>
+    <string name="export_logs_chooser_title">导出日志</string>
+
+    <!-- Settings sections -->
+    <string name="section_server">常规</string>
+    <string name="section_connection">连接</string>
+    <string name="section_display">显示</string>
+    <string name="section_decode">播放</string>
+    <string name="section_developer">开发者</string>
+    <string name="section_privacy">隐私</string>
+    <string name="section_report">报告问题</string>
+    <string name="section_donate">捐赠</string>
+
+    <!-- Settings: Server -->
+    <string name="setting_server_name">投屏名称</string>
+    <string name="setting_server_name_desc">留空则使用设备名称</string>
+    <string name="setting_server_port">服务端口</string>
+    <string name="setting_server_port_desc">仅当本机上的其他应用使用同一端口时才需更改</string>
+    <string name="preview_on_sender">在 iPhone、iPad 或 Mac 上：</string>
+    <string name="setting_auto_start">自动启动投屏服务</string>
+    <string name="setting_auto_start_desc">打开应用时启动 AirPlay 投屏服务</string>
+    <string name="setting_boot_auto_start">开机启动投屏服务</string>
+    <string name="setting_boot_auto_start_desc">设备开机时启动 AirPlay 投屏服务</string>
+    <string name="setting_run_in_background">后台运行</string>
+    <string name="setting_pause_other_audio">暂停其他应用</string>
+    <string name="setting_pause_other_audio_desc">投屏设备开始播放时，暂停 Spotify 等其他播放器</string>
+    <string name="setting_run_in_background_desc">离开应用后继续运行投屏服务</string>
+
+    <!-- Settings: Connection -->
+    <string name="setting_require_pin">需要 PIN 码（测试版）</string>
+    <string name="setting_require_pin_desc">新的投屏设备必须输入 4 位 PIN 码</string>
+    <string name="setting_pin_each_time">每次都询问 PIN 码</string>
+    <string name="setting_pin_each_time_desc">适用于共用屏幕。PIN 码只能使用一次。投屏设备在 1 分钟内重新连接时，无需新的 PIN 码。</string>
+    <string name="setting_forget_senders">清除已配对的投屏设备（%1$d）</string>
+    <string name="setting_forget_senders_desc">之后每台投屏设备都需要重新输入 PIN 码。如果正在播放，播放会停止。</string>
+    <string name="setting_allow_new_conn">允许新设备接入</string>
+    <string name="setting_allow_new_conn_desc">新设备接入时断开当前投屏设备</string>
+
+    <!-- Settings: Display -->
+    <string name="setting_idle_preview">空闲时显示预览区域</string>
+    <string name="setting_idle_preview_desc">等待设备连接时显示视频预览区域</string>
+    <string name="setting_auto_fullscreen">自动进入全屏</string>
+    <string name="setting_auto_fullscreen_desc">投屏设备镜像屏幕时，或在电视上播放音乐时，进入全屏</string>
+    <string name="setting_cover_side">专辑封面位置</string>
+    <string name="setting_cover_side_desc">封面在音乐界面上的位置。“交替”会在每首歌曲切换时以及每 10 分钟更换一次位置，以防 OLED 电视烧屏。</string>
+    <string name="setting_blend_cover">音乐背景</string>
+    <string name="setting_blend_cover_desc">融合：专辑封面边缘的颜色延伸到旁边的区域，因此浅色封面会使屏幕变亮。分开：旁边是较暗的区域，边界清晰。如果封面边缘没有主色，则始终分开显示。</string>
+    <string name="chip_blended">融合</string>
+    <string name="chip_separate">分开</string>
+    <string name="chip_left">左侧</string>
+    <string name="chip_right">右侧</string>
+    <string name="chip_swap">交替</string>
+    <string name="setting_theme">主题</string>
+    <string name="setting_app_icon">应用图标</string>
+    <string name="setting_app_icon_desc">离开本应用后，主屏幕会显示新图标。这可能需要几秒钟，应用在列表中的位置也可能改变。</string>
+    <string name="chip_icon_play">播放</string>
+    <string name="chip_icon_sun">太阳</string>
+    <string name="setting_app_icon_minimal">简约应用图标</string>
+    <string name="setting_app_icon_minimal_desc">主屏幕的磁贴上不显示名称</string>
+    <string name="app_icon_minimal_off">徽标和名称</string>
+    <string name="app_icon_minimal_on">仅徽标</string>
+    <string name="setting_theme_desc">“系统”跟随设备的深色模式设置。“黑色”会关闭 OLED 屏幕的像素。</string>
+    <string name="setting_accent">强调色</string>
+    <string name="setting_accent_desc">按钮和开关的颜色。为保证文字清晰，应用会在需要时将其调亮或调暗。</string>
+    <string name="setting_accent_hex">颜色代码（RRGGBB）</string>
+    <string name="color_teal">蓝绿色</string>
+    <string name="color_blue">蓝色</string>
+    <string name="color_violet">紫色</string>
+    <string name="color_pink">粉色</string>
+    <string name="color_red">红色</string>
+    <string name="color_orange">橙色</string>
+    <string name="color_green">绿色</string>
+    <string name="color_grey">灰色</string>
+    <string name="setting_keep_screen_on">保持屏幕常亮</string>
+    <string name="setting_keep_screen_on_desc">投屏设备连接期间不进入休眠</string>
+    <string name="setting_advertise_video">启用 AirPlay 视频投放</string>
+    <string name="setting_advertise_video_desc">关闭后，视频投放只接收音频</string>
+    <string name="setting_advertise_mirroring">启用 AirPlay 屏幕镜像</string>
+    <string name="setting_advertise_mirroring_desc">关闭后，屏幕镜像列表中不再显示本机</string>
+    <string name="setting_advertise_audio">启用 AirPlay 音频投放</string>
+    <string name="setting_advertise_audio_desc">关闭后仅支持屏幕镜像，媒体播放器将无法发现本机</string>
+    <string name="setting_alac">声明支持 ALAC 编解码器</string>
+    <string name="setting_alac_desc">在 mDNS 记录中声明支持 ALAC，用于音乐播放</string>
+    <string name="setting_aac">声明支持 AAC 编解码器</string>
+    <string name="setting_aac_desc">在 mDNS 记录中声明支持 AAC-ELD/AAC-LC，用于屏幕镜像的音频</string>
+    <string name="setting_launch_on_connect">有设备投屏时打开本应用</string>
+    <string name="setting_launch_on_connect_desc">投屏设备开始播放声音、画面或视频时显示界面</string>
+    <string name="setting_launch_on_connect_no_permission">点按即可授予“显示在其他应用的上层”权限</string>
+    <string name="setting_after_session">AirPlay 停止时</string>
+    <string name="setting_after_session_desc">上一个界面：仅当本应用为此次投屏自动打开时。主屏幕：只要本应用显示在屏幕上。</string>
+    <string name="chip_previous_screen">上一个界面</string>
+    <string name="chip_home_screen">主屏幕</string>
+    <string name="chip_stay">停留在此</string>
+    <string name="setting_discovery">设备发现范围</string>
+    <string name="setting_discovery_all_desc">可通过所有可用的网络接口发现本机。</string>
+    <string name="setting_discovery_usb_desc">仅通过 USB 网络共享发现本机，以确保使用有线连接。使用自带的 mDNS 响应程序。</string>
+    <string name="setting_own_mdns">使用内置 mDNS 响应程序</string>
+    <string name="setting_own_mdns_desc">替代 NsdManager。如果投屏设备过一段时间后找不到本机，请开启此项。仅公布一个 IPv4 地址：已连接以太网时使用以太网，否则使用 WLAN。</string>
+    <string name="chip_all_networks">所有网络</string>
+    <string name="chip_usb_only">仅 USB</string>
+    <string name="setting_resolution">分辨率</string>
+    <string name="setting_resolution_desc">向投屏设备请求的最大画面尺寸。画面越大越清晰，但需要更快的设备和网络。</string>
+    <string name="setting_resolution_placeholder">[宽]x[高]</string>
+    <string name="setting_resolution_width">宽度</string>
+    <string name="setting_resolution_height">高度</string>
+    <string name="setting_max_fps">最高帧率</string>
+    <string name="setting_max_fps_desc">向投屏设备请求的每秒最多画面数。数值越大动作越流畅，但需要更快的设备和网络。</string>
+    <string name="setting_max_fps_placeholder">帧/秒</string>
+    <string name="setting_overscanned">过扫描补偿</string>
+    <string name="setting_overscanned_desc">为会裁掉全屏画面边缘的显示设备添加像素边界</string>
+    <string name="setting_video_av_offset">视频音画同步</string>
+    <string name="setting_video_av_offset_desc">声音滞后时延迟画面，例如通过 HDMI ARC 连接回音壁时。适用于通过 AirPlay 按钮发送的视频，不适用于屏幕镜像</string>
+    <string name="chip_custom">自定义</string>
+    <string name="chip_device_portrait">竖屏</string>
+    <string name="chip_device_landscape">横屏</string>
+    <string name="chip_system">系统</string>
+    <string name="chip_light">浅色</string>
+    <string name="chip_dark">深色</string>
+    <string name="chip_black">黑色（OLED）</string>
+
+    <!-- Settings: Decode -->
+    <string name="setting_h265_desc">一种较新的视频格式，在相同画质下所需数据更少。自动：仅用于已知可正常工作的解码器，或 H.264 速度过慢时。开启：只要本机有解码器就使用。关闭：始终使用 H.264。如果画面全黑或损坏，请选择“关闭”。</string>
+    <string name="setting_enforce_sdr_desc">将视频标记为有限范围 SDR；关闭后允许 HDR 视频直通</string>
+    <string name="setting_sw_alac">强制使用 ALAC 软件解码</string>
+    <string name="setting_sw_alac_desc">始终使用 ALAC 软件解码代替系统解码，可能影响延迟</string>
+    <string name="setting_sw_aac">强制使用 AAC 软件解码</string>
+    <string name="setting_sw_aac_desc">始终使用 AAC 软件解码代替系统解码，可能影响延迟</string>
+    <string name="setting_sync_client_volume">同步投屏设备音量</string>
+    <string name="setting_sync_client_volume_desc">自动将投屏设备的音量用作接收端音量</string>
+    <string name="setting_remote_keys_to_sender">用遥控器控制投屏设备</string>
+    <string name="setting_remote_keys_to_sender_desc">屏幕镜像时，电视遥控器上的确定/播放/暂停键和下一首/上一首键会发送到投屏设备（iPhone、iPad 或 Mac）</string>
+
+    <!-- Settings: what a switch does in each position -->
+    <string name="boot_off">打开本应用后，投屏设备才能发现本机</string>
+    <string name="boot_on">无需打开本应用，投屏设备即可发现本机</string>
+    <string name="background_off">离开应用后投屏服务停止，除非有投屏设备已连接</string>
+    <string name="background_on">使用其他应用时，投屏设备仍可发现本机</string>
+    <string name="pause_other_off">两者同时播放</string>
+    <string name="pause_other_on">其他应用暂停播放</string>
+    <string name="own_mdns_off">由 Android 向投屏设备公布本机</string>
+    <string name="own_mdns_on">由本应用向投屏设备公布本机</string>
+    <string name="pin_off">您网络中的任何人都可以在此播放</string>
+    <string name="pin_on">投屏设备必须输入此屏幕上的 PIN 码</string>
+    <string name="pin_each_time_off">投屏设备只需输入一次 PIN 码，本接收端会记住该设备</string>
+    <string name="pin_each_time_on">投屏设备每次投屏都需输入新的 PIN 码</string>
+    <string name="new_conn_off">保留第一台投屏设备，拒绝新设备</string>
+    <string name="new_conn_on">由新的投屏设备接替</string>
+    <string name="launch_off">屏幕保持不变</string>
+    <string name="launch_on">本应用显示到前台</string>
+    <string name="fullscreen_off">画面保留在应用内</string>
+    <string name="fullscreen_on">画面铺满屏幕</string>
+    <string name="overscanned_off">会裁掉边缘的电视将丢失部分画面</string>
+    <string name="overscanned_on">被裁掉的是空白边框，画面保持完整</string>
+    <string name="sw_decoder_off">本机的解码器</string>
+    <string name="sw_decoder_on">本应用的解码器。如果声音断续或没有声音，请尝试此项。</string>
+    <string name="sync_volume_off">两个音量，分别调节</string>
+    <string name="sync_volume_on">一个音量，两者一起变化</string>
+    <string name="remote_keys_off">按键对投屏设备不起作用</string>
+    <string name="remote_keys_on">按键可在投屏设备上播放、暂停和切换曲目</string>
+
+    <!-- Settings: Developer -->
+    <string name="setting_logs_desc">查看、导出或清空日志，例如用于报告错误</string>
+    <string name="setting_developer_options">开发者选项</string>
+    <string name="setting_developer_options_desc">显示面向高级用户的选项</string>
+    <string name="setting_key_allow_frame_drop_desc">允许 Android 10 及以上版本的视频解码器在内部丢帧，以跟上播放进度</string>
+    <string name="setting_realtime_decoder_priority_desc">为音频解码器请求实时调度</string>
+    <string name="setting_operating_rate_desc">向解码器请求最高运行速率</string>
+    <string name="chip_auto">自动</string>
+    <string name="chip_on">开启</string>
+    <string name="chip_off">关闭</string>
+    <string name="setting_low_latency">低延迟</string>
+    <string name="setting_low_latency_desc">使用低延迟音频解码输出，会增加功耗与 CPU 占用</string>
+    <string name="setting_scheduled_output_buffer_release">同步画面呈现时间</string>
+    <string name="setting_scheduled_output_buffer_release_desc">将每个解码帧安排在与其时间戳匹配的 VSYNC 时刻显示</string>
+    <string name="setting_audio_delay">自定义音频延迟</string>
+    <string name="setting_audio_delay_desc">自定义告知投屏设备的音频延迟</string>
+    <string name="audio_delay_value">%d 毫秒</string>
+    <string name="setting_audio_sync">音频与投屏设备同步</string>
+    <string name="setting_audio_sync_desc">按投屏设备指定的时间播放纯音频流，而不是收到后立即播放</string>
+    <string name="setting_audio_auto_buffer">自动调整软件音频缓冲</string>
+    <string name="setting_audio_auto_buffer_desc">根据网络状况和设备性能自动调整软件音频缓冲；滑块控制缓冲可吸收的抖动程度</string>
+    <string name="audio_adaptive_value">%1$d%%（%2$s）</string>
+    <string-array name="audio_adaptive_step_names">
+        <item>最低延迟</item>
+        <item>较低延迟</item>
+        <item>均衡</item>
+        <item>较高稳定性</item>
+        <item>最高稳定性</item>
+    </string-array>
+    <string name="setting_audio_cushion_ms">软件音频缓冲（毫秒）</string>
+    <string name="setting_audio_cushion_ms_desc">用于吸收网络和解码抖动：越短延迟越低，越长越不易断续</string>
+    <string name="setting_oboe_buffer_frames">硬件输出缓冲（帧）</string>
+    <string name="setting_oboe_buffer_frames_desc">应用与音频设备之间的缓冲，仅用于吸收 CPU 调度抖动。设为 0 时自动调整。</string>
+    <string name="setting_debug_overlay">显示调试信息</string>
+    <string name="setting_debug_overlay_desc">在画面上显示流的统计信息：编解码器、帧率、码率、抖动、帧数、丢帧</string>
+    <string name="setting_benchmark_log">启用调试日志</string>
+    <string name="setting_benchmark_log_desc">将流的统计信息写入 logcat：编解码器、帧率、码率、抖动、帧数、丢帧</string>
+
+    <!-- Settings: Donate -->
+    <string name="report_title">遇到问题了吗？</string>
+    <string name="report_desc">请在 GitHub 上或通过电子邮件告诉我们您做了什么、发生了什么。附上日志会有帮助：开发者 &gt; 日志 &gt; 导出。</string>
+    <string name="report_scan">请用手机扫描二维码。</string>
+    <string name="report_email">电子邮件</string>
+    <string name="report_qr_github">GitHub 问题页面的二维码</string>
+    <string name="report_qr_mail">向支持团队发送邮件的二维码</string>
+    <string name="setting_usage_stats">分享使用情况</string>
+    <string name="setting_usage_stats_desc">每天最多发送一条消息：应用被使用过、所用设备型号，以及这是否为本月第一条或有史以来第一条消息。绝不包含您播放的内容。</string>
+    <string name="setting_crash_reports">发送崩溃报告</string>
+    <string name="setting_crash_reports_desc">崩溃后发送：代码中的位置、本机型号，以及应用和 Android 的版本。绝不包含您播放的内容。</string>
+    <string name="telemetry_title">愿意帮助改进 Luftspiel 吗？</string>
+    <string name="telemetry_desc">本应用由 DRUNIK BV 开发。该公司希望了解有多少设备在使用本应用，以及应用在哪里出错。数据保存在该公司自己的服务器上，最长 13 个月，绝不出售，也不用于广告。这两项都是可选的，您可以随时在“设置 &gt; 隐私”中更改。</string>
+    <string name="telemetry_policy">隐私权政策：%1$s</string>
+    <string name="btn_no_thanks">不用了</string>
+    <string name="btn_save_choice">保存我的选择</string>
+    <string name="privacy_title">隐私权政策</string>
+    <string name="privacy_desc">Luftspiel 无需账号，也没有广告。只要此处的两个开关处于关闭状态，本应用就不会向开发者发送任何信息。日志会保留在本机上，直到您将其导出。全文：</string>
+    <string name="privacy_qr">隐私权政策二维码</string>
+    <string name="donate_title">支持 Luftspiel</string>
+    <string name="donate_desc">本应用免费，所有功能也将一直免费。如果您喜欢，可以在 Ko-fi 上小额捐赠。</string>
+    <string name="donate_scan">请用手机扫描二维码。</string>
+    <string name="donate_button">请我喝杯咖啡</string>
+    <string name="donate_qr">Ko-fi 页面二维码</string>
+
+    <!-- Debug overlay -->
+    <string name="debug_section_video">视频</string>
+    <string name="debug_section_audio">音频</string>
+    <string name="debug_section_network">网络</string>
+    <string name="debug_fps_bitrate">帧率：%1$d  码率：%2$s</string>
+    <string name="debug_frames_drops">帧数：%1$d  丢帧：%2$d</string>
+    <string name="debug_jitter">抖动：%1$s</string>
+    <string name="debug_audio">%1$s  接收端：%2$d%%  投屏设备：%3$d%%</string>
+    <string name="debug_audio_buffer">缓冲：%1$d 毫秒（目标：%2$d 毫秒）</string>
+    <string name="debug_audio_glitch">异常：裁剪=%1$d 丢弃=%2$d 静音=%3$d 欠载=%4$d 中断=%5$d</string>
+    <string name="debug_audio_decode">解码：%1$s</string>
+    <string name="debug_clients">投屏设备：%1$d 台</string>
+</resources>

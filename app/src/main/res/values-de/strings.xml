@@ -1,0 +1,311 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Notification -->
+    <string name="notification_channel">AirPlay-Dienst</string>
+    <string name="notification_title">Luftspiel ist aktiv</string>
+    <string name="notification_text">Bereit für AirPlay-Verbindungen</string>
+    <string name="notification_pin_title">AirPlay-PIN erforderlich</string>
+    <string name="notification_pin_text">PIN: %1$s</string>
+    <string name="stop_service">Stoppen</string>
+
+    <!-- Tabs -->
+    <string name="tab_logs">Protokoll</string>
+    <string name="tab_settings">Einstellungen</string>
+
+    <!-- Overview -->
+    <string name="server_stopped">Server gestoppt</string>
+    <string name="waiting_for_connection">Bereit für AirPlay</string>
+    <string name="choose_name_hint">Wählen Sie diesen Namen auf Ihrem iPhone, iPad oder Mac</string>
+    <string name="waiting_for_playback">Starten Sie die Wiedergabe auf dem Sender …</string>
+    <string name="error_starting_server">Fehler beim Starten des Servers</string>
+    <string name="connected_count">%d verbunden</string>
+    <string name="btn_start">Starten</string>
+    <string name="btn_stop">Stoppen</string>
+    <string name="btn_allow">Zulassen</string>
+    <string name="btn_open_settings">Einstellungen öffnen</string>
+    <string name="local_network_label">Zugriff auf Geräte in der Nähe erforderlich</string>
+    <string name="local_network_desc">Lassen Sie den Zugriff auf Geräte in der Nähe zu, damit AirPlay-Geräte dieses Gerät finden und sich verbinden können</string>
+    <string name="overlay_line">Luftspiel kann sich für einen Sender nur mit der Berechtigung „Über anderen Apps einblenden“ selbst öffnen.</string>
+    <string name="overlay_command">Wenn Ihr Gerät diese Einstellung nicht hat, verwenden Sie einen Computer mit ADB:\nadb shell appops set %1$s SYSTEM_ALERT_WINDOW allow</string>
+    <string name="unknown_track">Unbekannt</string>
+
+    <!-- Content descriptions -->
+    <string name="cd_pip">Bild im Bild</string>
+    <string name="cd_fullscreen">Vollbild</string>
+    <string name="cd_exit_fullscreen">Vollbild beenden</string>
+    <string name="cd_cover_art">Albumcover</string>
+    <string name="cd_play_pause">Wiedergabe/Pause</string>
+    <string name="cd_previous">Vorheriger Titel</string>
+    <string name="cd_next">Nächster Titel</string>
+    <string name="cd_rewind">Zurückspulen</string>
+    <string name="cd_fast_forward">Vorspulen</string>
+    <string name="volume">Lautstärke</string>
+    <string name="volume_client">Lautstärke des Senders</string>
+    <string name="volume_value">%1$d %%</string>
+    <string name="cd_download">Video herunterladen</string>
+    <string name="cd_cancel_download">Download abbrechen</string>
+
+    <!-- Video download -->
+    <string name="download_saved">Gespeichert unter %1$s</string>
+    <string name="download_failed">Download fehlgeschlagen</string>
+
+    <!-- Player gestures -->
+    <string name="gesture_seek_seconds">%1$d Sekunden</string>
+    <string name="seconds_short">%1$d s</string>
+    <string name="select_playback_speed">Wiedergabegeschwindigkeit</string>
+    <string name="cd_reset_speed">Geschwindigkeit zurücksetzen</string>
+    <string name="skip_silence">Stille überspringen</string>
+
+    <!-- Player controls -->
+    <string name="cd_back">Zurück</string>
+    <string name="cd_copy_url">Video-URL kopieren</string>
+    <string name="cd_rotate">Bildschirm drehen</string>
+    <string name="cd_lock_controls">Bedienelemente sperren</string>
+    <string name="cd_unlock_controls">Bedienelemente entsperren</string>
+    <string name="scale_best_fit">Einpassen</string>
+    <string name="scale_stretch">Strecken</string>
+    <string name="scale_crop">Zuschneiden</string>
+
+    <!-- Dialogs -->
+    <string name="dialog_pin_title">AirPlay-PIN</string>
+    <string name="pin_hint">Geben Sie diesen Code auf Ihrem iPhone, iPad oder Mac ein</string>
+    <string name="btn_ok">OK</string>
+
+    <!-- Logs screen -->
+    <string name="btn_export">Exportieren</string>
+    <string name="btn_clear">Leeren</string>
+    <string name="export_logs_chooser_title">Protokoll exportieren</string>
+
+    <!-- Settings sections -->
+    <string name="section_server">Allgemein</string>
+    <string name="section_connection">Verbindung</string>
+    <string name="section_display">Display</string>
+    <string name="section_decode">Wiedergabe</string>
+    <string name="section_developer">Entwickler</string>
+    <string name="section_privacy">Datenschutz</string>
+    <string name="section_report">Problem melden</string>
+    <string name="section_donate">Spenden</string>
+
+    <!-- Settings: Server -->
+    <string name="setting_server_name">Servername</string>
+    <string name="setting_server_name_desc">Leer lassen, um den Gerätenamen zu verwenden</string>
+    <string name="setting_server_port">Serverport</string>
+    <string name="setting_server_port_desc">Nur ändern, wenn eine andere App auf diesem Gerät denselben Port verwendet</string>
+    <string name="preview_on_sender">Auf einem iPhone, iPad oder Mac:</string>
+    <string name="setting_auto_start">Server automatisch starten</string>
+    <string name="setting_auto_start_desc">Startet den AirPlay-Server, wenn die App geöffnet wird</string>
+    <string name="setting_boot_auto_start">Server beim Einschalten starten</string>
+    <string name="setting_boot_auto_start_desc">Startet den AirPlay-Server, wenn das Gerät startet</string>
+    <string name="setting_run_in_background">Im Hintergrund ausführen</string>
+    <string name="setting_pause_other_audio">Andere Apps pausieren</string>
+    <string name="setting_pause_other_audio_desc">Pausiert Spotify und andere Player, wenn ein Sender die Wiedergabe startet</string>
+    <string name="setting_run_in_background_desc">Der Server läuft weiter, wenn Sie die App verlassen</string>
+
+    <!-- Settings: Connection -->
+    <string name="setting_require_pin">PIN verlangen (Beta)</string>
+    <string name="setting_require_pin_desc">Auf einem neuen Sender muss eine 4-stellige PIN eingegeben werden</string>
+    <string name="setting_pin_each_time">Jedes Mal nach der PIN fragen</string>
+    <string name="setting_pin_each_time_desc">Für einen gemeinsam genutzten Bildschirm. Die PIN gilt einmal. Ein Sender, der sich innerhalb von 1 Minute wieder verbindet, braucht keine neue PIN.</string>
+    <string name="setting_forget_senders">Gekoppelte Sender entfernen (%1$d)</string>
+    <string name="setting_forget_senders_desc">Auf jedem Sender muss die PIN dann erneut eingegeben werden. Eine laufende Wiedergabe stoppt.</string>
+    <string name="setting_allow_new_conn">Neue Verbindungen zulassen</string>
+    <string name="setting_allow_new_conn_desc">Trennt den aktuellen Sender, wenn sich ein neuer verbindet</string>
+
+    <!-- Settings: Display -->
+    <string name="setting_idle_preview">Vorschau im Ruhezustand</string>
+    <string name="setting_idle_preview_desc">Zeigt die Videofläche an, während auf eine Verbindung gewartet wird</string>
+    <string name="setting_auto_fullscreen">Automatisch zu Vollbild wechseln</string>
+    <string name="setting_auto_fullscreen_desc">Wechselt zu Vollbild, wenn ein Sender seinen Bildschirm überträgt oder Musik auf einem Fernseher abspielt</string>
+    <string name="setting_cover_side">Seite des Albumcovers</string>
+    <string name="setting_cover_side_desc">Seite des Covers auf dem Musikbildschirm. „Wechselnd“ ändert sie bei jedem Titel und alle 10 Minuten, um einen OLED-Fernseher vor dem Einbrennen zu schützen.</string>
+    <string name="setting_blend_cover">Musikhintergrund</string>
+    <string name="setting_blend_cover_desc">Fließend: Der Rand des Albumcovers geht daneben in derselben Farbe weiter. Ein helles Cover ergibt dann einen hellen Bildschirm. Getrennt: ein dunklerer Bereich mit einer klaren Kante. Ein Cover, dessen Rand keine Hauptfarbe hat, ist immer getrennt.</string>
+    <string name="chip_blended">Fließend</string>
+    <string name="chip_separate">Getrennt</string>
+    <string name="chip_left">Links</string>
+    <string name="chip_right">Rechts</string>
+    <string name="chip_swap">Wechselnd</string>
+    <string name="setting_theme">Design</string>
+    <string name="setting_app_icon">App-Symbol</string>
+    <string name="setting_app_icon_desc">Der Startbildschirm zeigt es an, nachdem Sie diese App verlassen haben. Das kann einige Sekunden dauern, und die App kann in der Liste an eine andere Stelle rücken.</string>
+    <string name="chip_icon_play">Play</string>
+    <string name="chip_icon_sun">Sonne</string>
+    <string name="setting_app_icon_minimal">Minimales App-Symbol</string>
+    <string name="setting_app_icon_minimal_desc">Lässt den Namen in der Kachel auf dem Startbildschirm weg</string>
+    <string name="app_icon_minimal_off">Logo und Name</string>
+    <string name="app_icon_minimal_on">Nur das Logo</string>
+    <string name="setting_theme_desc">„System“ folgt der Einstellung des Geräts für das dunkle Design. „Schwarz“ schaltet die Pixel eines OLED-Bildschirms aus.</string>
+    <string name="setting_accent">Akzentfarbe</string>
+    <string name="setting_accent_desc">Farbe der Schaltflächen und Schalter. Die App macht sie heller oder dunkler, wo Text es erfordert.</string>
+    <string name="setting_accent_hex">Farbcode (RRGGBB)</string>
+    <string name="color_teal">Blaugrün</string>
+    <string name="color_blue">Blau</string>
+    <string name="color_violet">Violett</string>
+    <string name="color_pink">Pink</string>
+    <string name="color_red">Rot</string>
+    <string name="color_orange">Orange</string>
+    <string name="color_green">Grün</string>
+    <string name="color_grey">Grau</string>
+    <string name="setting_keep_screen_on">Bildschirm eingeschaltet lassen</string>
+    <string name="setting_keep_screen_on_desc">Verhindert den Ruhezustand, während ein Sender verbunden ist</string>
+    <string name="setting_advertise_video">AirPlay-Video anbieten</string>
+    <string name="setting_advertise_video_desc">Wenn deaktiviert, wird bei Videos nur der Ton übertragen</string>
+    <string name="setting_advertise_mirroring">AirPlay-Bildschirmsynchronisierung anbieten</string>
+    <string name="setting_advertise_mirroring_desc">Wenn deaktiviert, erscheint das Gerät nicht bei der Bildschirmsynchronisierung</string>
+    <string name="setting_advertise_audio">AirPlay-Audio anbieten</string>
+    <string name="setting_advertise_audio_desc">Wenn deaktiviert, kann das Gerät nur für die Bildschirmsynchronisierung verwendet werden und erscheint nicht in Mediaplayern</string>
+    <string name="setting_alac">ALAC-Codec anbieten</string>
+    <string name="setting_alac_desc">Bietet ALAC im mDNS-Eintrag an; wird für Musikstreaming verwendet</string>
+    <string name="setting_aac">AAC-Codec anbieten</string>
+    <string name="setting_aac_desc">Bietet AAC-ELD/AAC-LC im mDNS-Eintrag an; wird für den Ton der Bildschirmsynchronisierung verwendet</string>
+    <string name="setting_launch_on_connect">Diese App für einen Sender öffnen</string>
+    <string name="setting_launch_on_connect_desc">Zeigt den Bildschirm an, wenn ein Sender Ton, Bild oder Video startet</string>
+    <string name="setting_launch_on_connect_no_permission">Tippen, um die Berechtigung „Über anderen Apps einblenden“ zu erteilen</string>
+    <string name="setting_after_session">Wenn AirPlay endet</string>
+    <string name="setting_after_session_desc">Vorheriger Bildschirm: nur wenn sich diese App für die Sitzung selbst geöffnet hat. Startbildschirm: immer wenn diese App angezeigt wird.</string>
+    <string name="chip_previous_screen">Vorheriger Bildschirm</string>
+    <string name="chip_home_screen">Startbildschirm</string>
+    <string name="chip_stay">Hier bleiben</string>
+    <string name="setting_discovery">Sichtbar über</string>
+    <string name="setting_discovery_all_desc">Das Gerät ist über alle nutzbaren Schnittstellen sichtbar.</string>
+    <string name="setting_discovery_usb_desc">Das Gerät ist nur über USB-Tethering sichtbar, um eine Kabelverbindung zu erzwingen. Verwendet einen eigenen mDNS-Responder.</string>
+    <string name="setting_own_mdns">Integrierten mDNS-Responder verwenden</string>
+    <string name="setting_own_mdns_desc">Ersetzt den NsdManager. Aktivieren Sie dies, wenn Sender dieses Gerät nach einiger Zeit nicht mehr sehen. Gibt nur eine IPv4-Adresse bekannt, über Ethernet, falls verbunden, sonst über WLAN.</string>
+    <string name="chip_all_networks">Alle Netzwerke</string>
+    <string name="chip_usb_only">Nur USB</string>
+    <string name="setting_resolution">Auflösung</string>
+    <string name="setting_resolution_desc">Größtes Bild, das von Sendern angefordert wird. Ein größeres Bild ist schärfer und braucht ein schnelleres Gerät und Netzwerk.</string>
+    <string name="setting_resolution_placeholder">[B]x[H]</string>
+    <string name="setting_resolution_width">Breite</string>
+    <string name="setting_resolution_height">Höhe</string>
+    <string name="setting_max_fps">Maximale Bildrate</string>
+    <string name="setting_max_fps_desc">Größte Anzahl von Bildern pro Sekunde, die von Sendern angefordert wird. Mehr Bilder machen Bewegungen flüssiger und brauchen ein schnelleres Gerät und Netzwerk.</string>
+    <string name="setting_max_fps_placeholder">FPS</string>
+    <string name="setting_overscanned">Overscan</string>
+    <string name="setting_overscanned_desc">Fügt einen Pixelrand für Bildschirme hinzu, die das Vollbild an den Kanten beschneiden</string>
+    <string name="setting_video_av_offset">Lippensynchronität bei Videos</string>
+    <string name="setting_video_av_offset_desc">Verzögert das Bild, wenn der Ton zu spät kommt, z. B. über eine Soundbar an HDMI ARC. Gilt für Videos, die mit der AirPlay-Taste gesendet werden, nicht für die Bildschirmsynchronisierung</string>
+    <string name="chip_custom">Benutzerdefiniert</string>
+    <string name="chip_device_portrait">Hochformat</string>
+    <string name="chip_device_landscape">Querformat</string>
+    <string name="chip_system">System</string>
+    <string name="chip_light">Hell</string>
+    <string name="chip_dark">Dunkel</string>
+    <string name="chip_black">Schwarz (OLED)</string>
+
+    <!-- Settings: Decode -->
+    <string name="setting_h265_desc">Ein neueres Videoformat, das für dieselbe Qualität weniger Daten braucht. Automatisch: nur auf Decodern, die bekanntermaßen funktionieren, oder wo H.264 zu langsam ist. An: immer wenn dieses Gerät einen Decoder hat. Aus: immer H.264. Wählen Sie „Aus“, wenn das Bild schwarz oder fehlerhaft ist.</string>
+    <string name="setting_enforce_sdr_desc">Kennzeichnet Video als SDR mit begrenztem Bereich; deaktivieren, um HDR-Quellen unverändert durchzulassen</string>
+    <string name="setting_sw_alac">ALAC-Softwaredecoder erzwingen</string>
+    <string name="setting_sw_alac_desc">Verwendet immer den ALAC-Softwaredecoder statt des Systemdecoders; kann die Latenz beeinflussen</string>
+    <string name="setting_sw_aac">AAC-Softwaredecoder erzwingen</string>
+    <string name="setting_sw_aac_desc">Verwendet immer den AAC-Softwaredecoder statt des Systemdecoders; kann die Latenz beeinflussen</string>
+    <string name="setting_sync_client_volume">Lautstärke des Senders übernehmen</string>
+    <string name="setting_sync_client_volume_desc">Verwendet die Lautstärke des Senders automatisch auch für den Empfänger</string>
+    <string name="setting_remote_keys_to_sender">Sender mit der Fernbedienung steuern</string>
+    <string name="setting_remote_keys_to_sender_desc">Während der Bildschirmsynchronisierung werden OK/Wiedergabe/Pause und Weiter/Zurück auf der TV-Fernbedienung an den Sender (iPhone, iPad oder Mac) gesendet</string>
+
+    <!-- Settings: what a switch does in each position -->
+    <string name="boot_off">Sender finden es, nachdem Sie die App geöffnet haben</string>
+    <string name="boot_on">Sender finden es, ohne dass Sie die App öffnen</string>
+    <string name="background_off">Der Server stoppt, wenn Sie die App verlassen, außer ein Sender ist verbunden</string>
+    <string name="background_on">Sender finden es, während Sie eine andere App verwenden</string>
+    <string name="pause_other_off">Beide spielen gleichzeitig</string>
+    <string name="pause_other_on">Die andere App pausiert</string>
+    <string name="own_mdns_off">Android gibt dieses Gerät den Sendern bekannt</string>
+    <string name="own_mdns_on">Diese App gibt dieses Gerät den Sendern bekannt</string>
+    <string name="pin_off">Alle in Ihrem Netzwerk können hier abspielen</string>
+    <string name="pin_on">Auf dem Sender muss der Code von diesem Bildschirm eingegeben werden</string>
+    <string name="pin_each_time_off">Auf einem Sender wird die PIN einmal eingegeben, und dieser Empfänger merkt sich den Sender</string>
+    <string name="pin_each_time_on">Auf einem Sender wird für jede Sitzung eine neue PIN eingegeben</string>
+    <string name="new_conn_off">Der erste Sender bleibt, der neue wird abgelehnt</string>
+    <string name="new_conn_on">Der neue Sender übernimmt</string>
+    <string name="launch_off">Der Bildschirm bleibt, wie er ist</string>
+    <string name="launch_on">Die App kommt in den Vordergrund</string>
+    <string name="fullscreen_off">Das Bild bleibt in der App</string>
+    <string name="fullscreen_on">Das Bild füllt den Bildschirm</string>
+    <string name="overscanned_off">Ein Fernseher, der den Rand abschneidet, verliert einen Teil des Bildes</string>
+    <string name="overscanned_on">Stattdessen wird ein leerer Rand abgeschnitten, und das Bild bleibt ganz</string>
+    <string name="sw_decoder_off">Der Decoder dieses Geräts</string>
+    <string name="sw_decoder_on">Der Decoder in dieser App. Probieren Sie ihn, wenn der Ton stottert oder fehlt.</string>
+    <string name="sync_volume_off">Zwei Lautstärken, die Sie getrennt einstellen</string>
+    <string name="sync_volume_on">Eine Lautstärke: beide ändern sich zusammen</string>
+    <string name="remote_keys_off">Die Tasten haben auf dem Sender keine Wirkung</string>
+    <string name="remote_keys_on">Die Tasten starten, pausieren und überspringen auf dem Sender</string>
+
+    <!-- Settings: Developer -->
+    <string name="setting_logs_desc">Protokoll ansehen, exportieren oder leeren, zum Beispiel für einen Fehlerbericht</string>
+    <string name="setting_developer_options">Entwickleroptionen</string>
+    <string name="setting_developer_options_desc">Zeigt Optionen für erfahrene Nutzer an</string>
+    <string name="setting_key_allow_frame_drop_desc">Erlaubt Videodecodern ab Android 10, intern Bilder zu verwerfen, um mitzuhalten</string>
+    <string name="setting_realtime_decoder_priority_desc">Fordert Echtzeitplanung für den Audiodecoder an</string>
+    <string name="setting_operating_rate_desc">Fordert die maximale Betriebsrate vom Decoder an</string>
+    <string name="chip_auto">Automatisch</string>
+    <string name="chip_on">An</string>
+    <string name="chip_off">Aus</string>
+    <string name="setting_low_latency">Niedrige Latenz</string>
+    <string name="setting_low_latency_desc">Verwendet für die Ausgabe eine Audiodecodierung mit niedriger Latenz; braucht mehr Strom und CPU-Leistung</string>
+    <string name="setting_scheduled_output_buffer_release">Gleichmäßige Bildausgabe</string>
+    <string name="setting_scheduled_output_buffer_release_desc">Plant jedes decodierte Bild für den VSYNC, der zu seinem Zeitstempel passt</string>
+    <string name="setting_audio_delay">Eigene Audioverzögerung</string>
+    <string name="setting_audio_delay_desc">Legt die Audiolatenz fest, die dem Sender gemeldet wird</string>
+    <string name="audio_delay_value">%d ms</string>
+    <string name="setting_audio_sync">Ton mit dem Sender synchronisieren</string>
+    <string name="setting_audio_sync_desc">Spielt reine Audiostreams zu dem Zeitpunkt ab, den der Sender vorgibt, statt sofort bei der Ankunft</string>
+    <string name="setting_audio_auto_buffer">Automatische Größe des Software-Audiopuffers</string>
+    <string name="setting_audio_auto_buffer_desc">Passt den Software-Audiopuffer laufend an das Netzwerk und die Leistung des Geräts an; der Schieberegler bestimmt, wie viel Jitter der Puffer ausgleichen kann</string>
+    <string name="audio_adaptive_value">%1$d %% (%2$s)</string>
+    <string-array name="audio_adaptive_step_names">
+        <item>Niedrigste Latenz</item>
+        <item>Niedrigere Latenz</item>
+        <item>Ausgewogen</item>
+        <item>Höhere Stabilität</item>
+        <item>Höchste Stabilität</item>
+    </string-array>
+    <string name="setting_audio_cushion_ms">Software-Audiopuffer (ms)</string>
+    <string name="setting_audio_cushion_ms_desc">Puffer zum Ausgleich von Jitter aus Netzwerk und Decoder: kürzer bedeutet weniger Latenz, länger bedeutet weniger Aussetzer</string>
+    <string name="setting_oboe_buffer_frames">Hardware-Ausgabepuffer (Frames)</string>
+    <string name="setting_oboe_buffer_frames_desc">Streampuffer zwischen dieser App und dem Audiogerät, der nur Jitter der CPU-Planung ausgleicht. Bei 0 wird die Größe automatisch gewählt.</string>
+    <string name="setting_debug_overlay">Debug-Overlay anzeigen</string>
+    <string name="setting_debug_overlay_desc">Blendet Streamstatistiken über dem Video ein: Codec, FPS, Bitrate, Jitter, Bilder, Verluste</string>
+    <string name="setting_benchmark_log">Debug-Protokollierung aktivieren</string>
+    <string name="setting_benchmark_log_desc">Schreibt Streamstatistiken in logcat: Codec, FPS, Bitrate, Jitter, Bilder, Verluste</string>
+
+    <!-- Settings: Donate -->
+    <string name="report_title">Funktioniert etwas nicht?</string>
+    <string name="report_desc">Schreiben Sie uns auf GitHub oder per E-Mail, was Sie getan haben und was passiert ist. Ein Protokoll hilft: Entwickler &gt; Protokoll &gt; Exportieren.</string>
+    <string name="report_scan">Scannen Sie einen Code mit Ihrem Smartphone.</string>
+    <string name="report_email">E-Mail</string>
+    <string name="report_qr_github">QR-Code für die Seite „Issues“ auf GitHub</string>
+    <string name="report_qr_mail">QR-Code für eine E-Mail an den Support</string>
+    <string name="setting_usage_stats">Nutzung teilen</string>
+    <string name="setting_usage_stats_desc">Höchstens eine Nachricht pro Tag: dass die App verwendet wurde, auf welchem Modell, und ob es die erste Nachricht in diesem Monat oder die allererste ist. Nie das, was Sie abspielen.</string>
+    <string name="setting_crash_reports">Absturzberichte senden</string>
+    <string name="setting_crash_reports_desc">Nach einem Absturz: die Stelle im Code, das Modell dieses Geräts und die Version der App und von Android. Nie das, was Sie abspielen.</string>
+    <string name="telemetry_title">Möchten Sie helfen, Luftspiel zu verbessern?</string>
+    <string name="telemetry_desc">DRUNIK BV entwickelt diese App und möchte wissen, wie viele Geräte sie verwenden und wo Fehler auftreten. Die Daten werden höchstens 13 Monate auf dem eigenen Server des Unternehmens gespeichert, niemals verkauft und nicht für Werbung verwendet. Beides ist freiwillig, und Sie können es jederzeit unter Einstellungen &gt; Datenschutz ändern.</string>
+    <string name="telemetry_policy">Datenschutzerklärung: %1$s</string>
+    <string name="btn_no_thanks">Nein danke</string>
+    <string name="btn_save_choice">Auswahl speichern</string>
+    <string name="privacy_title">Datenschutzerklärung</string>
+    <string name="privacy_desc">Luftspiel hat kein Konto und keine Werbung. Die App sendet nichts an ihren Entwickler, solange die beiden Schalter hier ausgeschaltet sind. Das Protokoll bleibt auf diesem Gerät, bis Sie es exportieren. Vollständiger Text:</string>
+    <string name="privacy_qr">QR-Code für die Datenschutzerklärung</string>
+    <string name="donate_title">Luftspiel unterstützen</string>
+    <string name="donate_desc">Die App ist kostenlos, und alle Funktionen bleiben kostenlos. Wenn sie Ihnen gefällt, können Sie auf Ko-fi einen kleinen Betrag geben.</string>
+    <string name="donate_scan">Scannen Sie den Code mit Ihrem Smartphone.</string>
+    <string name="donate_button">Einen Kaffee spendieren</string>
+    <string name="donate_qr">QR-Code für die Ko-fi-Seite</string>
+
+    <!-- Debug overlay -->
+    <string name="debug_section_video">Video</string>
+    <string name="debug_section_audio">Audio</string>
+    <string name="debug_section_network">Netzwerk</string>
+    <string name="debug_fps_bitrate">FPS: %1$d  Bitrate: %2$s</string>
+    <string name="debug_frames_drops">Bilder: %1$d  Verluste: %2$d</string>
+    <string name="debug_jitter">Jitter: %1$s</string>
+    <string name="debug_audio">%1$s  Empfänger: %2$d %%  Sender: %3$d %%</string>
+    <string name="debug_audio_buffer">Puffer: %1$d ms (Ziel: %2$d ms)</string>
+    <string name="debug_audio_glitch">Aussetzer: trim=%1$d drop=%2$d sil=%3$d ur=%4$d xrun=%5$d</string>
+    <string name="debug_audio_decode">Decodierung: %1$s</string>
+    <string name="debug_clients">Sender: %1$d</string>
+</resources>

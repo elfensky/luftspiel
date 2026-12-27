@@ -1,0 +1,311 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Notification -->
+    <string name="notification_channel">Сервис AirPlay</string>
+    <string name="notification_title">Luftspiel работает</string>
+    <string name="notification_text">Готово к подключениям AirPlay</string>
+    <string name="notification_pin_title">Требуется PIN-код AirPlay</string>
+    <string name="notification_pin_text">PIN: %1$s</string>
+    <string name="stop_service">Остановить</string>
+
+    <!-- Tabs -->
+    <string name="tab_logs">Журнал</string>
+    <string name="tab_settings">Настройки</string>
+
+    <!-- Overview -->
+    <string name="server_stopped">Сервер остановлен</string>
+    <string name="waiting_for_connection">Готово к AirPlay</string>
+    <string name="choose_name_hint">Выберите это имя на iPhone, iPad или Mac</string>
+    <string name="waiting_for_playback">Запустите воспроизведение на источнике…</string>
+    <string name="error_starting_server">Ошибка запуска сервера</string>
+    <string name="connected_count">Подключено: %d</string>
+    <string name="btn_start">Запустить</string>
+    <string name="btn_stop">Остановить</string>
+    <string name="btn_allow">Разрешить</string>
+    <string name="btn_open_settings">Открыть настройки</string>
+    <string name="local_network_label">Нужен доступ к устройствам поблизости</string>
+    <string name="local_network_desc">Разрешите доступ к устройствам поблизости, чтобы устройства AirPlay могли найти это устройство и подключиться к нему</string>
+    <string name="overlay_line">Luftspiel может сам открываться для источника только с разрешением «Поверх других приложений».</string>
+    <string name="overlay_command">Если на устройстве нет такой настройки, используйте компьютер с ADB:\nadb shell appops set %1$s SYSTEM_ALERT_WINDOW allow</string>
+    <string name="unknown_track">Неизвестно</string>
+
+    <!-- Content descriptions -->
+    <string name="cd_pip">Картинка в картинке</string>
+    <string name="cd_fullscreen">Во весь экран</string>
+    <string name="cd_exit_fullscreen">Выйти из полноэкранного режима</string>
+    <string name="cd_cover_art">Обложка альбома</string>
+    <string name="cd_play_pause">Воспроизведение/пауза</string>
+    <string name="cd_previous">Предыдущий трек</string>
+    <string name="cd_next">Следующий трек</string>
+    <string name="cd_rewind">Перемотка назад</string>
+    <string name="cd_fast_forward">Перемотка вперёд</string>
+    <string name="volume">Громкость</string>
+    <string name="volume_client">Громкость источника</string>
+    <string name="volume_value">%1$d %%</string>
+    <string name="cd_download">Скачать видео</string>
+    <string name="cd_cancel_download">Отменить скачивание</string>
+
+    <!-- Video download -->
+    <string name="download_saved">Сохранено: %1$s</string>
+    <string name="download_failed">Не удалось скачать</string>
+
+    <!-- Player gestures -->
+    <string name="gesture_seek_seconds">%1$d секунд</string>
+    <string name="seconds_short">%1$d с</string>
+    <string name="select_playback_speed">Скорость воспроизведения</string>
+    <string name="cd_reset_speed">Сбросить скорость</string>
+    <string name="skip_silence">Пропускать тишину</string>
+
+    <!-- Player controls -->
+    <string name="cd_back">Назад</string>
+    <string name="cd_copy_url">Скопировать URL видео</string>
+    <string name="cd_rotate">Повернуть экран</string>
+    <string name="cd_lock_controls">Заблокировать управление</string>
+    <string name="cd_unlock_controls">Разблокировать управление</string>
+    <string name="scale_best_fit">Вписать</string>
+    <string name="scale_stretch">Растянуть</string>
+    <string name="scale_crop">Обрезать</string>
+
+    <!-- Dialogs -->
+    <string name="dialog_pin_title">PIN-код AirPlay</string>
+    <string name="pin_hint">Введите этот код на iPhone, iPad или Mac</string>
+    <string name="btn_ok">ОК</string>
+
+    <!-- Logs screen -->
+    <string name="btn_export">Экспорт</string>
+    <string name="btn_clear">Очистить</string>
+    <string name="export_logs_chooser_title">Экспорт журнала</string>
+
+    <!-- Settings sections -->
+    <string name="section_server">Общие</string>
+    <string name="section_connection">Подключение</string>
+    <string name="section_display">Экран</string>
+    <string name="section_decode">Воспроизведение</string>
+    <string name="section_developer">Для разработчиков</string>
+    <string name="section_privacy">Конфиденциальность</string>
+    <string name="section_report">Сообщить о проблеме</string>
+    <string name="section_donate">Поддержать</string>
+
+    <!-- Settings: Server -->
+    <string name="setting_server_name">Имя сервера</string>
+    <string name="setting_server_name_desc">Оставьте пустым, чтобы использовать название устройства</string>
+    <string name="setting_server_port">Порт сервера</string>
+    <string name="setting_server_port_desc">Меняйте, только если другое приложение на этом устройстве использует тот же порт</string>
+    <string name="preview_on_sender">На iPhone, iPad или Mac:</string>
+    <string name="setting_auto_start">Запускать сервер автоматически</string>
+    <string name="setting_auto_start_desc">Запускает сервер AirPlay при открытии приложения</string>
+    <string name="setting_boot_auto_start">Запускать сервер при включении</string>
+    <string name="setting_boot_auto_start_desc">Запускает сервер AirPlay при включении устройства</string>
+    <string name="setting_run_in_background">Работать в фоновом режиме</string>
+    <string name="setting_pause_other_audio">Приостанавливать другие приложения</string>
+    <string name="setting_pause_other_audio_desc">Приостанавливает Spotify и другие плееры, когда источник начинает воспроизведение</string>
+    <string name="setting_run_in_background_desc">Сервер продолжает работать после выхода из приложения</string>
+
+    <!-- Settings: Connection -->
+    <string name="setting_require_pin">Запрашивать PIN-код (бета)</string>
+    <string name="setting_require_pin_desc">На новом источнике нужно ввести PIN-код из 4 цифр</string>
+    <string name="setting_pin_each_time">Запрашивать PIN-код каждый раз</string>
+    <string name="setting_pin_each_time_desc">Для общего экрана. PIN-код действует один раз. Если источник снова подключится в течение 1 минуты, новый PIN-код не нужен.</string>
+    <string name="setting_forget_senders">Забыть сопряжённые источники (%1$d)</string>
+    <string name="setting_forget_senders_desc">После этого на каждом источнике нужно снова ввести PIN-код. Если сейчас идёт воспроизведение, оно остановится.</string>
+    <string name="setting_allow_new_conn">Разрешать новые подключения</string>
+    <string name="setting_allow_new_conn_desc">Отключает текущий источник, когда подключается новый</string>
+
+    <!-- Settings: Display -->
+    <string name="setting_idle_preview">Предпросмотр в режиме ожидания</string>
+    <string name="setting_idle_preview_desc">Показывает область видео во время ожидания подключения</string>
+    <string name="setting_auto_fullscreen">Автоматически открывать во весь экран</string>
+    <string name="setting_auto_fullscreen_desc">Открывает полноэкранный режим, когда источник повторяет свой экран или воспроизводит музыку на телевизоре</string>
+    <string name="setting_cover_side">Сторона обложки альбома</string>
+    <string name="setting_cover_side_desc">Сторона обложки на экране музыки. «Чередовать» меняет её с каждым треком и каждые 10 минут, чтобы защитить OLED-телевизор от выгорания.</string>
+    <string name="setting_blend_cover">Фон музыки</string>
+    <string name="setting_blend_cover_desc">Слитный: край обложки альбома продолжается рядом в том же цвете. Светлая обложка тогда даёт светлый экран. Отдельный: более тёмная область с чёткой границей. Если на краю обложки нет основного цвета, фон всегда отдельный.</string>
+    <string name="chip_blended">Слитный</string>
+    <string name="chip_separate">Отдельный</string>
+    <string name="chip_left">Слева</string>
+    <string name="chip_right">Справа</string>
+    <string name="chip_swap">Чередовать</string>
+    <string name="setting_theme">Тема</string>
+    <string name="setting_app_icon">Значок приложения</string>
+    <string name="setting_app_icon_desc">Главный экран покажет его после выхода из этого приложения. Это может занять несколько секунд, и приложение может оказаться на другом месте в списке.</string>
+    <string name="chip_icon_play">Play</string>
+    <string name="chip_icon_sun">Солнце</string>
+    <string name="setting_app_icon_minimal">Минималистичный значок</string>
+    <string name="setting_app_icon_minimal_desc">Убирает название с плитки на главном экране</string>
+    <string name="app_icon_minimal_off">Логотип и название</string>
+    <string name="app_icon_minimal_on">Только логотип</string>
+    <string name="setting_theme_desc">«Системная» следует настройке тёмной темы на устройстве. «Чёрная» выключает пиксели OLED-экрана.</string>
+    <string name="setting_accent">Цвет акцента</string>
+    <string name="setting_accent_desc">Цвет кнопок и переключателей. Приложение делает его светлее или темнее там, где это нужно для текста.</string>
+    <string name="setting_accent_hex">Код цвета (RRGGBB)</string>
+    <string name="color_teal">Сине-зелёный</string>
+    <string name="color_blue">Синий</string>
+    <string name="color_violet">Фиолетовый</string>
+    <string name="color_pink">Розовый</string>
+    <string name="color_red">Красный</string>
+    <string name="color_orange">Оранжевый</string>
+    <string name="color_green">Зелёный</string>
+    <string name="color_grey">Серый</string>
+    <string name="setting_keep_screen_on">Не выключать экран</string>
+    <string name="setting_keep_screen_on_desc">Не даёт устройству перейти в спящий режим, пока подключён источник</string>
+    <string name="setting_advertise_video">Объявлять поддержку видео AirPlay</string>
+    <string name="setting_advertise_video_desc">Если выключено, от видео передаётся только звук</string>
+    <string name="setting_advertise_mirroring">Объявлять поддержку повтора экрана AirPlay</string>
+    <string name="setting_advertise_mirroring_desc">Если выключено, устройство не видно для повтора экрана</string>
+    <string name="setting_advertise_audio">Объявлять поддержку аудио AirPlay</string>
+    <string name="setting_advertise_audio_desc">Если выключено, устройство можно использовать только для повтора экрана, и оно не видно в медиаплеерах</string>
+    <string name="setting_alac">Объявлять кодек ALAC</string>
+    <string name="setting_alac_desc">Предлагает ALAC в записи mDNS; используется для потоковой музыки</string>
+    <string name="setting_aac">Объявлять кодек AAC</string>
+    <string name="setting_aac_desc">Предлагает AAC-ELD/AAC-LC в записи mDNS; используется для звука при повторе экрана</string>
+    <string name="setting_launch_on_connect">Открывать это приложение для источника</string>
+    <string name="setting_launch_on_connect_desc">Показывает экран, когда источник запускает звук, изображение или видео</string>
+    <string name="setting_launch_on_connect_no_permission">Нажмите, чтобы дать разрешение «Поверх других приложений»</string>
+    <string name="setting_after_session">Когда AirPlay останавливается</string>
+    <string name="setting_after_session_desc">Предыдущий экран: только если приложение само открылось для сеанса. Главный экран: всегда, когда приложение на экране.</string>
+    <string name="chip_previous_screen">Предыдущий экран</string>
+    <string name="chip_home_screen">Главный экран</string>
+    <string name="chip_stay">Остаться здесь</string>
+    <string name="setting_discovery">Видимость в сети</string>
+    <string name="setting_discovery_all_desc">Устройство видно через все доступные интерфейсы.</string>
+    <string name="setting_discovery_usb_desc">Устройство видно только через USB-модем, чтобы обеспечить проводное подключение. Используется собственный ответчик mDNS.</string>
+    <string name="setting_own_mdns">Использовать встроенный ответчик mDNS</string>
+    <string name="setting_own_mdns_desc">Заменяет NsdManager. Включите, если источники через некоторое время перестают видеть это устройство. Объявляет только адрес IPv4: через Ethernet, если он подключён, иначе через Wi-Fi.</string>
+    <string name="chip_all_networks">Все сети</string>
+    <string name="chip_usb_only">Только USB</string>
+    <string name="setting_resolution">Разрешение</string>
+    <string name="setting_resolution_desc">Наибольший размер изображения, который запрашивается у источников. Большее изображение чётче, но требует более быстрых устройства и сети.</string>
+    <string name="setting_resolution_placeholder">[Ш]x[В]</string>
+    <string name="setting_resolution_width">Ширина</string>
+    <string name="setting_resolution_height">Высота</string>
+    <string name="setting_max_fps">Максимальная частота кадров</string>
+    <string name="setting_max_fps_desc">Наибольшее число кадров в секунду, которое запрашивается у источников. Чем больше кадров, тем плавнее движение, но нужны более быстрые устройство и сеть.</string>
+    <string name="setting_max_fps_placeholder">Кадр/с</string>
+    <string name="setting_overscanned">Overscan</string>
+    <string name="setting_overscanned_desc">Добавляет рамку из пикселей для экранов, которые обрезают края полноэкранного изображения</string>
+    <string name="setting_video_av_offset">Синхронизация звука и видео</string>
+    <string name="setting_video_av_offset_desc">Задерживает изображение, если звук опаздывает, например через саундбар по HDMI ARC. Действует для видео, отправленных кнопкой AirPlay, но не для повтора экрана</string>
+    <string name="chip_custom">Другое</string>
+    <string name="chip_device_portrait">Вертикально</string>
+    <string name="chip_device_landscape">Горизонтально</string>
+    <string name="chip_system">Системная</string>
+    <string name="chip_light">Светлая</string>
+    <string name="chip_dark">Тёмная</string>
+    <string name="chip_black">Чёрная (OLED)</string>
+
+    <!-- Settings: Decode -->
+    <string name="setting_h265_desc">Более новый формат видео, которому нужно меньше данных при том же качестве. Авто: только на декодерах, которые точно работают, или там, где H.264 слишком медленный. Вкл.: всегда, когда на устройстве есть декодер. Выкл.: всегда H.264. Выберите «Выкл.», если изображение чёрное или искажено.</string>
+    <string name="setting_enforce_sdr_desc">Помечает видео как SDR с ограниченным диапазоном; выключите, чтобы пропускать источники HDR без изменений</string>
+    <string name="setting_sw_alac">Всегда программный декодер ALAC</string>
+    <string name="setting_sw_alac_desc">Всегда использует программный декодер ALAC вместо системного; может повлиять на задержку</string>
+    <string name="setting_sw_aac">Всегда программный декодер AAC</string>
+    <string name="setting_sw_aac_desc">Всегда использует программный декодер AAC вместо системного; может повлиять на задержку</string>
+    <string name="setting_sync_client_volume">Использовать громкость источника</string>
+    <string name="setting_sync_client_volume_desc">Автоматически использует громкость источника для приёмника</string>
+    <string name="setting_remote_keys_to_sender">Управлять источником с пульта</string>
+    <string name="setting_remote_keys_to_sender_desc">Во время повтора экрана кнопки «ОК», «воспроизведение», «пауза», «следующий» и «предыдущий» на пульте телевизора передаются источнику (iPhone, iPad или Mac)</string>
+
+    <!-- Settings: what a switch does in each position -->
+    <string name="boot_off">Источники видят его после того, как вы откроете приложение</string>
+    <string name="boot_on">Источники видят его, даже если приложение не открыто</string>
+    <string name="background_off">Сервер останавливается при выходе из приложения, если не подключён источник</string>
+    <string name="background_on">Источники видят его, пока вы используете другое приложение</string>
+    <string name="pause_other_off">Оба воспроизводят звук одновременно</string>
+    <string name="pause_other_on">Другое приложение приостанавливается</string>
+    <string name="own_mdns_off">Источникам об этом устройстве сообщает Android</string>
+    <string name="own_mdns_on">Источникам об этом устройстве сообщает это приложение</string>
+    <string name="pin_off">Воспроизводить здесь может любой в вашей сети</string>
+    <string name="pin_on">На источнике нужно ввести код с этого экрана</string>
+    <string name="pin_each_time_off">PIN-код вводится на источнике один раз, и этот приёмник запоминает источник</string>
+    <string name="pin_each_time_on">Для каждого сеанса на источнике вводится новый PIN-код</string>
+    <string name="new_conn_off">Первый источник остаётся, новый получает отказ</string>
+    <string name="new_conn_on">Новый источник занимает место прежнего</string>
+    <string name="launch_off">Экран остаётся как есть</string>
+    <string name="launch_on">Приложение выходит на передний план</string>
+    <string name="fullscreen_off">Изображение остаётся внутри приложения</string>
+    <string name="fullscreen_on">Изображение заполняет экран</string>
+    <string name="overscanned_off">Телевизор, который обрезает края, теряет часть изображения</string>
+    <string name="overscanned_on">Вместо этого обрезается пустая рамка, и изображение остаётся целым</string>
+    <string name="sw_decoder_off">Декодер этого устройства</string>
+    <string name="sw_decoder_on">Декодер в этом приложении. Попробуйте его, если звук прерывается или отсутствует.</string>
+    <string name="sync_volume_off">Две громкости, которые настраиваются отдельно</string>
+    <string name="sync_volume_on">Одна громкость: обе меняются вместе</string>
+    <string name="remote_keys_off">Кнопки не действуют на источник</string>
+    <string name="remote_keys_on">Кнопки управляют воспроизведением, паузой и переходом на источнике</string>
+
+    <!-- Settings: Developer -->
+    <string name="setting_logs_desc">Просмотр, экспорт или очистка журнала, например для сообщения об ошибке</string>
+    <string name="setting_developer_options">Параметры разработчика</string>
+    <string name="setting_developer_options_desc">Показывает параметры для опытных пользователей</string>
+    <string name="setting_key_allow_frame_drop_desc">Разрешает видеодекодерам пропускать кадры, чтобы не отставать, на Android 10 и новее</string>
+    <string name="setting_realtime_decoder_priority_desc">Запрашивает планирование в реальном времени для аудиодекодера</string>
+    <string name="setting_operating_rate_desc">Запрашивает у декодера максимальную рабочую частоту</string>
+    <string name="chip_auto">Авто</string>
+    <string name="chip_on">Вкл.</string>
+    <string name="chip_off">Выкл.</string>
+    <string name="setting_low_latency">Низкая задержка</string>
+    <string name="setting_low_latency_desc">Использует для вывода декодирование звука с низкой задержкой; требует больше энергии и ресурсов процессора</string>
+    <string name="setting_scheduled_output_buffer_release">Равномерный вывод кадров</string>
+    <string name="setting_scheduled_output_buffer_release_desc">Планирует вывод каждого декодированного кадра на VSYNC, который соответствует его метке времени</string>
+    <string name="setting_audio_delay">Своя задержка звука</string>
+    <string name="setting_audio_delay_desc">Задаёт задержку звука, которая сообщается источнику</string>
+    <string name="audio_delay_value">%d мс</string>
+    <string name="setting_audio_sync">Синхронизировать звук с источником</string>
+    <string name="setting_audio_sync_desc">Воспроизводит потоки только со звуком в момент, заданный источником, а не сразу при получении</string>
+    <string name="setting_audio_auto_buffer">Автоматический размер программного аудиобуфера</string>
+    <string name="setting_audio_auto_buffer_desc">Подстраивает программный аудиобуфер под состояние сети и производительность устройства; ползунок задаёт, сколько джиттера может сгладить буфер</string>
+    <string name="audio_adaptive_value">%1$d %% (%2$s)</string>
+    <string-array name="audio_adaptive_step_names">
+        <item>Минимальная задержка</item>
+        <item>Меньше задержка</item>
+        <item>Баланс</item>
+        <item>Выше стабильность</item>
+        <item>Максимальная стабильность</item>
+    </string-array>
+    <string name="setting_audio_cushion_ms">Программный аудиобуфер (мс)</string>
+    <string name="setting_audio_cushion_ms_desc">Буфер сглаживает джиттер сети и декодера: чем он короче, тем меньше задержка; чем длиннее, тем меньше сбоев</string>
+    <string name="setting_oboe_buffer_frames">Аппаратный буфер вывода (фреймы)</string>
+    <string name="setting_oboe_buffer_frames_desc">Буфер между этим приложением и аудиоустройством, который сглаживает только джиттер планировщика процессора. Оставьте 0 для автоматического размера.</string>
+    <string name="setting_debug_overlay">Показывать отладочную информацию</string>
+    <string name="setting_debug_overlay_desc">Показывает поверх видео статистику потока: кодек, FPS, битрейт, джиттер, кадры, потери</string>
+    <string name="setting_benchmark_log">Включить журнал отладки</string>
+    <string name="setting_benchmark_log_desc">Записывает статистику потока в logcat: кодек, FPS, битрейт, джиттер, кадры, потери</string>
+
+    <!-- Settings: Donate -->
+    <string name="report_title">Что-то не работает?</string>
+    <string name="report_desc">Напишите нам на GitHub или по электронной почте, что вы сделали и что произошло. Поможет журнал: Для разработчиков &gt; Журнал &gt; Экспорт.</string>
+    <string name="report_scan">Отсканируйте код телефоном.</string>
+    <string name="report_email">Эл. почта</string>
+    <string name="report_qr_github">QR-код страницы Issues на GitHub</string>
+    <string name="report_qr_mail">QR-код для письма в службу поддержки</string>
+    <string name="setting_usage_stats">Делиться данными об использовании</string>
+    <string name="setting_usage_stats_desc">Не более одного сообщения в день: что приложение использовалось, на какой модели и первое ли это сообщение за месяц или вообще. Что вы воспроизводите, не сообщается.</string>
+    <string name="setting_crash_reports">Отправлять отчёты о сбоях</string>
+    <string name="setting_crash_reports_desc">После сбоя: место в коде, модель этого устройства, версии приложения и Android. Что вы воспроизводите, не сообщается.</string>
+    <string name="telemetry_title">Помочь улучшить Luftspiel?</string>
+    <string name="telemetry_desc">Это приложение создаёт DRUNIK BV. Компания хочет знать, на скольких устройствах оно работает и где происходят сбои. Данные хранятся на собственном сервере компании не более 13 месяцев, никогда не продаются и не используются для рекламы. Оба пункта необязательны, их можно изменить в любое время: Настройки &gt; Конфиденциальность.</string>
+    <string name="telemetry_policy">Политика конфиденциальности: %1$s</string>
+    <string name="btn_no_thanks">Нет, спасибо</string>
+    <string name="btn_save_choice">Сохранить мой выбор</string>
+    <string name="privacy_title">Политика конфиденциальности</string>
+    <string name="privacy_desc">В Luftspiel нет аккаунта и рекламы. Приложение ничего не отправляет разработчику, пока оба переключателя здесь выключены. Журнал остаётся на этом устройстве, пока вы его не экспортируете. Полный текст:</string>
+    <string name="privacy_qr">QR-код политики конфиденциальности</string>
+    <string name="donate_title">Поддержать Luftspiel</string>
+    <string name="donate_desc">Приложение бесплатное, и все функции останутся бесплатными. Если оно вам нравится, вы можете перевести небольшую сумму на Ko-fi.</string>
+    <string name="donate_scan">Отсканируйте код телефоном.</string>
+    <string name="donate_button">Угостить меня кофе</string>
+    <string name="donate_qr">QR-код страницы Ko-fi</string>
+
+    <!-- Debug overlay -->
+    <string name="debug_section_video">Видео</string>
+    <string name="debug_section_audio">Аудио</string>
+    <string name="debug_section_network">Сеть</string>
+    <string name="debug_fps_bitrate">FPS: %1$d  Битрейт: %2$s</string>
+    <string name="debug_frames_drops">Кадры: %1$d  Потери: %2$d</string>
+    <string name="debug_jitter">Джиттер: %1$s</string>
+    <string name="debug_audio">%1$s  Приёмник: %2$d %%  Источник: %3$d %%</string>
+    <string name="debug_audio_buffer">Буфер: %1$d мс (цель: %2$d мс)</string>
+    <string name="debug_audio_glitch">Сбои: trim=%1$d drop=%2$d sil=%3$d ur=%4$d xrun=%5$d</string>
+    <string name="debug_audio_decode">Декодирование: %1$s</string>
+    <string name="debug_clients">Источники: %1$d</string>
+</resources>

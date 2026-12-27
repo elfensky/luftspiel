@@ -1,0 +1,311 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Notification -->
+    <string name="notification_channel">AirPlay-service</string>
+    <string name="notification_title">Luftspiel is actief</string>
+    <string name="notification_text">Klaar voor AirPlay-verbindingen</string>
+    <string name="notification_pin_title">AirPlay-PIN vereist</string>
+    <string name="notification_pin_text">PIN: %1$s</string>
+    <string name="stop_service">Stoppen</string>
+
+    <!-- Tabs -->
+    <string name="tab_logs">Logboek</string>
+    <string name="tab_settings">Instellingen</string>
+
+    <!-- Overview -->
+    <string name="server_stopped">Server gestopt</string>
+    <string name="waiting_for_connection">Klaar voor AirPlay</string>
+    <string name="choose_name_hint">Kies deze naam op je iPhone, iPad of Mac</string>
+    <string name="waiting_for_playback">Start het afspelen op de zender…</string>
+    <string name="error_starting_server">Fout bij het starten van de server</string>
+    <string name="connected_count">%d verbonden</string>
+    <string name="btn_start">Starten</string>
+    <string name="btn_stop">Stoppen</string>
+    <string name="btn_allow">Toestaan</string>
+    <string name="btn_open_settings">Instellingen openen</string>
+    <string name="local_network_label">Toegang tot apparaten in de buurt vereist</string>
+    <string name="local_network_desc">Geef toegang tot apparaten in de buurt, zodat AirPlay-apparaten dit apparaat kunnen vinden en verbinding kunnen maken</string>
+    <string name="overlay_line">Luftspiel kan alleen vanzelf openen voor een zender met de rechten \"Weergeven vóór andere apps\".</string>
+    <string name="overlay_command">Als je apparaat deze instelling niet heeft, gebruik dan een computer met ADB:\nadb shell appops set %1$s SYSTEM_ALERT_WINDOW allow</string>
+    <string name="unknown_track">Onbekend</string>
+
+    <!-- Content descriptions -->
+    <string name="cd_pip">Scherm-in-scherm</string>
+    <string name="cd_fullscreen">Volledig scherm</string>
+    <string name="cd_exit_fullscreen">Volledig scherm sluiten</string>
+    <string name="cd_cover_art">Albumhoes</string>
+    <string name="cd_play_pause">Afspelen/pauzeren</string>
+    <string name="cd_previous">Vorig nummer</string>
+    <string name="cd_next">Volgend nummer</string>
+    <string name="cd_rewind">Terugspoelen</string>
+    <string name="cd_fast_forward">Vooruitspoelen</string>
+    <string name="volume">Volume</string>
+    <string name="volume_client">Volume van de zender</string>
+    <string name="volume_value">%1$d%%</string>
+    <string name="cd_download">Video downloaden</string>
+    <string name="cd_cancel_download">Download annuleren</string>
+
+    <!-- Video download -->
+    <string name="download_saved">Opgeslagen in %1$s</string>
+    <string name="download_failed">Downloaden mislukt</string>
+
+    <!-- Player gestures -->
+    <string name="gesture_seek_seconds">%1$d seconden</string>
+    <string name="seconds_short">%1$d s</string>
+    <string name="select_playback_speed">Afspeelsnelheid</string>
+    <string name="cd_reset_speed">Snelheid resetten</string>
+    <string name="skip_silence">Stilte overslaan</string>
+
+    <!-- Player controls -->
+    <string name="cd_back">Terug</string>
+    <string name="cd_copy_url">Video-URL kopiëren</string>
+    <string name="cd_rotate">Scherm draaien</string>
+    <string name="cd_lock_controls">Bediening vergrendelen</string>
+    <string name="cd_unlock_controls">Bediening ontgrendelen</string>
+    <string name="scale_best_fit">Passend</string>
+    <string name="scale_stretch">Uitrekken</string>
+    <string name="scale_crop">Bijsnijden</string>
+
+    <!-- Dialogs -->
+    <string name="dialog_pin_title">AirPlay-PIN</string>
+    <string name="pin_hint">Typ deze code op je iPhone, iPad of Mac</string>
+    <string name="btn_ok">OK</string>
+
+    <!-- Logs screen -->
+    <string name="btn_export">Exporteren</string>
+    <string name="btn_clear">Wissen</string>
+    <string name="export_logs_chooser_title">Logboek exporteren</string>
+
+    <!-- Settings sections -->
+    <string name="section_server">Algemeen</string>
+    <string name="section_connection">Verbinding</string>
+    <string name="section_display">Weergave</string>
+    <string name="section_decode">Afspelen</string>
+    <string name="section_developer">Ontwikkelaar</string>
+    <string name="section_privacy">Privacy</string>
+    <string name="section_report">Probleem melden</string>
+    <string name="section_donate">Doneren</string>
+
+    <!-- Settings: Server -->
+    <string name="setting_server_name">Servernaam</string>
+    <string name="setting_server_name_desc">Laat leeg om de apparaatnaam te gebruiken</string>
+    <string name="setting_server_port">Serverpoort</string>
+    <string name="setting_server_port_desc">Wijzig dit alleen als een andere app op dit apparaat dezelfde poort gebruikt</string>
+    <string name="preview_on_sender">Op een iPhone, iPad of Mac:</string>
+    <string name="setting_auto_start">Server automatisch starten</string>
+    <string name="setting_auto_start_desc">Start de AirPlay-server wanneer de app wordt geopend</string>
+    <string name="setting_boot_auto_start">Server starten bij opstarten</string>
+    <string name="setting_boot_auto_start_desc">Start de AirPlay-server wanneer het apparaat opstart</string>
+    <string name="setting_run_in_background">Op de achtergrond uitvoeren</string>
+    <string name="setting_pause_other_audio">Andere apps pauzeren</string>
+    <string name="setting_pause_other_audio_desc">Pauzeert Spotify en andere spelers wanneer een zender begint af te spelen</string>
+    <string name="setting_run_in_background_desc">De server blijft actief nadat je de app verlaat</string>
+
+    <!-- Settings: Connection -->
+    <string name="setting_require_pin">PIN vereisen (bèta)</string>
+    <string name="setting_require_pin_desc">Op een nieuwe zender moet een PIN van 4 cijfers worden getypt</string>
+    <string name="setting_pin_each_time">Elke keer om de PIN vragen</string>
+    <string name="setting_pin_each_time_desc">Voor een gedeeld scherm. De PIN werkt één keer. Een zender die binnen 1 minuut opnieuw verbinding maakt, heeft geen nieuwe PIN nodig.</string>
+    <string name="setting_forget_senders">Gekoppelde zenders vergeten (%1$d)</string>
+    <string name="setting_forget_senders_desc">Op elke zender moet de PIN dan opnieuw worden getypt. Als een zender nu afspeelt, stopt dat.</string>
+    <string name="setting_allow_new_conn">Nieuwe verbindingen toestaan</string>
+    <string name="setting_allow_new_conn_desc">Verbreekt de verbinding met de huidige zender wanneer een nieuwe verbinding maakt</string>
+
+    <!-- Settings: Display -->
+    <string name="setting_idle_preview">Voorbeeld in ruststand</string>
+    <string name="setting_idle_preview_desc">Toont het videovlak tijdens het wachten op een verbinding</string>
+    <string name="setting_auto_fullscreen">Automatisch volledig scherm</string>
+    <string name="setting_auto_fullscreen_desc">Opent volledig scherm wanneer een zender zijn scherm deelt, of muziek afspeelt op een tv</string>
+    <string name="setting_cover_side">Kant van de albumhoes</string>
+    <string name="setting_cover_side_desc">Kant van de hoes op het muziekscherm. Wisselen verandert de kant bij elk nummer en elke 10 minuten, om een oled-tv tegen inbranden te beschermen.</string>
+    <string name="setting_blend_cover">Muziekachtergrond</string>
+    <string name="setting_blend_cover_desc">Vloeiend: de rand van de albumhoes loopt ernaast door in dezelfde kleur. Een lichte hoes geeft dan een licht scherm. Gescheiden: een donkerder vlak met een duidelijke rand. Een hoes zonder hoofdkleur aan de rand is altijd gescheiden.</string>
+    <string name="chip_blended">Vloeiend</string>
+    <string name="chip_separate">Gescheiden</string>
+    <string name="chip_left">Links</string>
+    <string name="chip_right">Rechts</string>
+    <string name="chip_swap">Wisselen</string>
+    <string name="setting_theme">Thema</string>
+    <string name="setting_app_icon">App-icoon</string>
+    <string name="setting_app_icon_desc">Het startscherm toont het nadat je deze app verlaat. Dat kan enkele seconden duren, en de app kan op een andere plaats in de lijst komen.</string>
+    <string name="chip_icon_play">Play</string>
+    <string name="chip_icon_sun">Zon</string>
+    <string name="setting_app_icon_minimal">Minimaal app-icoon</string>
+    <string name="setting_app_icon_minimal_desc">Laat de naam weg uit de tegel op het startscherm</string>
+    <string name="app_icon_minimal_off">Logo en naam</string>
+    <string name="app_icon_minimal_on">Alleen het logo</string>
+    <string name="setting_theme_desc">Systeem volgt de instelling van het apparaat voor de donkere modus. Zwart zet de pixels van een oled-scherm uit.</string>
+    <string name="setting_accent">Accentkleur</string>
+    <string name="setting_accent_desc">Kleur van knoppen en schakelaars. De app maakt de kleur lichter of donkerder waar tekst dat nodig heeft.</string>
+    <string name="setting_accent_hex">Kleurcode (RRGGBB)</string>
+    <string name="color_teal">Blauwgroen</string>
+    <string name="color_blue">Blauw</string>
+    <string name="color_violet">Violet</string>
+    <string name="color_pink">Roze</string>
+    <string name="color_red">Rood</string>
+    <string name="color_orange">Oranje</string>
+    <string name="color_green">Groen</string>
+    <string name="color_grey">Grijs</string>
+    <string name="setting_keep_screen_on">Scherm aan houden</string>
+    <string name="setting_keep_screen_on_desc">Voorkomt de slaapstand zolang een zender is verbonden</string>
+    <string name="setting_advertise_video">AirPlay-video aanbieden</string>
+    <string name="setting_advertise_video_desc">Als dit uit staat, wordt van video\'s alleen het geluid gestreamd</string>
+    <string name="setting_advertise_mirroring">Synchrone weergave via AirPlay aanbieden</string>
+    <string name="setting_advertise_mirroring_desc">Als dit uit staat, is het apparaat niet zichtbaar voor synchrone weergave</string>
+    <string name="setting_advertise_audio">AirPlay-audio aanbieden</string>
+    <string name="setting_advertise_audio_desc">Als dit uit staat, kan het apparaat alleen voor synchrone weergave worden gebruikt en is het niet zichtbaar in mediaspelers</string>
+    <string name="setting_alac">ALAC-codec aanbieden</string>
+    <string name="setting_alac_desc">Biedt ALAC aan in het mDNS-record; gebruikt voor het streamen van muziek</string>
+    <string name="setting_aac">AAC-codec aanbieden</string>
+    <string name="setting_aac_desc">Biedt AAC-ELD/AAC-LC aan in het mDNS-record; gebruikt voor het geluid van synchrone weergave</string>
+    <string name="setting_launch_on_connect">Deze app openen voor een zender</string>
+    <string name="setting_launch_on_connect_desc">Toont het scherm wanneer een zender geluid, beeld of video start</string>
+    <string name="setting_launch_on_connect_no_permission">Tik om de rechten \"Weergeven vóór andere apps\" te geven</string>
+    <string name="setting_after_session">Wanneer AirPlay stopt</string>
+    <string name="setting_after_session_desc">Vorig scherm: alleen als deze app vanzelf is geopend voor de sessie. Startscherm: altijd als deze app op het scherm staat.</string>
+    <string name="chip_previous_screen">Vorig scherm</string>
+    <string name="chip_home_screen">Startscherm</string>
+    <string name="chip_stay">Hier blijven</string>
+    <string name="setting_discovery">Zichtbaar via</string>
+    <string name="setting_discovery_all_desc">Het apparaat is zichtbaar via alle bruikbare netwerkinterfaces.</string>
+    <string name="setting_discovery_usb_desc">Het apparaat is alleen zichtbaar via USB-tethering, om een bekabelde verbinding af te dwingen. Gebruikt een eigen mDNS-responder.</string>
+    <string name="setting_own_mdns">De ingebouwde mDNS-responder gebruiken</string>
+    <string name="setting_own_mdns_desc">Vervangt NsdManager. Zet dit aan als zenders dit apparaat na enige tijd niet meer zien. Maakt alleen een IPv4-adres bekend, via ethernet als dat is verbonden, anders via wifi.</string>
+    <string name="chip_all_networks">Alle netwerken</string>
+    <string name="chip_usb_only">Alleen USB</string>
+    <string name="setting_resolution">Resolutie</string>
+    <string name="setting_resolution_desc">Grootste beeld dat aan zenders wordt gevraagd. Een groter beeld is scherper en heeft een sneller apparaat en netwerk nodig.</string>
+    <string name="setting_resolution_placeholder">[B]x[H]</string>
+    <string name="setting_resolution_width">Breedte</string>
+    <string name="setting_resolution_height">Hoogte</string>
+    <string name="setting_max_fps">Maximale framesnelheid</string>
+    <string name="setting_max_fps_desc">Grootste aantal beelden per seconde dat aan zenders wordt gevraagd. Meer beelden maken bewegingen vloeiender en hebben een sneller apparaat en netwerk nodig.</string>
+    <string name="setting_max_fps_placeholder">FPS</string>
+    <string name="setting_overscanned">Overscan</string>
+    <string name="setting_overscanned_desc">Voegt een rand van pixels toe voor schermen die de randen van het volledige beeld afsnijden</string>
+    <string name="setting_video_av_offset">Lipsynchronisatie voor video</string>
+    <string name="setting_video_av_offset_desc">Vertraagt het beeld als het geluid te laat komt, bijvoorbeeld via een soundbar op HDMI ARC. Geldt voor video\'s die met de AirPlay-knop worden gestuurd, niet voor synchrone weergave</string>
+    <string name="chip_custom">Aangepast</string>
+    <string name="chip_device_portrait">Staand</string>
+    <string name="chip_device_landscape">Liggend</string>
+    <string name="chip_system">Systeem</string>
+    <string name="chip_light">Licht</string>
+    <string name="chip_dark">Donker</string>
+    <string name="chip_black">Zwart (oled)</string>
+
+    <!-- Settings: Decode -->
+    <string name="setting_h265_desc">Een nieuwer videoformaat dat minder data nodig heeft voor dezelfde kwaliteit. Automatisch: alleen op decoders waarvan bekend is dat ze werken, of waar H.264 te traag is. Aan: altijd als dit apparaat een decoder heeft. Uit: altijd H.264. Kies Uit als het beeld zwart of kapot is.</string>
+    <string name="setting_enforce_sdr_desc">Markeert video als SDR met beperkt bereik; zet dit uit om HDR-bronnen ongewijzigd door te laten</string>
+    <string name="setting_sw_alac">ALAC-softwaredecoder afdwingen</string>
+    <string name="setting_sw_alac_desc">Gebruikt altijd de ALAC-softwaredecoder in plaats van de systeemdecoder; kan de vertraging beïnvloeden</string>
+    <string name="setting_sw_aac">AAC-softwaredecoder afdwingen</string>
+    <string name="setting_sw_aac_desc">Gebruikt altijd de AAC-softwaredecoder in plaats van de systeemdecoder; kan de vertraging beïnvloeden</string>
+    <string name="setting_sync_client_volume">Volume van de zender overnemen</string>
+    <string name="setting_sync_client_volume_desc">Gebruikt het volume van de zender automatisch ook voor de ontvanger</string>
+    <string name="setting_remote_keys_to_sender">De zender bedienen met de afstandsbediening</string>
+    <string name="setting_remote_keys_to_sender_desc">Tijdens synchrone weergave worden OK/afspelen/pauzeren en volgende/vorige op de afstandsbediening van de tv naar de zender (iPhone, iPad of Mac) gestuurd</string>
+
+    <!-- Settings: what a switch does in each position -->
+    <string name="boot_off">Zenders vinden dit apparaat nadat je de app opent</string>
+    <string name="boot_on">Zenders vinden dit apparaat zonder dat je de app opent</string>
+    <string name="background_off">De server stopt als je de app verlaat, tenzij een zender is verbonden</string>
+    <string name="background_on">Zenders vinden dit apparaat terwijl je een andere app gebruikt</string>
+    <string name="pause_other_off">Beide spelen tegelijk</string>
+    <string name="pause_other_on">De andere app pauzeert</string>
+    <string name="own_mdns_off">Android maakt dit apparaat bekend aan zenders</string>
+    <string name="own_mdns_on">Deze app maakt dit apparaat bekend aan zenders</string>
+    <string name="pin_off">Iedereen in je netwerk kan hier afspelen</string>
+    <string name="pin_on">Op de zender moet de code van dit scherm worden getypt</string>
+    <string name="pin_each_time_off">Op een zender wordt de PIN één keer getypt, en deze ontvanger onthoudt de zender</string>
+    <string name="pin_each_time_on">Op een zender wordt voor elke sessie een nieuwe PIN getypt</string>
+    <string name="new_conn_off">De eerste zender blijft, de nieuwe wordt geweigerd</string>
+    <string name="new_conn_on">De nieuwe zender neemt het over</string>
+    <string name="launch_off">Het scherm blijft zoals het is</string>
+    <string name="launch_on">De app komt naar voren</string>
+    <string name="fullscreen_off">Het beeld blijft in de app</string>
+    <string name="fullscreen_on">Het beeld vult het scherm</string>
+    <string name="overscanned_off">Een tv die de rand afsnijdt, verliest een deel van het beeld</string>
+    <string name="overscanned_on">In plaats daarvan wordt een lege rand afgesneden, en het beeld blijft heel</string>
+    <string name="sw_decoder_off">De decoder van dit apparaat</string>
+    <string name="sw_decoder_on">De decoder in deze app. Probeer deze als het geluid hapert of ontbreekt.</string>
+    <string name="sync_volume_off">Twee volumes die je apart instelt</string>
+    <string name="sync_volume_on">Eén volume: beide veranderen samen</string>
+    <string name="remote_keys_off">De knoppen doen niets op de zender</string>
+    <string name="remote_keys_on">De knoppen spelen af, pauzeren en slaan over op de zender</string>
+
+    <!-- Settings: Developer -->
+    <string name="setting_logs_desc">Bekijk, exporteer of wis het logboek, bijvoorbeeld voor een bugrapport</string>
+    <string name="setting_developer_options">Ontwikkelaarsopties</string>
+    <string name="setting_developer_options_desc">Toont opties voor gevorderde gebruikers</string>
+    <string name="setting_key_allow_frame_drop_desc">Staat videodecoders toe om intern frames weg te laten om bij te blijven op Android 10 en hoger</string>
+    <string name="setting_realtime_decoder_priority_desc">Vraagt realtime planning aan voor de audiodecoder</string>
+    <string name="setting_operating_rate_desc">Vraagt de maximale werksnelheid van de decoder aan</string>
+    <string name="chip_auto">Automatisch</string>
+    <string name="chip_on">Aan</string>
+    <string name="chip_off">Uit</string>
+    <string name="setting_low_latency">Lage vertraging</string>
+    <string name="setting_low_latency_desc">Gebruikt audiodecodering met lage vertraging voor de uitvoer; dit kost meer stroom en CPU</string>
+    <string name="setting_scheduled_output_buffer_release">Gelijkmatige beelduitvoer</string>
+    <string name="setting_scheduled_output_buffer_release_desc">Plant elk gedecodeerd frame op de VSYNC die bij de tijdstempel past</string>
+    <string name="setting_audio_delay">Eigen audiovertraging</string>
+    <string name="setting_audio_delay_desc">Stelt de audiovertraging in die aan de zender wordt gemeld</string>
+    <string name="audio_delay_value">%d ms</string>
+    <string name="setting_audio_sync">Geluid synchroniseren met de zender</string>
+    <string name="setting_audio_sync_desc">Speelt streams met alleen geluid af op het tijdstip dat de zender aangeeft, in plaats van bij aankomst</string>
+    <string name="setting_audio_auto_buffer">Automatische grootte van de softwarematige audiobuffer</string>
+    <string name="setting_audio_auto_buffer_desc">Past de softwarematige audiobuffer steeds aan het netwerk en de prestaties van het apparaat aan; de schuifregelaar bepaalt hoeveel jitter de buffer kan opvangen</string>
+    <string name="audio_adaptive_value">%1$d%% (%2$s)</string>
+    <string-array name="audio_adaptive_step_names">
+        <item>Laagste vertraging</item>
+        <item>Lagere vertraging</item>
+        <item>Gebalanceerd</item>
+        <item>Betere stabiliteit</item>
+        <item>Beste stabiliteit</item>
+    </string-array>
+    <string name="setting_audio_cushion_ms">Softwarematige audiobuffer (ms)</string>
+    <string name="setting_audio_cushion_ms_desc">Buffer om jitter van het netwerk en de decoder op te vangen: korter betekent minder vertraging, langer betekent minder haperingen</string>
+    <string name="setting_oboe_buffer_frames">Hardware-uitvoerbuffer (frames)</string>
+    <string name="setting_oboe_buffer_frames_desc">Streambuffer tussen deze app en het audioapparaat, die alleen jitter van de CPU-planning opvangt. Laat op 0 staan voor een automatische grootte.</string>
+    <string name="setting_debug_overlay">Debug-overlay tonen</string>
+    <string name="setting_debug_overlay_desc">Toont streamstatistieken over de video: codec, FPS, bitrate, jitter, frames, verlies</string>
+    <string name="setting_benchmark_log">Debug-logboek inschakelen</string>
+    <string name="setting_benchmark_log_desc">Schrijft streamstatistieken naar logcat: codec, FPS, bitrate, jitter, frames, verlies</string>
+
+    <!-- Settings: Donate -->
+    <string name="report_title">Werkt er iets niet?</string>
+    <string name="report_desc">Vertel ons op GitHub of per e-mail wat je deed en wat er gebeurde. Een logboek helpt: Ontwikkelaar &gt; Logboek &gt; Exporteren.</string>
+    <string name="report_scan">Scan een code met je telefoon.</string>
+    <string name="report_email">E-mail</string>
+    <string name="report_qr_github">QR-code voor de pagina met issues op GitHub</string>
+    <string name="report_qr_mail">QR-code voor een e-mail aan support</string>
+    <string name="setting_usage_stats">Gebruik delen</string>
+    <string name="setting_usage_stats_desc">Hoogstens één bericht per dag: dat de app is gebruikt, op welk model, en of het het eerste bericht van deze maand of het allereerste is. Nooit wat je afspeelt.</string>
+    <string name="setting_crash_reports">Crashrapporten sturen</string>
+    <string name="setting_crash_reports_desc">Na een crash: de plaats in de code, het model van dit apparaat, en de versie van de app en van Android. Nooit wat je afspeelt.</string>
+    <string name="telemetry_title">Help je mee om Luftspiel te verbeteren?</string>
+    <string name="telemetry_desc">DRUNIK BV maakt deze app en wil weten hoeveel apparaten de app gebruiken en waar die faalt. De gegevens worden hoogstens 13 maanden op de eigen server van het bedrijf bewaard, nooit verkocht en niet voor advertenties gebruikt. Beide zijn optioneel, en je kunt ze altijd wijzigen in Instellingen &gt; Privacy.</string>
+    <string name="telemetry_policy">Privacybeleid: %1$s</string>
+    <string name="btn_no_thanks">Nee, bedankt</string>
+    <string name="btn_save_choice">Mijn keuze opslaan</string>
+    <string name="privacy_title">Privacybeleid</string>
+    <string name="privacy_desc">Luftspiel heeft geen account en geen advertenties. De app stuurt niets naar de ontwikkelaar zolang de twee schakelaars hier uit staan. Het logboek blijft op dit apparaat tot je het exporteert. Volledige tekst:</string>
+    <string name="privacy_qr">QR-code voor het privacybeleid</string>
+    <string name="donate_title">Luftspiel steunen</string>
+    <string name="donate_desc">De app is gratis, en alle functies blijven gratis. Als je de app goed vindt, kun je op Ko-fi een klein bedrag geven.</string>
+    <string name="donate_scan">Scan de code met je telefoon.</string>
+    <string name="donate_button">Trakteer op een koffie</string>
+    <string name="donate_qr">QR-code voor de Ko-fi-pagina</string>
+
+    <!-- Debug overlay -->
+    <string name="debug_section_video">Video</string>
+    <string name="debug_section_audio">Audio</string>
+    <string name="debug_section_network">Netwerk</string>
+    <string name="debug_fps_bitrate">FPS: %1$d  Bitrate: %2$s</string>
+    <string name="debug_frames_drops">Frames: %1$d  Verlies: %2$d</string>
+    <string name="debug_jitter">Jitter: %1$s</string>
+    <string name="debug_audio">%1$s  Ontvanger: %2$d%%  Zender: %3$d%%</string>
+    <string name="debug_audio_buffer">Buffer: %1$d ms (doel: %2$d ms)</string>
+    <string name="debug_audio_glitch">Haperingen: trim=%1$d drop=%2$d sil=%3$d ur=%4$d xrun=%5$d</string>
+    <string name="debug_audio_decode">Decodering: %1$s</string>
+    <string name="debug_clients">Zenders: %1$d</string>
+</resources>
