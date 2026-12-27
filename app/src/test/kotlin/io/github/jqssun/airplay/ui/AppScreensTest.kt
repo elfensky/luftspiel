@@ -57,12 +57,15 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.platform.app.InstrumentationRegistry
+import io.github.jqssun.airplay.BuildConfig
 import io.github.jqssun.airplay.Prefs
+import io.github.jqssun.airplay.Updates
 import io.github.jqssun.airplay.audio.DacpPlayer
 import io.github.jqssun.airplay.audio.TrackInfo
 import io.github.jqssun.airplay.service.AirPlayService.ServerState
 import io.github.jqssun.airplay.ui.theme.AirPlayTheme
 import io.github.jqssun.airplay.viewmodel.MainViewModel
+import io.github.jqssun.airplay.viewmodel.UpdateCheck
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -825,5 +828,133 @@ class AppScreensTest {
         viewModel.set(Prefs.SERVER_NAME, "")
         start()
         rule.onNodeWithText("Bedroom TV").assertIsDisplayed()
+    }
+
+    private val updateLine = "Version 99.0.1 is available"
+
+    // a known version, and no further check: no server runs here
+    private fun knownVersion(notice: Boolean = true) {
+        Updates.api = "http://127.0.0.1:1/"
+        viewModel.set(Prefs.UPDATE_DAY, "9999-12-31")
+        viewModel.set(Prefs.UPDATE_VERSION, "99.0.1")
+        viewModel.set(Prefs.UPDATE_NOTICE, notice)
+    }
+
+    @Test
+    fun `a TV shows a new version with its address and code, and the remote skips it`() {
+        remote()
+        knownVersion()
+        start()
+        rule.onNodeWithText(updateLine, substring = true).assertIsDisplayed()
+        rule.onNodeWithText("github.com/elfensky/luftspiel/releases", substring = true).assertIsDisplayed()
+        rule.onNodeWithContentDescription("QR code for the releases page on GitHub").assertIsDisplayed()
+        rule.onNodeWithText("Open release page").assertDoesNotExist()
+        rule.onNodeWithText("Stop").assertIsFocused()
+        picture("tv-update-line")
+        keys("d")
+        rule.onNodeWithText("Skip this version").assertIsFocused()
+        keys("o")
+        rule.onNodeWithText(updateLine, substring = true).assertDoesNotExist()
+        rule.onNodeWithText("Stop").assertIsFocused()
+        assertNull("a TV must not open a browser", shadowOf(rule.activity).nextStartedActivity)
+        // the next version shows again
+        viewModel.set(Prefs.UPDATE_VERSION, "99.0.2")
+        rule.waitForIdle()
+        rule.onNodeWithText("Version 99.0.2 is available", substring = true).assertIsDisplayed()
+    }
+
+    // the answer can come while the user is on the way to the settings: OK must not stop the receiver then
+    @Test
+    fun `a new version does not move the focus`() {
+        remote()
+        knownVersion()
+        viewModel.set(Prefs.UPDATE_VERSION, "")
+        start()
+        keys("r")
+        viewModel.set(Prefs.UPDATE_VERSION, "99.0.1")
+        rule.waitForIdle()
+        rule.onNodeWithText(updateLine, substring = true).assertIsDisplayed()
+        rule.onNodeWithText("Settings").assertIsFocused()
+    }
+
+    @Test
+    @Config(qualifiers = PHONE)
+    fun `a phone opens the release page for a new version`() {
+        knownVersion()
+        start()
+        rule.onNodeWithText(updateLine, substring = true).assertIsDisplayed()
+        rule.onNodeWithContentDescription("QR code for the releases page on GitHub").assertDoesNotExist()
+        picture("phone-update-line")
+        rule.onNodeWithText("Open release page").performClick()
+        assertEquals("https://github.com/elfensky/luftspiel/releases", shadowOf(rule.activity).nextStartedActivity.dataString)
+        rule.onNodeWithText("Skip this version").performClick()
+        rule.onNodeWithText(updateLine, substring = true).assertDoesNotExist()
+        assertEquals("99.0.1", viewModel.pref(Prefs.UPDATE_SKIPPED).value)
+    }
+
+    @Test
+    fun `the start screen has no line for a new version while the switch is off`() {
+        knownVersion(notice = false)
+        start()
+        rule.onNodeWithText("Living room").assertIsDisplayed()
+        rule.onNodeWithText(updateLine, substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun `the start screen asks for a new version only with the switch on`() {
+        Updates.api = "http://127.0.0.1:1/"
+        start()
+        assertEquals("", viewModel.pref(Prefs.UPDATE_DAY).value)
+        rule.onNodeWithText("Settings").performClick()
+        rule.onNodeWithText("Tell me about new versions").performScrollTo().performClick()
+        rule.waitForIdle()
+        assertEquals("", viewModel.pref(Prefs.UPDATE_DAY).value)
+        back()
+        assertTrue(viewModel.pref(Prefs.UPDATE_DAY).value.isNotEmpty())
+    }
+
+    @Test
+    fun `the settings of a TV show the version and the code for a new one`() {
+        remote()
+        knownVersion(notice = false)
+        start()
+        keys("ro")
+        rule.onNodeWithText("Version ${BuildConfig.VERSION_NAME}.", substring = true).performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText("Check for updates").requestFocus()
+        keys("d")
+        rule.onNodeWithText(updateLine).assertIsFocused().assertIsDisplayed()
+        rule.onNodeWithContentDescription("QR code for the releases page on GitHub").assertIsDisplayed()
+        picture("tv-update-settings")
+        keys("o")
+        assertNull("a TV must not open a browser", shadowOf(rule.activity).nextStartedActivity)
+    }
+
+    @Test
+    @Config(qualifiers = PHONE)
+    fun `the settings of a phone say when GitHub gives no answer`() {
+        Updates.api = "http://127.0.0.1:1/"
+        start()
+        rule.onNodeWithText("Settings").performClick()
+        rule.onNodeWithText("Check for updates").performScrollTo().performClick()
+        rule.waitUntil(10_000) { shadowOf(Looper.getMainLooper()).idle(); viewModel.updateCheck.value == UpdateCheck.FAILED }
+        rule.onNodeWithText("no valid answer", substring = true).assertExists()
+        rule.onNodeWithText("Tell me about new versions").performScrollTo()
+        picture("phone-update-settings")
+        viewModel.set(Prefs.UPDATE_VERSION, "99.0.1")
+        rule.waitForIdle()
+        rule.onNodeWithText(updateLine).performScrollTo().performClick()
+        assertEquals("https://github.com/elfensky/luftspiel/releases", shadowOf(rule.activity).nextStartedActivity.dataString)
+    }
+
+    @Test
+    fun `an app from F-Droid has no row and no line for updates`() {
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        app.packageManager.setInstallerPackageName(app.packageName, "org.fdroid.fdroid")
+        knownVersion()
+        start()
+        rule.onNodeWithText(updateLine, substring = true).assertDoesNotExist()
+        rule.onNodeWithText("Settings").performClick()
+        rule.onNodeWithText("Check for updates").assertDoesNotExist()
+        rule.onNodeWithText("Tell me about new versions").assertDoesNotExist()
     }
 }

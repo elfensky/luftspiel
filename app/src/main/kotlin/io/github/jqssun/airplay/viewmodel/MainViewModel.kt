@@ -12,12 +12,15 @@ import androidx.media3.common.Player
 import io.github.jqssun.airplay.Pref
 import io.github.jqssun.airplay.Prefs
 import io.github.jqssun.airplay.Telemetry
+import io.github.jqssun.airplay.Updates
 import io.github.jqssun.airplay.audio.TrackInfo
 import io.github.jqssun.airplay.get
+import io.github.jqssun.airplay.hasUpdateCheck
 import io.github.jqssun.airplay.observe
 import io.github.jqssun.airplay.service.AirPlayService
 import io.github.jqssun.airplay.service.AirPlayService.ServerState
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -26,6 +29,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 import kotlin.math.abs
 import java.text.SimpleDateFormat
@@ -34,6 +38,8 @@ import java.util.Locale
 import javax.inject.Inject
 
 enum class LocalNetworkAccess { GRANTED, ASK, SETTINGS }
+
+enum class UpdateCheck { IDLE, RUNNING, DONE, FAILED }
 
 data class AudioDebug(
     val backlogMs: Int,
@@ -123,6 +129,28 @@ class MainViewModel @Inject constructor(app: Application) : AndroidViewModel(app
 
     fun <T : Any> set(p: Pref<T>, v: T) { p.write(prefs, v) }
     fun chooseTelemetry(usage: Boolean, crashes: Boolean) = Telemetry.choose(prefs, usage, crashes)
+
+    private val _updateCheck = MutableStateFlow(UpdateCheck.IDLE)
+    val updateCheck: StateFlow<UpdateCheck> = _updateCheck.asStateFlow()
+
+    fun checkForUpdate(now: Long = System.currentTimeMillis()) {
+        if (!getApplication<Application>().hasUpdateCheck() || _updateCheck.value == UpdateCheck.RUNNING) return
+        _updateCheck.value = UpdateCheck.RUNNING
+        // before the answer: a device without a network must not ask again and again
+        set(Prefs.UPDATE_DAY, day(now))
+        viewModelScope.launch {
+            val version = withContext(Dispatchers.IO) { Updates.newest() }
+            if (version != null) set(Prefs.UPDATE_VERSION, version)
+            _updateCheck.value = if (version != null) UpdateCheck.DONE else UpdateCheck.FAILED
+        }
+    }
+
+    /** The user opened the start screen. "<=" as in Telemetry.used: the clock of a TV box can be behind after a start. */
+    fun checkForUpdateDaily(now: Long = System.currentTimeMillis()) {
+        if (prefs[Prefs.UPDATE_NOTICE] && day(now) > prefs[Prefs.UPDATE_DAY]) checkForUpdate(now)
+    }
+
+    private fun day(time: Long) = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(time))
 
     private val _debugInfo = MutableStateFlow(DebugInfo())
     val debugInfo: StateFlow<DebugInfo> = _debugInfo.asStateFlow()

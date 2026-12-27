@@ -232,6 +232,20 @@
     <string name="remote_keys_off">The keys do nothing on the sender</string>
     <string name="remote_keys_on">The keys play, pause and skip on the sender</string>
 
+    <!-- Settings: General, new versions; not in the Google Play build -->
+    <string name="setting_update_check">Check for updates</string>
+    <string name="setting_update_check_desc">Version %1$s. Press to ask GitHub for the newest version. GitHub then sees your IP address.</string>
+    <string name="update_running">Asking GitHub...</string>
+    <string name="update_none">There is no newer version.</string>
+    <string name="update_failed">GitHub gave no valid answer. Try again later.</string>
+    <string name="update_available">Version %1$s is available</string>
+    <string name="update_qr">QR code for the releases page on GitHub</string>
+    <string name="setting_update_notice">Tell me about new versions</string>
+    <string name="setting_update_notice_desc">Asks GitHub at most once per day, when the start screen opens. GitHub then sees your IP address. A new version shows as a line on the start screen. The app downloads and installs nothing.</string>
+    <string name="btn_release_page">Open release page</string>
+    <string name="btn_skip_version">Skip this version</string>
+    <string name="releases_url" translatable="false">https://github.com/elfensky/luftspiel/releases</string>
+
     <!-- Settings: Developer -->
     <string name="setting_logs_desc">Look at, export or clear the log, for example for a bug report</string>
     <string name="setting_developer_options">Developer options</string>

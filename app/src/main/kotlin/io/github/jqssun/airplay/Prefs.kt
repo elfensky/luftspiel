@@ -152,4 +152,9 @@ object Prefs {
     val USAGE_DAY = str("usage_day", "")
     // when the user answered, and to which text; empty: not asked yet
     val TELEMETRY_CHOICE = str("telemetry_choice", "")
+    val UPDATE_NOTICE = bool("update_notice", false)
+    // the day of the last question to GitHub, as 2026-12-23, and the version in its last valid answer
+    val UPDATE_DAY = str("update_day", "")
+    val UPDATE_VERSION = str("update_version", "") { it.isEmpty() || Updates.VERSION.matches(it) }
+    val UPDATE_SKIPPED = str("update_skipped", "")
 }

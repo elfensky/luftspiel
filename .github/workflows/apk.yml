@@ -144,6 +144,7 @@ jobs:
         run: |
           has_donation() { unzip -l "$1" | grep -q ic_kofi_cup || unzip -p "$1" base/resources.pb | grep -aq ko-fi; }
           has_download() { grep -q '^androidx.media3.transformer.Transformer ' app/build/outputs/mapping/release/mapping.txt; }
+          has_update_check() { unzip -p "$1" 'base/dex/*.dex' | grep -aq api.github.com; }
           aab=app/build/outputs/bundle/release/app-release.aab
           mkdir -p out/play out/apk
 
@@ -151,13 +152,14 @@ jobs:
           # a pull request has no key; a push must be signed
           [ "$GITHUB_EVENT_NAME" != push ] || unsigned=
           cp "app/build/outputs/apk/release/app-release${unsigned--unsigned}.apk" out/apk/luftspiel.apk
-          has_donation $aab && has_download || { echo "::error::the full build misses a part, or the checks are broken"; exit 1; }
+          has_donation $aab && has_download && has_update_check $aab || { echo "::error::the full build misses a part, or the checks are broken"; exit 1; }
 
           ./gradlew bundleRelease -Pplay --stacktrace
           rm -f upload.jks local.properties
           cp $aab out/play/luftspiel-play.aab
           ! has_donation $aab || { echo "::error::the Google Play build has the donation link"; exit 1; }
           ! has_download || { echo "::error::the Google Play build has the video download"; exit 1; }
+          ! has_update_check $aab || { echo "::error::the Google Play build has the check for updates"; exit 1; }
 
       - name: Version
         id: version
