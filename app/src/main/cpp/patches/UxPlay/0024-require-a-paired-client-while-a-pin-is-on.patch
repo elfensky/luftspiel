@@ -1,0 +1,333 @@
+diff --git a/lib/raop.c b/lib/raop.c
+index aced2ad..07890e2 100644
+--- a/lib/raop.c
++++ b/lib/raop.c
+@@ -18,6 +18,7 @@
+ #include <stdio.h>
+ #include <string.h>
+ #include <assert.h>
++#include <time.h>
+ 
+ #include "raop.h"
+ #include "raop_rtp.h"
+@@ -42,6 +43,24 @@ static void plist_mem_free(void *ptr) {
+ }
+ #endif
+ 
++/* limits while a PIN is required */
++#define PIN_SENDERS 16
++#define PIN_ADDRESS_SECONDS (12 * 60 * 60)  /* the address of a paired client is valid without use */
++#define PIN_TRIES 5                         /* wrong PINs of one address before a pause */
++#define PIN_PAUSE_SECONDS 60                /* doubles with each pause */
++#define PIN_PAUSE_MAX_SECONDS (60 * 60)
++#define PIN_TRIES_ALL 25                    /* wrong PINs of all addresses in PIN_ALL_SECONDS before a pause for all */
++#define PIN_ALL_SECONDS (10 * 60)
++
++typedef struct pin_sender_s {
++    unsigned char address[16];
++    int address_len;                        /* 0: not used */
++    unsigned int zone_id;
++    uint64_t last_seen;
++    int wrong_pins;
++    uint64_t paused_until;
++} pin_sender_t;
++
+ struct raop_s {
+     /* Callbacks for audio and video */
+     raop_callbacks_t callbacks;
+@@ -77,6 +96,12 @@ struct raop_s {
+      /* for temporary storage of pin during pair-pin start */
+     unsigned short pin;
+     bool use_pin;
++
++    /* only in memory: addresses that proved a paired key, and addresses that sent a wrong PIN */
++    pin_sender_t pin_paired[PIN_SENDERS];
++    pin_sender_t pin_wrong[PIN_SENDERS];
++    int pin_all_wrong;
++    uint64_t pin_all_since;
+   
+      /* public key as string */
+     char pk_str[2*ED25519_KEY_SIZE + 1];
+@@ -124,6 +149,7 @@ struct raop_conn_s {
+     bool authenticated;
+     bool pin_key_ok;
+     bool pair_verified;
++    bool address_paired;     /* an AirPlay video connection accepted by the address of a paired client */
+     bool registration_pending;
+     bool have_active_remote;
+     sdp_t *sdp;
+@@ -138,6 +164,137 @@ conn_is_from_this_device(raop_conn_t *conn) {
+            (conn->remotelen == 16 && !memcmp(conn->remote, loopback6, 16));
+ }
+ 
++/* a clock that no time setting moves: a TV box can start with a wrong date */
++static uint64_t
++pin_now(void) {
++    struct timespec ts = { 0 };
++#ifdef CLOCK_BOOTTIME
++    clock_gettime(CLOCK_BOOTTIME, &ts);     /* also counts sleep */
++#else
++    clock_gettime(CLOCK_MONOTONIC, &ts);
++#endif
++    return (uint64_t) ts.tv_sec;
++}
++
++/* the entry for the address of this connection. If there is none: NULL, or with "add" a new one in place of the oldest */
++static pin_sender_t *
++pin_sender(pin_sender_t *list, raop_conn_t *conn, bool add) {
++    pin_sender_t *oldest = list;
++    for (int i = 0; i < PIN_SENDERS; i++) {
++        if (list[i].address_len == conn->remotelen && list[i].zone_id == conn->zone_id &&
++            !memcmp(list[i].address, conn->remote, conn->remotelen)) {
++            return &list[i];
++        }
++        if (list[i].last_seen < oldest->last_seen) {
++            oldest = &list[i];
++        }
++    }
++    if (!add || conn->remotelen <= 0 || conn->remotelen > (int) sizeof(oldest->address)) {
++        return NULL;
++    }
++    memset(oldest, 0, sizeof(*oldest));
++    memcpy(oldest->address, conn->remote, conn->remotelen);
++    oldest->address_len = conn->remotelen;
++    oldest->zone_id = conn->zone_id;
++    return oldest;
++}
++
++/* the client on this connection proved that it has a paired key */
++static void
++pin_remember_address(raop_conn_t *conn) {
++    pin_sender_t *sender = pin_sender(conn->raop->pin_paired, conn, true);
++    if (sender) {
++        sender->last_seen = pin_now();
++    }
++}
++
++static bool
++pin_address_is_paired(raop_conn_t *conn) {
++    pin_sender_t *sender = pin_sender(conn->raop->pin_paired, conn, false);
++    uint64_t now = pin_now();
++    if (!sender || now - sender->last_seen >= PIN_ADDRESS_SECONDS) {
++        return false;
++    }
++    sender->last_seen = now;
++    return true;
++}
++
++static bool
++pin_is_paused(raop_conn_t *conn) {
++    raop_t *raop = conn->raop;
++    if (!raop->use_pin) {
++        return false;
++    }
++    uint64_t now = pin_now();
++    pin_sender_t *sender = pin_sender(raop->pin_wrong, conn, false);
++    return (sender && now < sender->paused_until) ||
++           (raop->pin_all_wrong >= PIN_TRIES_ALL && now - raop->pin_all_since < PIN_ALL_SECONDS);
++}
++
++/* Counts per address, so that one client cannot stop the pairing of the others. The count of all addresses is
++   for a client that changes its address. */
++static void
++pin_was_wrong(raop_conn_t *conn) {
++    raop_t *raop = conn->raop;
++    if (!raop->use_pin) {
++        return;
++    }
++    uint64_t now = pin_now();
++    if (now - raop->pin_all_since >= PIN_ALL_SECONDS) {
++        raop->pin_all_since = now;
++        raop->pin_all_wrong = 0;
++    }
++    bool pause = (++raop->pin_all_wrong == PIN_TRIES_ALL);
++    pin_sender_t *sender = pin_sender(raop->pin_wrong, conn, true);
++    if (sender) {
++        sender->last_seen = now;
++        if (++sender->wrong_pins % PIN_TRIES == 0) {
++            pause = true;
++            int seconds = PIN_PAUSE_SECONDS;
++            for (int i = PIN_TRIES; i < sender->wrong_pins && seconds < PIN_PAUSE_MAX_SECONDS; i += PIN_TRIES) {
++                seconds *= 2;
++            }
++            sender->paused_until = now + (seconds < PIN_PAUSE_MAX_SECONDS ? seconds : PIN_PAUSE_MAX_SECONDS);
++        }
++    }
++    if (!pause) {
++        return;
++    }
++    logger_log(raop->logger, LOGGER_WARNING, "too many wrong PINs: pairing is paused and the PIN changes");
++    /* without a fixed PIN (> 9999) each PAIR-PIN-START makes a new one */
++    if (raop->pin > 9999) {
++        int new_pin;
++        do {
++            new_pin = random_pin();
++        } while (new_pin + 10000 == raop->pin);
++        if (new_pin > 0) {
++            raop->pin = (unsigned short) (new_pin + 10000);
++            char pin[6] = { '\0' };
++            snprintf(pin, 5, "%04d", new_pin);
++            if (raop->callbacks.display_pin) {
++                raop->callbacks.display_pin(raop->callbacks.cls, pin);
++            }
++        }
++    }
++}
++
++static bool
++request_is_pin_entry(const char *url) {
++    return !strcmp(url, "/pair-pin-start") || !strcmp(url, "/pair-setup-pin");
++}
++
++/* discovery and pairing: all that a client needs before it has proved a paired key */
++static bool
++request_is_public(const char *method, const char *url, const char *protocol) {
++    if (strcmp(protocol, "RTSP/1.0")) {
++        return !strcmp(method, "GET") && !strcmp(url, "/server-info");
++    }
++    if (!strcmp(method, "POST")) {
++        return request_is_pin_entry(url) || !strcmp(url, "/pair-setup") || !strcmp(url, "/pair-verify");
++    }
++    return !strcmp(method, "OPTIONS") || (!strcmp(method, "GET") && strstr(url, "/info"));
++}
++
+ #include "raop_handlers.h"
+ #include "http_handlers.h"
+ 
+@@ -302,12 +459,35 @@ conn_request(void *ptr, http_request_t *request, http_response_t **response) {
+         goto finish;
+     }
+ 
++    /* With a PIN, a client has access after pair-verify with a paired key on the same connection. Apple clients do that
++       also on each AirPlay video connection. Some clients do not, so the address of a paired client is enough there. */
++    bool trusted = !raop->use_pin || hls_request || conn->pair_verified;
++    if (!trusted && !cseq && !strcmp(protocol, "HTTP/1.1")) {
++        if (!conn->address_paired) {
++            conn->address_paired = pin_address_is_paired(conn);
++        }
++        trusted = conn->address_paired;
++    }
++    if (!trusted && !request_is_public(method, url, protocol)) {
++        logger_log(raop->logger, LOGGER_INFO, "refusing %s: the client is not paired", method);
++        *response = http_response_create();
++        if (!strcmp(protocol, "RTSP/1.0")) {
++            http_response_init(*response, protocol, 401, "Unauthorized");
++        } else {
++            http_response_init(*response, protocol, 403, "Forbidden");
++        }
++        goto finish;
++    }
++
++    /* the type of a connection can end or change the running session: a client that is not trusted gets none */
+     if (conn->connection_type == CONNECTION_TYPE_UNKNOWN) {
+-        if (cseq || ble) {
++        if (cseq || ble || (!trusted && request_is_pin_entry(url))) {
+             if (httpd_count_connection_type(raop->httpd, CONNECTION_TYPE_RAOP)) {
+                 char ipaddr[40] = { '\0' };
+                 utils_ipaddress_to_string(conn->remotelen, conn->remote, conn->zone_id, ipaddr, (int) (sizeof(ipaddr)));
+-                if (httpd_nohold(raop->httpd) && !ble) {
++                if (!trusted && httpd_nohold(raop->httpd) && !ble) {
++                    logger_log(raop->logger, LOGGER_DEBUG, "the session continues until the new client is paired");
++                } else if (httpd_nohold(raop->httpd) && !ble) {
+                     logger_log(raop->logger, LOGGER_INFO, "*****\"nohold\" feature: switch to new connection request from %s", ipaddr);		  
+                     httpd_remove_known_connections(raop->httpd);
+                     if (raop->callbacks.video_reset) {
+@@ -320,9 +500,13 @@ conn_request(void *ptr, http_request_t *request, http_response_t **response) {
+                     goto finish;
+                 }
+             }
+-            logger_log(raop->logger, LOGGER_DEBUG, "New connection %p identified as Connection type RAOP", ptr);
+-            httpd_set_connection_type(raop->httpd, ptr, CONNECTION_TYPE_RAOP);
+-            conn->connection_type = CONNECTION_TYPE_RAOP;
++            if (trusted) {
++                logger_log(raop->logger, LOGGER_DEBUG, "New connection %p identified as Connection type RAOP", ptr);
++                httpd_set_connection_type(raop->httpd, ptr, CONNECTION_TYPE_RAOP);
++                conn->connection_type = CONNECTION_TYPE_RAOP;
++            }
++        } else if (!trusted) {
++            logger_log(raop->logger, LOGGER_DEBUG, "New connection %p is not paired yet", ptr);
+         } else if (client_session_id) {
+             logger_log(raop->logger, LOGGER_DEBUG, "New connection %p identified as Connection type AirPlay", ptr);            
+             httpd_set_connection_type(raop->httpd, ptr, CONNECTION_TYPE_AIRPLAY);
+@@ -372,7 +556,7 @@ conn_request(void *ptr, http_request_t *request, http_response_t **response) {
+ 	    http_response_add_header(*response, "Audio-Jack-Status", "connected; type=digital");
+     }
+ 
+-    if (!conn->have_active_remote) {
++    if (trusted && !conn->have_active_remote) {
+         const char *active_remote = http_request_get_header(request, "Active-Remote");
+         if (active_remote) {
+             conn->have_active_remote = true;
+@@ -494,7 +678,7 @@ conn_request(void *ptr, http_request_t *request, http_response_t **response) {
+             }
+         } else if (!strcmp(method, "GET")) {
+             if (!strcmp(url, "/server-info")) {
+-                raop->hls_pending = true;
++                raop->hls_pending = raop->hls_pending || trusted;
+                 handler = &http_handler_server_info;
+             } else if (!strcmp(url, "/playback-info")) {
+                 handler = &http_handler_playback_info;
+diff --git a/lib/raop_handlers.h b/lib/raop_handlers.h
+index cd59dfd..08d45fe 100644
+--- a/lib/raop_handlers.h
++++ b/lib/raop_handlers.h
+@@ -254,6 +254,10 @@ raop_handler_pairpinstart(raop_conn_t *conn,
+                           char **response_data, int *response_datalen) {
+     raop_t *raop = conn->raop;
+     logger_log(raop->logger, LOGGER_INFO, "client sent PAIR-PIN-START request");
++    if (pin_is_paused(conn)) {
++        http_response_init(response, "RTSP/1.0", 470, "Client Authentication Failure");
++        return;
++    }
+     int pin_4 = 0;
+     if (raop->pin > 9999) {
+         pin_4 = raop->pin % 10000;
+@@ -282,6 +286,9 @@ raop_handler_pairsetup_pin(raop_conn_t *conn,
+     int request_datalen = 0;
+     bool data_is_plist = false;
+     bool logger_debug = (logger_get_level(raop->logger) >= LOGGER_DEBUG);
++    if (pin_is_paused(conn)) {
++        goto authentication_failed;
++    }
+     request_data = http_request_get_data(request, &request_datalen);
+     logger_log(raop->logger, LOGGER_INFO, "client requested pair-setup-pin, datalen = %d", request_datalen);
+     if (request_datalen > 0) {
+@@ -382,6 +389,7 @@ raop_handler_pairsetup_pin(raop_conn_t *conn,
+         plist_free(req_root_node);
+         if (ret < 0) {
+             logger_log(raop->logger, LOGGER_ERR, "Client Authentication Failure (client proof not validated)");
++            pin_was_wrong(conn);
+             goto authentication_failed;
+         }
+         if (logger_debug) {
+@@ -431,6 +439,20 @@ raop_handler_pairsetup_pin(raop_conn_t *conn,
+             logger_log(raop->logger, LOGGER_DEBUG, "pair-pin-setup success\n");
+             conn->registration_pending = true;
+         }
++        if (raop->use_pin) {
++            pin_sender_t *sender = pin_sender(raop->pin_wrong, conn, false);
++            if (sender) {
++                sender->wrong_pins = 0;
++            }
++            /* register now, not at SETUP: the client can continue on another connection */
++            char *client_device_id = NULL;
++            char *client_pk = NULL;
++            get_pairing_session_client_data(conn->session, &client_device_id, &client_pk);
++            if (client_pk && raop->callbacks.register_client) {
++                raop->callbacks.register_client(raop->callbacks.cls, client_device_id, client_pk, "");
++            }
++            free(client_pk);
++        }
+         pairing_session_set_setup_status(conn->session);
+         plist_t res_root_node = plist_new_dict();
+         plist_t res_epk_node = plist_new_data((const char *) epk, 32);
+@@ -558,6 +580,9 @@ raop_handler_pairverify(raop_conn_t *conn,
+         }
+         logger_log(raop->logger, LOGGER_DEBUG, "pair-verify: signature is verified");
+         conn->pair_verified = (!raop->use_pin || conn->pin_key_ok);
++        if (raop->use_pin && conn->pair_verified) {
++            pin_remember_address(conn);
++        }
+         http_response_add_header(response, "Content-Type", "application/octet-stream");
+         break;
+     }

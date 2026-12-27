@@ -5,6 +5,7 @@
 #include <pthread.h>
 #include "raop.h"
 #include "audio_engine.h"
+#include "registered_clients.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -36,11 +37,7 @@ typedef struct {
     jmethodID on_video_session_poll;
     int h265_enabled;
     int require_pin;
-    char *registered_keys[16];
-    int registered_count;
-    /* file the registered client keys are kept in, one per line, so paired senders stay
-       paired across receiver restarts and reboots; NULL keeps them in memory only */
-    char *registered_path;
+    registered_clients_t registered;
     /* playback info snapshot pushed by kotlin, read on the native httpd thread */
     pthread_mutex_t playback_info_lock;
     double playback_position;

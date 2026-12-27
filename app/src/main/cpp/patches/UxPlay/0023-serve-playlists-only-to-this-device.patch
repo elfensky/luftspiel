@@ -1,0 +1,34 @@
+diff --git a/lib/raop.c b/lib/raop.c
+index 2aba208..aced2ad 100644
+--- a/lib/raop.c
++++ b/lib/raop.c
+@@ -130,6 +130,14 @@ struct raop_conn_s {
+ };
+ typedef struct raop_conn_s raop_conn_t;
+ 
++/* netutils_get_address() gives an IPv4 address in IPv6 form as IPv4 */
++static bool
++conn_is_from_this_device(raop_conn_t *conn) {
++    static const unsigned char loopback6[16] = { [15] = 1 };
++    return (conn->remotelen == 4 && conn->remote[0] == 127) ||
++           (conn->remotelen == 16 && !memcmp(conn->remote, loopback6, 16));
++}
++
+ #include "raop_handlers.h"
+ #include "http_handlers.h"
+ 
+@@ -286,6 +294,14 @@ conn_request(void *ptr, http_request_t *request, http_response_t **response) {
+     const char *host = http_request_get_header(request, "Host");
+     hls_request =  (host && !cseq && !client_session_id);
+ 
++    /* only the media player on this device needs the playlists */
++    if (hls_request && !conn_is_from_this_device(conn)) {
++        logger_log(raop->logger, LOGGER_INFO, "refusing a playlist request from another device");
++        *response = http_response_create();
++        http_response_init(*response, protocol, 403, "Forbidden");
++        goto finish;
++    }
++
+     if (conn->connection_type == CONNECTION_TYPE_UNKNOWN) {
+         if (cseq || ble) {
+             if (httpd_count_connection_type(raop->httpd, CONNECTION_TYPE_RAOP)) {
