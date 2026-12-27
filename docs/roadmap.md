@@ -68,7 +68,8 @@ Measured on 2026-12-27 on an emulator with Android 9, with the app behind the ho
 | Second native crash within a minute | No restart, or a restart after 30 minutes |
 
 - [x] A job looks about every 15 minutes and starts the receiver again (`RestartJob.kt`). Android chooses the moment, so it can take up to about 30 minutes. Tested on that emulator with each case, with "Stop", with "Run in background" off, and with an app update.
-- [ ] Test on a TV box, and on Android 12 or later, where Android can refuse the start.
+- [x] Tested on a Mi Box S (Android 9) with 1.5.0: after a second crash, the job brings the receiver back.
+- [x] Tested on emulators with 1.5.0: Android 12 refuses the job without "Display over other apps" and permits it with that permission. Android 17 refuses it also with the permission, because from Android 15 the app must also [show a window over other apps](https://developer.android.com/about/versions/15/behavior-changes-15). The app does not crash, and it writes one line to its log.
 
 An alarm was not selected: it can look more often, but that uses more power, and Android 12 can refuse the start from an inexact alarm in the same way. An exact alarm needs a special permission.
 
