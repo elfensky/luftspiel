@@ -61,6 +61,10 @@ def main():
             str(tmp / 'lib/byteutils.c'), str(tmp / 'lib/logger.c'),
             str(tmp / 'lib/netutils.c'), '-pthread', '-lm', '-o', str(tmp / 'raop_test'))
         run(str(tmp / 'raop_test'))
+        run('clang', '-std=gnu17', *common, *platform, '-I', str(tmp / 'lib'), '-I', str(CPP / 'third_party/libplist/include'),
+            str(native / 'mirror_stop_test.c'), *(str(tmp / 'lib' / name) for name in ('byteutils.c', 'logger.c', 'netutils.c')),
+            '-pthread', '-o', str(tmp / 'mirror_test'))
+        run(str(tmp / 'mirror_test'))
         run('clang++', '-std=c++17', *common, '-Wall', '-Wextra', '-Werror',
             '-I', str(CPP), str(native / 'timeline_test.cpp'), '-pthread',
             '-o', str(tmp / 'timeline_test'))
