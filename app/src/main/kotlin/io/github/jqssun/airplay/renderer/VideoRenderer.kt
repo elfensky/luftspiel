@@ -21,7 +21,6 @@ class VideoRenderer(ctx: Context) {
     private var currentH265 = false
     private var videoWidth = 0
     private var videoHeight = 0
-    private var firstFrameQueued = false
 
     // stats
     @Volatile var fps = 0; private set
@@ -97,6 +96,7 @@ class VideoRenderer(ctx: Context) {
     // codec per mirror session; pipeline persists across sessions
     fun startSession() = synchronized(lock) { _resetStats() }
 
+    // comes twice: before the native side waits for the end of the frame thread, and from that thread
     fun stopSession() = synchronized(lock) { stopCodec() }
 
     private fun _resetStats() {
@@ -146,7 +146,10 @@ class VideoRenderer(ctx: Context) {
 
             try {
                 if (codec == null) startCodec(isH265)
-                _feedToCodec(data, ntpTimeNs)
+                if (!_feedToCodec(data, ntpTimeNs) && _isKeyframe(data, isH265)) {
+                    startCodec(isH265)
+                    _feedToCodec(data, ntpTimeNs)
+                }
                 drainOutput()
             } catch (e: Exception) {
                 Log.w(TAG, "Codec error, resetting", e)
@@ -155,24 +158,35 @@ class VideoRenderer(ctx: Context) {
         }
     }
 
-    private fun _feedToCodec(data: ByteArray, ntpTimeNs: Long) {
-        val c = codec ?: return
-        // dropping a frame desyncs decoder until the next keyframe, but source would only send one on (re)connect
-        val retries = if (firstFrameQueued) FEED_RETRIES else FIRST_FEED_RETRIES
-        repeat(retries) {
-            val idx = c.dequeueInputBuffer(FEED_WAIT_US)
+    /**
+     * Later frames need this one, and the source sends a new keyframe only on (re)connect, so wait until the decoder
+     * accepts it. The lock is free during the wait: a stop ends the decoder, and with it the wait.
+     * Returns false after [STALL_LIMIT_MS], with the decoder stopped.
+     */
+    private fun _feedToCodec(data: ByteArray, ntpTimeNs: Long): Boolean {
+        val c = codec ?: return true
+        val start = System.nanoTime()
+        var waitedMs = 0L
+        while (true) {
+            val idx = c.dequeueInputBuffer(0)
             if (idx >= 0) {
-                val buf = c.getInputBuffer(idx) ?: return
+                val buf = c.getInputBuffer(idx) ?: return true
                 buf.clear()
                 buf.put(data)
                 c.queueInputBuffer(idx, 0, data.size, ntpTimeNs / 1000, 0)
-                firstFrameQueued = true
-                return
+                if (waitedMs >= STALL_LOG_MS) Log.i(TAG, "Decoder accepted data again after $waitedMs ms")
+                return true
             }
+            if (waitedMs >= STALL_LIMIT_MS) break
             drainOutput()
+            lock.wait(INPUT_POLL_MS)
+            if (codec !== c) return true
+            waitedMs = (System.nanoTime() - start) / 1_000_000
         }
         droppedFrames++
-        Log.w(TAG, "Decoder input queue full; dropping frame. drops=$droppedFrames")
+        Log.w(TAG, "Decoder accepted no data for $STALL_LIMIT_MS ms, starting it again")
+        stopCodec()
+        return false
     }
 
     private fun _isKeyframe(data: ByteArray, isH265: Boolean): Boolean {
@@ -203,7 +217,6 @@ class VideoRenderer(ctx: Context) {
         val mime = if (h265) DecoderSelector.HEVC else DecoderSelector.AVC
         val info = (if (h265) hevcDecoder else avcDecoder) ?: error("no decoder selected for $mime")
 
-        firstFrameQueued = false
         try {
             _startWithLadder(info, mime, s, h265)
         } catch (e: Exception) {
@@ -258,6 +271,20 @@ class VideoRenderer(ctx: Context) {
         }
         codec = c
         codecName = (if (h265) "H.265" else "H.264") + " (${c.name})"
+        Thread({ _showOutput(c) }, "MirrorOutput").start()
+    }
+
+    // an idle sender sends no packet that could bring out the last picture; the thread ends with its decoder
+    private fun _showOutput(c: MediaCodec) = synchronized(lock) {
+        while (codec === c) {
+            try {
+                drainOutput()
+            } catch (e: Exception) {
+                Log.w(TAG, "Codec error, resetting", e)
+                stopCodec()
+            }
+            lock.wait(OUTPUT_POLL_MS)
+        }
     }
 
     private fun stopCodec() {
@@ -267,10 +294,9 @@ class VideoRenderer(ctx: Context) {
         _ptsBaseUs = Long.MIN_VALUE
         _wallBaseNs = 0L
         codec?.let {
-            try {
-                it.stop()
-                it.release()
-            } catch (_: Exception) {}
+            // a decoder with an error can refuse the stop
+            try { it.stop() } catch (_: Exception) {}
+            try { it.release() } catch (_: Exception) {}
         }
         codec = null
     }
@@ -332,8 +358,9 @@ class VideoRenderer(ctx: Context) {
         private const val TAG = "VideoRenderer"
         private const val BENCH_TAG = "BENCHMARK"
         private const val SAFE_FPS = 60
-        private const val FEED_WAIT_US = 20_000L
-        private const val FEED_RETRIES = 10
-        private const val FIRST_FEED_RETRIES = 50
+        private const val OUTPUT_POLL_MS = 5L
+        private const val INPUT_POLL_MS = 2L
+        private const val STALL_LOG_MS = 200L
+        private const val STALL_LIMIT_MS = 5000L
     }
 }
