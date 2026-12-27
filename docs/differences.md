@@ -25,7 +25,6 @@ Bug fixes:
 - From [#95](https://github.com/jqssun/android-airplay-server/pull/95): a TV no longer turns the app for a tall video, and shows no rotate button (by Techdruid)
 - From [#78](https://github.com/jqssun/android-airplay-server/pull/78): the first picture on a new display uses its own position data (by kaka0030)
 - From [#78](https://github.com/jqssun/android-airplay-server/pull/78): mirroring shows a picture when the decoder has finished it (by kaka0030). Before, the last change of the screen could wait in the decoder until the next change. The part of #78 that skips old pictures is not included.
-- From [#76](https://github.com/jqssun/android-airplay-server/pull/76): mirroring waits for a slow decoder and loses no picture data (by StixHub). Before, the picture could break into blocks after 0.2 s, and stay broken until the sender connected again. A stop, a turn or a new screen ends or passes the wait at once. A decoder that accepts nothing for 5 s is replaced, with one warning in the log. The sender must then send a complete picture, which it does when the phone turns or connects again.
 - From [#123](https://github.com/jqssun/android-airplay-server/pull/123): mirroring keeps its picture when "Maximum FPS" is higher than the video decoder supports (by Aldiwildan77). The receiver then asks for 60 pictures per second and writes one line to the log. Luftspiel also does this after the device turns. The setting keeps its value.
 
 Features:
