@@ -29,9 +29,10 @@ extern "C" {
 
 #include "audio_time.h"
 #include "log_sink.h"
+#include "pcm_samples.h"
 #include "timeline_buffer.h"
 
-static constexpr int CT_ALAC = 2, CT_AAC_LC = 4, CT_AAC_ELD = 8;
+static constexpr int CT_PCM = 1, CT_ALAC = 2, CT_AAC_LC = 4, CT_AAC_ELD = 8;
 
 class LatencyReporter {
 public:
@@ -392,6 +393,24 @@ private:
     int mChannels;
 };
 
+// 16-bit PCM of older senders: only the byte order changes
+class PcmDecoder : public Decoder {
+public:
+    PcmDecoder(int channels, TimelineBuffer &timeline) : mChannels(channels), mTimeline(timeline) {}
+
+    bool decode(const uint8_t *data, size_t len, int64_t ptsNs) override {
+        if (len == 0 || len % (mChannels * sizeof(int16_t)) != 0) return false;
+        pcmFromBigEndian(data, len, mPcm);
+        mTimeline.write(mPcm.data(), mPcm.size(), ptsNs);
+        return true;
+    }
+
+private:
+    const int mChannels;
+    TimelineBuffer &mTimeline;
+    std::vector<int16_t> mPcm;
+};
+
 // ---- decoder factories ----
 // create + configure + start; nullptr on failure
 static inline AMediaCodec *startCodec(const char *mime, const char *name, AMediaFormat *fmt,
@@ -442,6 +461,7 @@ static inline std::unique_ptr<Decoder> makeDecoder(int ct, int spf, int sampleRa
                                                    TimelineBuffer &timeline, LatencyReporter &lat,
                                                    LogSink &log, bool forceSw,
                                                    bool realtimePriority, bool lowLatency) {
+    if (ct == CT_PCM) return std::make_unique<PcmDecoder>(channels, timeline);
     const auto c = codecConfig(ct, spf, sampleRate, channels);
     if (!c) {
         log.error("Unknown audio ct=%d", ct);

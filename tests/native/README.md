@@ -43,6 +43,10 @@ Coverage includes:
   - A paired sender has mirroring, sound and video over IPv4 and IPv6, also
     after a restart without a new PIN.
   - The limit of wrong PINs, and 1000 pairings with the right PIN.
+  - An AirPlay 1 sender (`ANNOUNCE`, see `docs/older-senders.md`): bad and
+    encrypted requests, the refusal with the PIN on, and with `--udp` the whole
+    way of ALAC and PCM, a lost packet, FLUSH and a long time without requests.
+    The sender is written after the source code of real ones, not recorded.
 - The list of paired senders: the 17th sender, a sender in use, and a file that
   cannot be written.
 - PCM flushing that discards old samples while retaining samples decoded after
