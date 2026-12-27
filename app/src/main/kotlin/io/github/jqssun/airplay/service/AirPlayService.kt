@@ -116,6 +116,10 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
     val sessionOpen get() = _sessionOpen.get()
     // the last sender left and the session waits for [_sessionOver]
     private val _sessionLeft = AtomicBoolean()
+    /** The app is on the screen, also as a small window. */
+    var screenShown = false
+    // a video of a session that is already open: the app opens again when the video has a picture
+    private var _openForPicture = false
     @Volatile private var _shuttingDown = false
     private val _endedSession = MutableStateFlow(0L)
     val endedSession = _endedSession.asStateFlow()
@@ -181,6 +185,7 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
     @Volatile private var _progressBaseMs = 0L
     @Volatile private var _progressBaseTime = 0L
     @Volatile private var _pausedAt = 0L
+    @Volatile private var _pausedByFlush = false
 
     fun currentPositionMs(): Long {
         if (_progressBaseTime == 0L || !_playing.value) return _positionMs.value
@@ -337,6 +342,9 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
             if (soundOnly) _showSoundOnly(metadata) else {
                 _endSoundOnly.run()
                 _updateMediaMetadata()
+                if (_openForPicture && !screenShown && shouldLaunchOnConnect()) launchMainActivity(_sessionId)
+                // the title can come later, after the user left again
+                _openForPicture = false
             }
         }
         airPlayVideoPlayer.onEnded = { _endVideoPlayback("AirPlay Video stopped (player)") }
@@ -679,6 +687,8 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
         // lingering polls after a stop must not bounce the UI back to a pending session
         _videoPollSuppressed = true
         _videoPlaybackActive.value = false
+        // a video that is over before it is ready: its sender still waits for the answer to /play
+        if (nativeHandle != 0L) NativeBridge.nativeEndPlayWait(nativeHandle)
         airPlayVideoPlayer.stop()
         // the next song comes as a new stream: keep the music screen until then
         _mainHandler.postDelayed(_endSoundOnly, VIDEO_POLL_PENDING_TIMEOUT_MS)
@@ -718,7 +728,9 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
     }
 
     override fun onVideoPlay(location: String, startPositionSeconds: Float) {
-        _openSession()
+        val opened = _openSession()
+        // before the player gets the new video: until then its events are of the last one
+        _mainHandler.post { _openForPicture = !opened }
         clearPin()
         _videoLocation.value = location
         _videoPlaySeq.value++
@@ -965,13 +977,15 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
     /**
      * The first sound, picture, video or PIN of a sender. A connection alone is not enough: other devices
      * connect for some milliseconds only to see if the receiver answers, and that must not open the app.
+     * Returns false if the session was open before.
      */
-    private fun _openSession() {
-        if (_connectionCount.value == 0 || !_sessionOpen.compareAndSet(false, true)) return
+    private fun _openSession(): Boolean {
+        if (_connectionCount.value == 0 || !_sessionOpen.compareAndSet(false, true)) return false
         // the sender comes back with the typed PIN: still the session that opened the app
         val session = if (_sessionLeft.getAndSet(false)) _sessionId else ++_sessionId
         _mainHandler.post { _takeAudioFocus() }
         if (shouldLaunchOnConnect()) launchMainActivity(session)
+        return true
     }
 
     override fun onConnectionDestroy() {
@@ -1092,6 +1106,26 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
         _setPlaying(false)
     }
 
+    // from upstream PR #96 (by lykart): a skip and a seek flush too, so only a flush without new sound is a pause
+    override fun onAudioFlush() {
+        _mainHandler.removeCallbacks(_flushPause)
+        _mainHandler.postDelayed(_flushPause, FLUSH_PAUSE_MS)
+    }
+
+    private val _flushPause = Runnable {
+        // a film and mirroring have their own state, and a pause from the TV must not end with late sound
+        if (!_audioOnly.value || _videoPlaybackActive.value || !_playing.value) return@Runnable
+        _setPlaying(false)
+        _pausedByFlush = true
+    }
+
+    override fun onAudioResume() {
+        _mainHandler.post {
+            _mainHandler.removeCallbacks(_flushPause)
+            if (_pausedByFlush) _setPlaying(true)
+        }
+    }
+
     override fun onDacpId(dacpId: String, activeRemote: String) {
         dacpController?.update(dacpId, activeRemote)
         log("DACP: $dacpId")
@@ -1181,6 +1215,8 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
     }
 
     private fun _setPlaying(playing: Boolean) {
+        _mainHandler.removeCallbacks(_flushPause)
+        _pausedByFlush = false
         if (!playing) {
             // freeze position, before the flag stops the extrapolation
             _positionMs.value = currentPositionMs()
@@ -1464,6 +1500,8 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
         private const val PIN_SHOWN_MS = 120_000L
         // measured on iPadOS: the report of a pause comes after 0.3 s, of a quick resume after 4 s
         private const val PAUSE_REPORT_MS = 2_000L
+        // a skip or a seek sends new sound within this time
+        private const val FLUSH_PAUSE_MS = 350L
         // a real cover comes well within this time of its track
         private const val COVER_WAIT_MS = 3_000L
         // measured on iPadOS: 0.14 s; longer keeps the cover of a track that was skipped at once

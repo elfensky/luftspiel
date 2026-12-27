@@ -82,7 +82,8 @@ class MainActivity : ComponentActivity() {
                     if (ended != 0L) _afterSession(svc, ended, openedForIt = false)
                 }
             }
-            if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) _refreshForeground()
+            svc.screenShown = lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
+            if (svc.screenShown) _refreshForeground()
             _autoStart()
         }
         override fun onServiceDisconnected(name: ComponentName?) {
@@ -272,6 +273,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
+        service?.screenShown = true
         _syncLocalNetwork()
         _refreshForeground()
     }
@@ -352,6 +354,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onStop() {
         super.onStop()
+        service?.screenShown = false
         _resumedSinceStop = false
         if (!isChangingConfigurations && !isInPip.value) _dismissAfterSession.value = 0L
         // Google's rule TV-NP: a film stops when the user leaves the app. Music goes on.
