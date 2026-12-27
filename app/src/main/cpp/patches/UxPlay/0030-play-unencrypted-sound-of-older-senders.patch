@@ -1,0 +1,317 @@
+diff --git a/lib/httpd.c b/lib/httpd.c
+index cdc3de8..58286df 100644
+--- a/lib/httpd.c
++++ b/lib/httpd.c
+@@ -47,6 +47,7 @@ struct http_connection_s {
+     connection_type_t type;
+     http_request_t *request;
+     int pending_remove;
++    bool may_be_silent;
+     time_t last_active;
+ };
+ typedef struct http_connection_s http_connection_t;
+@@ -104,6 +105,16 @@ httpd_set_connection_type (httpd_t *httpd, void *user_data, connection_type_t ty
+     return -1;
+ }
+   
++/* this client can play for hours without a request: only the TCP keepalive ends its connection */
++void
++httpd_connection_may_be_silent (httpd_t *httpd, void *user_data) {
++    for (int i = 0; i < httpd->max_connections; i++) {
++        if (httpd->connections[i].connected && httpd->connections[i].user_data == user_data) {
++            httpd->connections[i].may_be_silent = true;
++        }
++    }
++}
++
+ int
+ httpd_count_connection_type (httpd_t *httpd, connection_type_t type) {
+     int count = 0;
+@@ -279,6 +290,7 @@ httpd_add_connection(httpd_t *httpd, int fd, unsigned char *local, int local_len
+     httpd->connections[i].connected = 1;
+     httpd->connections[i].user_data = user_data;
+     httpd->connections[i].pending_remove = 0;
++    httpd->connections[i].may_be_silent = false;
+     httpd->connections[i].type = CONNECTION_TYPE_UNKNOWN;   //should not be necessary ...
+     httpd->connections[i].last_active = time(NULL);
+     return 0;
+@@ -451,7 +463,7 @@ httpd_thread(void *arg)
+             }
+             /* a client can be silent for long on these: on EVENT it only answers, on AIRPLAY it can wait during a pause */
+             if (connection->type != CONNECTION_TYPE_EVENT && connection->type != CONNECTION_TYPE_AIRPLAY &&
+-                now - connection->last_active > timeout_limit) {
++                !connection->may_be_silent && now - connection->last_active > timeout_limit) {
+                 logger_log(httpd->logger, LOGGER_WARNING,
+                            "httpd closing dead connection on socket %d after timeout_limit = %d seconds of inactivity",
+                             connection->socket_fd, timeout_limit);
+diff --git a/lib/httpd.h b/lib/httpd.h
+index 3c0363c..94fa851 100644
+--- a/lib/httpd.h
++++ b/lib/httpd.h
+@@ -42,6 +42,7 @@ void httpd_remove_known_connections(httpd_t *httpd);
+ void httpd_remove_connections_by_type(httpd_t *httpd, connection_type_t type);
+ 
+ int httpd_set_connection_type (httpd_t *http, void *user_data, connection_type_t type);
++void httpd_connection_may_be_silent (httpd_t *httpd, void *user_data);
+ int httpd_count_connection_type (httpd_t *http, connection_type_t type);
+ int httpd_get_connection_socket (httpd_t *httpd, void *user_data);
+ int httpd_get_connection_socket_by_type (httpd_t *httpd, connection_type_t type, int instance);
+diff --git a/lib/raop.c b/lib/raop.c
+index 07890e2..522bddd 100644
+--- a/lib/raop.c
++++ b/lib/raop.c
+@@ -639,8 +639,8 @@ conn_request(void *ptr, http_request_t *request, http_response_t **response) {
+             }
+         } else if (!strcmp(method, "OPTIONS")) {
+             handler = &raop_handler_options;
+-        //} else if (!strcmp(method, "ANNOUNCE")) {
+-        //      handler = &raop_handler_announce;
++        } else if (!strcmp(method, "ANNOUNCE")) {
++            handler = &raop_handler_announce;
+         } else if (!strcmp(method, "SETUP")) {
+             raop->hls_pending = false;
+             handler = &raop_handler_setup;
+diff --git a/lib/raop_buffer.c b/lib/raop_buffer.c
+index d8a0f9c..94ac59e 100644
+--- a/lib/raop_buffer.c
++++ b/lib/raop_buffer.c
+@@ -79,15 +79,16 @@ raop_buffer_init(logger_t *logger,
+                  const unsigned char *aeskey,
+                  const unsigned char *aesiv)
+ {
+-    assert(aeskey);
+-    assert(aesiv);
++    assert(!aeskey == !aesiv);      /* without a key the audio is not encrypted */
+     raop_buffer_t *raop_buffer = (raop_buffer_t *) calloc(1, sizeof(raop_buffer_t));
+     if (!raop_buffer) {
+         return NULL;
+     }
+     raop_buffer->logger = logger;
+     // Need to be initialized internally
+-    raop_buffer->aes_ctx = aes_cbc_init(aeskey, aesiv, AES_DECRYPT);
++    if (aeskey) {
++        raop_buffer->aes_ctx = aes_cbc_init(aeskey, aesiv, AES_DECRYPT);
++    }
+ 
+     for (int i = 0; i < RAOP_BUFFER_LENGTH; i++) {
+         raop_buffer_entry_t *entry = &raop_buffer->entries[i];
+@@ -127,6 +128,11 @@ int
+ raop_buffer_decrypt(raop_buffer_t *raop_buffer, unsigned char *data, unsigned char* output, unsigned int payload_size, unsigned int *outputlen)
+ {
+     assert(raop_buffer);
++    if (!raop_buffer->aes_ctx) {
++        memcpy(output, &data[12], payload_size);
++        *outputlen = payload_size;
++        return 1;
++    }
+     if (DECRYPTION_TEST) {
+         char *str = utils_data_to_string(data,12,12);
+         logger_log(raop_buffer->logger, LOGGER_INFO, "encrypted 12 byte header %s", str);
+diff --git a/lib/raop_handlers.h b/lib/raop_handlers.h
+index 08d45fe..d712e3e 100644
+--- a/lib/raop_handlers.h
++++ b/lib/raop_handlers.h
+@@ -759,6 +759,130 @@ raop_handler_authorize(raop_conn_t *conn, http_request_t *request,
+     return true;
+ }
+ 
++/* Senders of the first AirPlay version describe the audio in ANNOUNCE, then send SETUP with a Transport header and
++   without a plist. Only audio without encryption is supported. conn->sdp marks such a sender. */
++#define MAX_SDP_LEN 4096
++#define OLD_SENDER_SPF 352
++
++static unsigned char
++old_sender_ct(sdp_t *sdp)
++{
++    const char *rtpmap = sdp_get_rtpmap(sdp);
++    const char *fmtp = sdp_get_fmtp(sdp);
++    if (sdp_is_encrypted(sdp) || !rtpmap) {
++        return 0;
++    }
++    if (!strcmp(rtpmap, "96 L16/44100/2")) {
++        return 1;       /* PCM, big-endian */
++    }
++    if (!strcmp(rtpmap, "96 AppleLossless") && fmtp && !strcmp(fmtp, "96 352 0 16 40 10 14 2 255 0 0 44100")) {
++        return 2;       /* ALAC */
++    }
++    return 0;
++}
++
++/* 0 if the Transport header has no valid port with this key */
++static unsigned short
++transport_port(const char *transport, const char *key)
++{
++    const char *value = strstr(transport, key);
++    if (!value) {
++        return 0;
++    }
++    value += strlen(key);
++    char *end = NULL;
++    long port = strtol(value, &end, 10);
++    return (*value >= '0' && *value <= '9' && port <= 65535 && (*end == ';' || *end == '\0')) ? port : 0;
++}
++
++static void
++raop_handler_announce(raop_conn_t *conn,
++                      http_request_t *request, http_response_t *response,
++                      char **response_data, int *response_datalen)
++{
++    raop_t *raop = conn->raop;
++    int data_len = 0;
++    const char *data = http_request_get_data(request, &data_len);
++
++    /* these senders cannot prove who they are: no access if the user limits the access */
++    if (raop->use_pin || raop->callbacks.passwd || raop->callbacks.report_client_request) {
++        logger_log(raop->logger, LOGGER_INFO, "ANNOUNCE refused: access is limited");
++        http_response_init(response, "RTSP/1.0", 401, "Unauthorized");
++        return;
++    }
++    if (conn->raop_ntp && !conn->sdp) {
++        http_response_init(response, "RTSP/1.0", 455, "Method Not Valid in This State");
++        return;
++    }
++    if (!data || data_len <= 0 || data_len > MAX_SDP_LEN) {
++        http_response_init(response, "RTSP/1.0", 400, "Bad Request");
++        return;
++    }
++    sdp_t *sdp = sdp_init(data, data_len);
++    if (!sdp || !old_sender_ct(sdp)) {
++        logger_log(raop->logger, LOGGER_WARNING, "ANNOUNCE refused: unsupported or encrypted audio format");
++        sdp_destroy(sdp);
++        http_response_init(response, "RTSP/1.0", 415, "Unsupported Media Type");
++        return;
++    }
++    sdp_destroy(conn->sdp);
++    conn->sdp = sdp;
++}
++
++static void
++old_sender_setup(raop_conn_t *conn, http_request_t *request, http_response_t *response)
++{
++    raop_t *raop = conn->raop;
++    const char *transport = http_request_get_header(request, "Transport");
++    unsigned short remote_cport = 0, remote_tport = 0;
++    if (transport && !strncmp(transport, "RTP/AVP/UDP;", strlen("RTP/AVP/UDP;"))) {
++        remote_cport = transport_port(transport, ";control_port=");
++        remote_tport = transport_port(transport, ";timing_port=");
++    }
++    if (!remote_cport || !remote_tport) {
++        http_response_init(response, "RTSP/1.0", 461, "Unsupported Transport");
++        return;
++    }
++
++    raop_rtp_destroy(conn->raop_rtp);
++    conn->raop_rtp = NULL;
++    raop_ntp_destroy(conn->raop_ntp);
++
++    char remote[40] = { 0 };
++    timing_protocol_t time_protocol = TP_UNSPECIFIED;
++    unsigned short tport = raop->timing_lport, cport = raop->control_lport, dport = raop->data_lport;
++    unsigned char ct = old_sender_ct(conn->sdp);
++    unsigned int sr = AUDIO_SAMPLE_RATE;
++    utils_ipaddress_to_string(conn->remotelen, conn->remote, conn->zone_id, remote, (int) sizeof(remote));
++    conn->raop_ntp = raop_ntp_init(raop->logger, &raop->callbacks, remote, conn->remotelen, remote_tport, &time_protocol);
++    if (conn->raop_ntp) {
++        raop_ntp_start(conn->raop_ntp, &tport);
++        conn->raop_rtp = raop_rtp_init(raop->logger, &raop->callbacks, conn->raop_ntp, remote, conn->remotelen, NULL, NULL);
++    }
++    if (conn->raop_rtp) {
++        if (raop->callbacks.audio_get_format) {
++            unsigned short spf = OLD_SENDER_SPF;
++            bool using_screen = false, is_media = true;
++            uint64_t audio_format = 0;
++            raop->callbacks.audio_get_format(raop->callbacks.cls, &ct, &spf, &using_screen, &is_media, &audio_format);
++        }
++        raop_rtp_start_audio(conn->raop_rtp, &remote_cport, &cport, &dport, &ct, &sr);
++    }
++    if (!conn->raop_rtp || !raop_rtp_is_running(conn->raop_rtp)) {
++        logger_log(raop->logger, LOGGER_ERR, "SETUP: the audio of an old sender did not start");
++        http_response_init(response, "RTSP/1.0", 500, "Internal Server Error");
++        http_response_set_disconnect(response, 1);
++        return;
++    }
++    httpd_connection_may_be_silent(raop->httpd, conn);
++
++    char ports[128];
++    snprintf(ports, sizeof(ports), "RTP/AVP/UDP;unicast;mode=record;server_port=%u;control_port=%u;timing_port=%u",
++             dport, cport, tport);
++    http_response_add_header(response, "Transport", ports);
++    http_response_add_header(response, "Session", "1");
++}
++
+ #define AES_IV_SIZE 16
+ #define EKEY_SIZE 72
+ #define AES_KEY_SIZE 16
+@@ -786,6 +910,10 @@ raop_handler_setup(raop_conn_t *conn,
+         http_response_init(response, "RTSP/1.0", 401, "Unauthorized");
+         return;
+     }
++    if (conn->sdp) {
++        old_sender_setup(conn, request, response);
++        return;
++    }
+ 
+     dacp_id = http_request_get_header(request, "DACP-ID");
+     active_remote_header = http_request_get_header(request, "Active-Remote");
+diff --git a/lib/raop_rtp.c b/lib/raop_rtp.c
+index f6cc7ac..e19db87 100644
+--- a/lib/raop_rtp.c
++++ b/lib/raop_rtp.c
+@@ -111,6 +111,7 @@ struct raop_rtp_s {
+ 
+     /* audio compression type: ct = 2 (ALAC), ct = 8 (AAC_ELD) (ct = 4 would be AAC-MAIN) */
+     unsigned char ct;
++    bool encrypted;
+ };
+ 
+ static int
+@@ -165,6 +166,7 @@ raop_rtp_init(logger_t *logger, raop_callbacks_t *callbacks, raop_ntp_t *ntp, co
+     raop_rtp->coverart = NULL;
+ 
+     memcpy(&raop_rtp->callbacks, callbacks, sizeof(raop_callbacks_t));
++    raop_rtp->encrypted = (aeskey != NULL);
+     raop_rtp->buffer = raop_buffer_init(logger, aeskey, aesiv);
+     if (!raop_rtp->buffer) {
+         free(raop_rtp);
+@@ -619,7 +621,7 @@ raop_rtp_thread_udp(void *arg)
+             /* Enqueue silent placeholders too: they carry valid sequence numbers.
+              * The dequeue loop discards them without calling the decoder. */
+ 	    
+-            if (raop_rtp->ct == 2 && packetlen == 44)  continue;   /* ignore the ALAC packets with format information only. */
++            if (raop_rtp->encrypted && raop_rtp->ct == 2 && packetlen == 44)  continue;   /* ignore the ALAC packets with format information only. */
+ 
+             raop_buffer_enqueue(raop_rtp->buffer, packet, packetlen, 1);
+ 
+diff --git a/lib/sdp.c b/lib/sdp.c
+index 388d4b7..d1a3353 100644
+--- a/lib/sdp.c
++++ b/lib/sdp.c
+@@ -156,6 +156,15 @@ sdp_destroy(sdp_t *sdp)
+ 	}
+ }
+ 
++/* also true for a key that cannot be decoded */
++int
++sdp_is_encrypted(sdp_t *sdp)
++{
++	assert(sdp);
++
++	return sdp->rsaaeskey || sdp->fpaeskey || sdp->aesiv;
++}
++
+ const char *
+ sdp_get_version(sdp_t *sdp)
+ {
+diff --git a/lib/sdp.h b/lib/sdp.h
+index 9de5fd0..c13ba16 100644
+--- a/lib/sdp.h
++++ b/lib/sdp.h
+@@ -33,6 +33,8 @@ int sdp_get_rsaaeskey(sdp_t *sdp, unsigned char *rsaaeskey, size_t len);
+ int sdp_get_fpaeskey(sdp_t *sdp, unsigned char *fpaeskey, size_t len);
+ int sdp_get_aesiv(sdp_t *sdp, unsigned char *aesiv, size_t len);
+ 
++int sdp_is_encrypted(sdp_t *sdp);
++
+ void sdp_destroy(sdp_t *sdp);
+ 
+ #endif

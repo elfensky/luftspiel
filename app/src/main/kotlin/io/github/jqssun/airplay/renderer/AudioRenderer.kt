@@ -90,7 +90,7 @@ class AudioRenderer {
     @Synchronized
     fun setFormat(ct: Int, spf: Int) {
         codecLabel = when (ct) {
-            CT_ALAC -> "ALAC"; CT_AAC_LC -> "AAC-LC"; CT_AAC_ELD -> "AAC-ELD"; else -> "?"
+            CT_PCM -> "PCM"; CT_ALAC -> "ALAC"; CT_AAC_LC -> "AAC-LC"; CT_AAC_ELD -> "AAC-ELD"; else -> "?"
         }
         if (serverHandle != 0L) NativeBridge.nativeServerAudioFormat(serverHandle, ct, spf)
     }
@@ -98,6 +98,7 @@ class AudioRenderer {
     companion object {
         // must be >= native sizeof(AudioDebugData) (38 B)
         private const val DEBUG_BUF_BYTES = 64
+        const val CT_PCM = 1
         const val CT_ALAC = 2
         const val CT_AAC_LC = 4
         const val CT_AAC_ELD = 8

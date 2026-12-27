@@ -105,11 +105,13 @@ Features:
 - The receiver always remembers a new sender. Before, sender 17 and all later ones had to type the PIN again and again.
 - The number of wrong PINs has a limit. After 5 wrong PINs, the receiver refuses new PIN entries from that sender for 1 minute, then 2, 4 and so on, to at most 1 hour. After 25 wrong PINs from all senders in 10 minutes, it refuses all new PIN entries until these 10 minutes end. Each time, a new PIN comes on the screen. A sender that paired before does not need a PIN, so the limit does not stop it. A restart of the receiver ends the wait.
 - The app follows the newest UxPlay code, not its releases. Dependabot proposes the newest commit each week, and the tests run on it. The patches in `app/src/main/cpp/patches/UxPlay` are only for what UxPlay does not have.
+- Music from PipeWire, Music Assistant and other AirPlay 1 senders: the receiver accepts their sound without encryption, as ALAC or PCM. **Not tested with a real sender yet** ([older-senders.md](older-senders.md)).
 
 ## Known limits
 
 - The PIN stops a connection by accident. It is not strong protection against an attacker on the same network.
 - With the PIN on, a video app must prove its pairing on each connection, as Apple devices do, or use the same network address as the paired connection. A sender that does neither gets no AirPlay video. No such sender is known.
+- With the PIN on, AirPlay 1 senders such as PipeWire and Music Assistant get no access, because AirPlay 1 has no such PIN. With the PIN off, they work only without encryption.
 - The receiver remembers at most 16 senders that paired with the PIN. A new sender then replaces the one that was not used for the longest time. To forget them, clear the app's data in the Android settings.
 - Plex usually converts its music and then sends no title and no cover, so the music view shows "Unknown".
 - The Immich app on an iPhone does not send its videos over AirPlay: it stays on the loading symbol and sends no request to the receiver. Use Google Cast in Immich.

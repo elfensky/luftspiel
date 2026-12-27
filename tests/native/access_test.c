@@ -1,6 +1,8 @@
 /* Which sender may do what: the real request code of UxPlay, with senders at any address and without sockets.
    run_tests.py turns the client half of UxPlay's srp.c on for this test. */
 #include <arpa/inet.h>
+#include <sys/socket.h>
+#include <unistd.h>
 #include <time.h>
 
 static time_t now_s = 1000;
@@ -22,11 +24,23 @@ static int fake_clock(clockid_t id, struct timespec *ts) {
 static raop_t *raop;
 
 /* what the app sees */
-static struct { int plays, stops, resets, pins, dacp; char pin[8]; } seen;
+static struct { int plays, stops, resets, pins, dacp, formats, ct, spf; char pin[8]; } seen;
+static struct { volatile int packets; int ct, len; unsigned char data[2048]; } heard;
 static char known[64][64];
 static int known_count;
 
-static void on_audio(void *c, raop_ntp_t *n, audio_decode_struct *d) {}
+static void on_audio(void *c, raop_ntp_t *n, audio_decode_struct *d) {
+    heard.ct = d->ct;
+    heard.len = d->data_len;
+    if (heard.len <= (int) sizeof(heard.data)) memcpy(heard.data, d->data, heard.len);
+    __sync_synchronize();
+    heard.packets++;
+}
+static void on_format(void *c, unsigned char *ct, unsigned short *spf, bool *screen, bool *media, uint64_t *format) {
+    seen.formats++;
+    seen.ct = *ct;
+    seen.spf = *spf;
+}
 static void on_video(void *c, raop_ntp_t *n, video_decode_struct *d) {}
 static void on_reset(void *c, reset_type_t t) { seen.resets++; }
 static void on_play(void *c, const char *location, const float position) { seen.plays++; }
@@ -58,6 +72,7 @@ static void start(bool pin, bool nohold) {
         .audio_set_client_volume = on_volume, .export_dacp = on_dacp, .on_video_play = on_play, .on_video_stop = on_stop,
         .on_video_scrub = on_number, .on_video_rate = on_number, .on_video_wait_ready = on_wait,
         .on_video_acquire_playback_info = on_info, .conn_feedback = on_wait, .audio_flush = on_wait,
+        .audio_get_format = on_format,
     };
     /* as android_callbacks_fill does */
     if (pin) { cb.register_client = on_register; cb.check_register = is_known; }
@@ -114,7 +129,7 @@ static conn_p from(const char *ip) {
 
 static void leave(conn_p c) { httpd_remove_connection(raop->httpd, c, 0); }
 
-static char body[65536];
+static char body[65536], head[4096];     /* of the last answer */
 static int body_len;
 
 /* sends one request and returns the status, 0 without an answer */
@@ -131,12 +146,15 @@ static int ask(conn_p c, const char *line, const char *headers, const void *data
     http_request_destroy(request);
     int status = 0;
     body_len = 0;
+    head[0] = 0;
     if (response) {
         int size;
         const char *answer = http_response_get_data(response, &size);
         const char *end = memmem(answer, size, "\r\n\r\n", 4);
         CHECK(end);
         status = atoi(strchr(answer, ' '));
+        CHECK(end + 2 - answer < (int) sizeof(head));
+        snprintf(head, sizeof(head), "%.*s", (int) (end + 2 - answer), answer);
         body_len = size - (int) (end + 4 - answer);
         CHECK(body_len < (int) sizeof(body));
         memcpy(body, end + 4, body_len);
@@ -325,7 +343,7 @@ static const char *const control_requests[] = {
     "SETUP rtsp://192.0.2.1/1 RTSP/1.0", "RECORD rtsp://192.0.2.1/1 RTSP/1.0", "FLUSH rtsp://192.0.2.1/1 RTSP/1.0",
     "TEARDOWN rtsp://192.0.2.1/1 RTSP/1.0", "SET_PARAMETER rtsp://192.0.2.1/1 RTSP/1.0",
     "GET_PARAMETER rtsp://192.0.2.1/1 RTSP/1.0", "POST /feedback RTSP/1.0", "POST /audioMode RTSP/1.0",
-    "POST /fp-setup RTSP/1.0", "POST /other RTSP/1.0",
+    "POST /fp-setup RTSP/1.0", "POST /other RTSP/1.0", "ANNOUNCE rtsp://192.0.2.1/1 RTSP/1.0",
 };
 #define COUNT(list) (int) (sizeof(list) / sizeof(list[0]))
 #define REMOTE "Active-Remote: 1\r\nDACP-ID: 2\r\n"
@@ -392,7 +410,7 @@ static void paired_sender(void) {
         conn_p c = control("192.0.2.10", &phone);
         CHECK(seen.pins == (restart ? 0 : 1));
         for (int i = 0; i < COUNT(control_requests); i++)
-            if (strncmp(control_requests[i], "TEARDOWN", 8)) CHECK(ask(c, control_requests[i], CSEQ, NULL, 0) != 401);
+            if (strncmp(control_requests[i], "TEARDOWN", 8) && strncmp(control_requests[i], "ANNOUNCE", 8)) CHECK(ask(c, control_requests[i], CSEQ, NULL, 0) != 401);
 
         /* video connections as an iPhone makes them: each proves the key, here all over IPv6 */
         conn_p events = from("fe80::10"), video = from("fe80::10");
@@ -621,6 +639,238 @@ static void without_pin(void) {
     PASS("with the PIN off, every sender has access and no limit applies");
 }
 
+/* ---- senders of the first AirPlay version, as PipeWire and libraop write their requests ---- */
+
+#define SDP(format) "v=0\r\no=iTunes 3413821438 0 IN IP4 127.0.0.1\r\ns=iTunes\r\nc=IN IP4 127.0.0.1\r\nt=0 0\r\n" \
+                    "m=audio 0 RTP/AVP 96\r\n" format
+#define ALAC_FORMAT "a=rtpmap:96 AppleLossless\r\na=fmtp:96 352 0 16 40 10 14 2 255 0 0 44100\r\n"
+#define PCM_FORMAT "a=rtpmap:96 L16/44100/2\r\n"
+#define PORTS "Transport: RTP/AVP/UDP;unicast;interleaved=0-1;mode=record;control_port=6001;timing_port=6002\r\n"
+
+static int announce(conn_p c, const char *sdp, int len) {
+    return ask(c, "ANNOUNCE rtsp://127.0.0.1/3413821438 RTSP/1.0", CSEQ "Content-Type: application/sdp\r\n", sdp, len);
+}
+static int old_setup(conn_p c, const char *transport) {
+    char headers[512];
+    snprintf(headers, sizeof(headers), CSEQ "%s", transport);
+    return ask(c, "SETUP rtsp://127.0.0.1/3413821438 RTSP/1.0", headers, NULL, 0);
+}
+static int port_of(const char *key) {
+    const char *line = strstr(head, "\r\nTransport: RTP/AVP/UDP;unicast;"), *value = line ? strstr(line, key) : NULL;
+    return value ? atoi(value + strlen(key)) : 0;
+}
+/* no sound code was reached: no format for the app, no session with sockets */
+static bool silent(conn_p c) {
+    raop_conn_t *conn = c->user_data;
+    return !seen.formats && !conn->raop_rtp && !conn->raop_ntp;
+}
+
+static void old_sender_bad_requests(void) {
+    static const char *const formats[] = {
+        "", "a=rtpmap:96 AppleLossless\r\n", "a=fmtp:96 352 0 16 40 10 14 2 255 0 0 44100\r\n",
+        "a=rtpmap:96 mpeg4-generic/44100/2\r\n", "a=rtpmap:96 L16/48000/2\r\n", "a=rtpmap:96 L24/44100/2\r\n",
+        "a=rtpmap:96 L16/44100/6\r\n", "a=rtpmap:96 L16/44100/2x\r\n",
+        "a=rtpmap:96 AppleLossless\r\na=fmtp:96 352 0 24 40 10 14 2 255 0 0 44100\r\n",
+        "a=rtpmap:96 AppleLossless\r\na=fmtp:96 0 0 16 40 10 14 2 255 0 0 44100\r\n",
+        "a=rtpmap:96 AppleLossless\r\na=fmtp:96 4294967295 0 16 40 10 14 2 255 0 0 44100\r\n",
+        "a=rtpmap:96 AppleLossless\r\na=fmtp:96 352 0 16 40 10 14 8 255 0 0 44100\r\n",
+        /* with encryption, also with a key that cannot be read */
+        ALAC_FORMAT "a=rsaaeskey:AAAAAAAAAAAAAAAAAAAAAA\r\na=aesiv:AAAAAAAAAAAAAAAAAAAAAA\r\n",
+        PCM_FORMAT "a=fpaeskey:!\r\n", PCM_FORMAT "a=aesiv:\r\n",
+    };
+    static const char *const transports[] = {
+        "", "Transport: \r\n", "Transport: RTP/AVP/UDP;unicast;mode=record\r\n",
+        "Transport: RTP/AVP/TCP;unicast;interleaved=0-1;mode=record;control_port=6001;timing_port=6002\r\n",
+        "Transport: RTP/AVP/UDP;control_port=6001\r\n", "Transport: RTP/AVP/UDP;timing_port=6002\r\n",
+        "Transport: RTP/AVP/UDP;control_port=0;timing_port=6002\r\n",
+        "Transport: RTP/AVP/UDP;control_port=6001;timing_port=65536\r\n",
+        "Transport: RTP/AVP/UDP;control_port=-1;timing_port=6002\r\n",
+        "Transport: RTP/AVP/UDP;control_port=6001;timing_port=99999999999999999999999\r\n",
+        "Transport: RTP/AVP/UDP;control_port= 6001;timing_port=6002\r\n",
+        "Transport: RTP/AVP/UDP;control_port=6001x;timing_port=6002\r\n",
+        "Transport: RTP/AVP/UDP;control_port=;timing_port=\r\n",
+    };
+    start(false, true);
+    conn_p c = from("127.0.0.1");
+    for (int i = 0; i < COUNT(formats); i++) {
+        char sdp[1024];
+        snprintf(sdp, sizeof(sdp), SDP("%s"), formats[i]);
+        CHECK(announce(c, sdp, strlen(sdp)) == 415 && silent(c));
+    }
+    static char big[5000];
+    snprintf(big, sizeof(big), SDP(ALAC_FORMAT));
+    int len = strlen(big);
+    memset(big + len, '\n', sizeof(big) - len);
+    CHECK(announce(c, NULL, 0) == 400 && announce(c, big, sizeof(big)) == 400);
+    for (int i = 1; i < len; i++) CHECK(announce(c, big, i) == 415);                /* cut at each place */
+    for (int i = 0; i < len; i++) { char part = big[i]; big[i] = 0; announce(c, big, len); big[i] = part; }
+    CHECK(silent(c));
+
+    CHECK(announce(c, big, len) == 200);
+    for (int i = 0; i < COUNT(transports); i++) CHECK(old_setup(c, transports[i]) == 461 && silent(c));
+    CHECK(ask(c, "FLUSH rtsp://127.0.0.1/1 RTSP/1.0", CSEQ "RTP-Info: seq=1;rtptime=2\r\n", NULL, 0) == 200);
+    CHECK(ask(c, "TEARDOWN rtsp://127.0.0.1/1 RTSP/1.0", CSEQ, NULL, 0) == 200);
+    stop();
+    PASS("an old sender with an unknown format, with encryption or with a bad port gets a refusal");
+}
+
+static void old_sender_and_pin(void) {
+    known_count = 0;
+    sender_t phone = new_sender("11:11:11:11:11:11");
+    start(true, true);
+    const char *sdp[] = { SDP(ALAC_FORMAT), SDP(PCM_FORMAT) };
+    for (int i = 0; i < 2; i++) {
+        conn_p c = from("127.0.0.1");
+        CHECK(announce(c, sdp[i], strlen(sdp[i])) == 401 && old_setup(c, PORTS) == 401);
+        CHECK(ask(c, "RECORD rtsp://127.0.0.1/1 RTSP/1.0", CSEQ, NULL, 0) == 401);
+        CHECK(silent(c) && c->type == CONNECTION_TYPE_UNKNOWN);
+        leave(c);
+    }
+    /* a paired phone does not open the old way: not for its address and not on its own connection */
+    conn_p c = control("127.0.0.1", &phone), other = from("127.0.0.1");
+    CHECK(announce(other, sdp[0], strlen(sdp[0])) == 401 && old_setup(other, PORTS) == 401 && silent(other));
+    CHECK(announce(c, sdp[0], strlen(sdp[0])) == 401);
+    CHECK(old_setup(c, PORTS) == 200 && !port_of(";server_port=") && silent(c));
+    CHECK(c->connected && seen.resets == 0);
+    stop();
+    PASS("with the PIN on, the old way without a PIN is closed before any sound code");
+}
+
+static int udp(int *port) {
+    struct sockaddr_in a = { .sin_family = AF_INET, .sin_addr.s_addr = htonl(INADDR_LOOPBACK) };
+    socklen_t len = sizeof(a);
+    struct timeval wait = { .tv_sec = 2 };
+    int fd = socket(AF_INET, SOCK_DGRAM, 0);
+    CHECK(fd >= 0 && !bind(fd, (struct sockaddr *) &a, len) && !getsockname(fd, (struct sockaddr *) &a, &len));
+    setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &wait, sizeof(wait));
+    *port = ntohs(a.sin_port);
+    return fd;
+}
+static void send_to(int fd, int port, const void *data, int len) {
+    struct sockaddr_in a = { .sin_family = AF_INET, .sin_addr.s_addr = htonl(INADDR_LOOPBACK), .sin_port = htons(port) };
+    CHECK(sendto(fd, data, len, 0, (struct sockaddr *) &a, sizeof(a)) == len);
+}
+static void send_sound(int fd, int port, int seq, const unsigned char *sound, int len) {
+    unsigned char packet[2048] = { 0x80, 0x60, seq >> 8, seq, 0, 0, seq * 352 >> 8, seq * 352 };
+    memcpy(packet + 12, sound, len);
+    send_to(fd, port, packet, 12 + len);
+}
+static bool hears(int packets) {
+    for (int i = 0; i < 200 && heard.packets < packets; i++) usleep(10000);
+    return heard.packets == packets;
+}
+
+/* the whole way over UDP. The sound is not encrypted: it must arrive byte for byte */
+static void old_sender_plays(const char *format, int ct, int len) {
+    char sdp[1024], headers[256];
+    unsigned char sound[1500], sync[20] = { 0x90, 0xd4, 0, 7, 0, 0, 0, 0, 0, 0, 0, 1 }, clock[32];
+    int control_port, timing_port;
+    int control = udp(&control_port), timing = udp(&timing_port);
+    for (int i = 0; i < len; i++) sound[i] = i * 7 + 1;
+    memset(&heard, 0, sizeof(heard));
+    start(false, true);
+    conn_p c = from("127.0.0.1");
+    CHECK(ask(c, "OPTIONS * RTSP/1.0", CSEQ "Apple-Challenge: AAAAAAAAAAAAAAAAAAAAAA\r\n", NULL, 0) == 200);
+    snprintf(sdp, sizeof(sdp), SDP("%s"), format);
+    snprintf(headers, sizeof(headers), "Transport: RTP/AVP/UDP;unicast;interleaved=0-1;mode=record;control_port=%d;timing_port=%d\r\n",
+             control_port, timing_port);
+    for (int again = 0; again < 2; again++) {       /* the second time without a TEARDOWN, after a refused ANNOUNCE */
+        if (again) CHECK(announce(c, sdp, 20) == 415);
+        CHECK(announce(c, sdp, strlen(sdp)) == 200 && old_setup(c, headers) == 200);
+        CHECK(strstr(head, "\r\nSession: 1\r\n") && !strstr(head, "plist"));
+        CHECK(seen.formats == again + 1 && seen.ct == ct && seen.spf == 352);
+        CHECK(((raop_conn_t *) c->user_data)->raop_rtp_mirror == NULL);
+        int data = port_of(";server_port="), to_control = port_of(";control_port="), to_timing = port_of(";timing_port=");
+        CHECK(data && to_control && to_timing);
+        CHECK(ask(c, "RECORD rtsp://127.0.0.1/1 RTSP/1.0", CSEQ "Range: npt=0-\r\nRTP-Info: seq=1;rtptime=352\r\n", NULL, 0) == 200);
+        CHECK(strstr(head, "\r\nAudio-Latency: "));
+        CHECK(ask(c, "SET_PARAMETER rtsp://127.0.0.1/1 RTSP/1.0", CSEQ "Content-Type: text/parameters\r\n", "volume: -15.0\r\n", 15) == 200);
+        CHECK(recv(timing, clock, sizeof(clock), 0) == 32 && clock[1] == 0xd2);     /* the receiver asks for the time */
+
+        int first = heard.packets;
+        send_to(control, to_control, sync, 20);
+        usleep(50000);
+        send_sound(control, data, 1, sound, len);
+        CHECK(hears(first + 1) && heard.ct == ct && heard.len == len && !memcmp(heard.data, sound, len));
+        send_sound(control, data, 2, sound, 32);    /* silence in ALAC is short: 44 bytes with the header */
+        CHECK(hears(first + 2) && heard.len == 32);
+        /* packet 3 is lost: the receiver asks again at the control port of the sender */
+        send_sound(control, data, 4, sound, len);
+        unsigned char lost[16];
+        CHECK(recv(control, lost, sizeof(lost), 0) == 8 && lost[1] == 0xd5 && lost[5] == 3 && lost[7] == 1);
+        unsigned char again_3[2048] = { 0x80, 0xd6, 0, 1, 0x80, 0x60, 0, 3 };
+        memcpy(again_3 + 16, sound, len);
+        send_to(control, to_control, again_3, 16 + len);
+        CHECK(hears(first + 4));
+        while (recv(control, lost, sizeof(lost), MSG_DONTWAIT) > 0) {}
+        CHECK(ask(c, "FLUSH rtsp://127.0.0.1/1 RTSP/1.0", CSEQ "RTP-Info: seq=9;rtptime=3168\r\n", NULL, 0) == 200);
+        usleep(50000);
+        send_sound(control, data, 8, sound, len);   /* from before the FLUSH */
+        send_sound(control, data, 9, sound, len);
+        CHECK(hears(first + 5));
+    }
+    CHECK(c->may_be_silent);
+    CHECK(ask(c, "TEARDOWN rtsp://127.0.0.1/1 RTSP/1.0", CSEQ, NULL, 0) == 200);
+    CHECK(((raop_conn_t *) c->user_data)->raop_rtp == NULL);
+
+    /* the next sender, an iPhone, takes over and has the present way */
+    CHECK(announce(c, sdp, strlen(sdp)) == 200 && old_setup(c, headers) == 200);
+    conn_p next = from("192.0.2.10");
+    CHECK(info(next) == 200 && !c->connected && setup(next) == 200 && strstr(head, "plist") && !next->may_be_silent);
+    stop();
+    close(control);
+    close(timing);
+}
+
+/* the real server: PipeWire can play for hours without a request, other silent connections still end after 60 s */
+static void old_sender_is_silent(void) {
+    int port = 0, rtp, fd = socket(AF_INET, SOCK_STREAM, 0);
+    int control = udp(&rtp);
+    unsigned short server = 0;
+    char text[1024], answer[1024];
+    start(false, true);
+    CHECK(httpd_start(raop->httpd, &server) >= 0);
+    port = server;
+    struct sockaddr_in a = { .sin_family = AF_INET, .sin_addr.s_addr = htonl(INADDR_LOOPBACK), .sin_port = htons(port) };
+    CHECK(!connect(fd, (struct sockaddr *) &a, sizeof(a)));
+    struct timeval wait = { .tv_sec = 5 };
+    setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &wait, sizeof(wait));
+    for (int i = 0; i < 2; i++) {
+        int n = i ? snprintf(text, sizeof(text), "SETUP rtsp://127.0.0.1/1 RTSP/1.0\r\nCSeq: 2\r\nTransport: RTP/AVP/UDP;"
+                             "unicast;interleaved=0-1;mode=record;control_port=%d;timing_port=%d\r\n\r\n", rtp, rtp)
+                  : snprintf(text, sizeof(text), "ANNOUNCE rtsp://127.0.0.1/1 RTSP/1.0\r\nCSeq: 1\r\nContent-Type: application/sdp\r\n"
+                             "Content-Length: %d\r\n\r\n%s", (int) strlen(SDP(ALAC_FORMAT)), SDP(ALAC_FORMAT));
+        CHECK(send(fd, text, n, 0) == n);
+        CHECK((n = recv(fd, answer, sizeof(answer) - 1, 0)) > 0);
+        answer[n] = 0;
+        CHECK(!strncmp(answer, "RTSP/1.0 200 OK\r\n", 17));
+    }
+    conn_p c = &raop->httpd->connections[0];
+    CHECK(c->connected && c->may_be_silent);
+    c->last_active -= 3600;
+    sleep(3);
+    CHECK(c->connected);
+    c->may_be_silent = false;
+    for (int i = 0; i < 50 && c->connected; i++) usleep(100000);
+    CHECK(!c->connected && recv(fd, answer, sizeof(answer), 0) == 0);
+    httpd_stop(raop->httpd);
+    stop();
+    close(fd);
+    close(control);
+    PASS("an old sender that plays without requests stays connected");
+}
+
+static void old_sender_after_apple(void) {
+    start(false, true);
+    conn_p c = from("127.0.0.1");
+    raop_conn_t *conn = c->user_data;
+    conn->raop_ntp = (raop_ntp_t *) conn;           /* a running session of an Apple device */
+    CHECK(announce(c, SDP(PCM_FORMAT), strlen(SDP(PCM_FORMAT))) == 455 && !conn->sdp);
+    conn->raop_ntp = NULL;
+    stop();
+    PASS("ANNOUNCE cannot change a session of an Apple device");
+}
+
 int main(int argc, char **argv) {
     CHECK(argc == 2);
     snprintf(keyfile, sizeof(keyfile), "%s", argv[1]);
@@ -633,5 +883,14 @@ int main(int argc, char **argv) {
     pairing_without_setup();
     limit_of_tries();
     many_pairings();
+    old_sender_bad_requests();
+    old_sender_and_pin();
+    old_sender_after_apple();
+    if (getenv("AIRPLAY_TEST_UDP")) {
+        old_sender_plays(ALAC_FORMAT, 2, 1416);
+        old_sender_plays(PCM_FORMAT, 1, 1408);
+        PASS("an old sender plays ALAC and PCM without encryption: clock, volume, lost packet, FLUSH, TEARDOWN");
+        old_sender_is_silent();
+    }
     return 0;
 }

@@ -1,3 +1,4 @@
+#include "pcm_samples.h"
 #include "timeline_buffer.h"
 #include <array>
 #include <cassert>
@@ -50,4 +51,10 @@ int main() {
     tracker.reset();
     assert(tracker.target() == 0);
     std::cout << "PASS adaptive jitter history reset on new timeline\n";
+
+    const uint8_t wire[] = {0x00, 0x01, 0xff, 0xff, 0x7f, 0xff, 0x80, 0x00, 0x12};
+    std::vector<int16_t> samples;
+    pcmFromBigEndian(wire, sizeof(wire), samples);  // the odd byte at the end is not read
+    assert((samples == std::vector<int16_t>{1, -1, 32767, -32768}));
+    std::cout << "PASS big-endian PCM of an older sender\n";
 }

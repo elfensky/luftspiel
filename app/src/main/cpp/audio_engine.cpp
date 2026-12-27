@@ -185,6 +185,7 @@ private:
             case CT_ALAC:    return 0;
             case CT_AAC_LC:  return 1;
             case CT_AAC_ELD: return 2;
+            case CT_PCM:     return 3;
             default:         return -1;
         }
     }
@@ -230,7 +231,7 @@ private:
     int64_t mLatencyRefreshAtNs = 0;  // decode-thread only: next output latency measurement
 
     // wanted config per codec, keyed by ctIndex
-    static constexpr int NUM_CT = 3;
+    static constexpr int NUM_CT = 4;
     std::atomic<CodecFormat> mQueued[NUM_CT] = {};
 
     // pending config change, applied on next decode()
