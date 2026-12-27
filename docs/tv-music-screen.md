@@ -38,7 +38,7 @@ Two cases need care:
 ## Behaviour
 
 - The screen opens by itself when music starts, on a TV only. The setting "auto full screen" controls it, as for mirroring.
-- Any remote key, except the volume keys and Back, shows the controls: rewind, previous, play or pause, next, fast forward, and the times. They go away after 5 seconds while music plays, and stay during a pause.
+- Any remote key, except the volume keys and Back, shows the controls: rewind, previous, play or pause, next, fast forward, and the times. OK also pauses at the first press (Google's TV rule TV-PC), and the next OK continues. They go away after 5 seconds while music plays, and stay during a pause.
 - Back hides the controls. If they are hidden, Back opens the normal screen. It has no volume slider while "Sync sender volume" is on (default), and the slider "Sender volume" while it is off. A button there opens the music screen again.
 - The setting "Album cover side" is left (default), right or swap. With swap, cover and text change sides with each track, and every 10 minutes in a long track. Text without a cover moves too. This protects OLED screens.
 - An AirPlay video ends the music state: the song before the video does not come back after it.

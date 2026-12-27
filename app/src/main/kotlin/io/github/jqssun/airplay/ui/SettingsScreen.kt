@@ -11,6 +11,7 @@ import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -1099,8 +1100,8 @@ private fun ReportBugs() {
                 Spacer(Modifier.height(16.dp))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (tv) {
-                        ReportCode(R.drawable.qr_mail, stringResource(R.string.report_qr_mail), stringResource(R.string.report_email), openMail)
-                        ReportCode(R.drawable.qr_github, stringResource(R.string.report_qr_github), stringResource(R.string.report_github), openGithub)
+                        ReportCode(R.drawable.qr_mail, stringResource(R.string.report_qr_mail), stringResource(R.string.report_email))
+                        ReportCode(R.drawable.qr_github, stringResource(R.string.report_qr_github), stringResource(R.string.report_github))
                     } else {
                         Button(openMail, Modifier.dpadFocus(CircleShape)) { Text(stringResource(R.string.report_email)) }
                         OutlinedButton(openGithub, Modifier.dpadFocus(CircleShape)) { Text(stringResource(R.string.report_github)) }
@@ -1111,28 +1112,37 @@ private fun ReportBugs() {
     )
 }
 
-/** Google Play wants the policy in the app too. A TV often has no browser, so the address is readable. */
+/** Google Play wants the policy in the app too. */
 @Composable
 private fun Privacy() {
     val url = stringResource(R.string.privacy_url)
     val ctx = LocalContext.current
+    val tv = isTv()
     ListItem(
-        modifier = Modifier.dpadFocus(RectangleShape).clickable(role = Role.Button) { ctx.openLink(url) },
+        modifier = Modifier.dpadFocus(RectangleShape).then(
+            if (tv) Modifier.focusable() else Modifier.clickable(role = Role.Button) { ctx.openLink(url) }
+        ),
         headlineContent = { Text(stringResource(R.string.privacy_title)) },
-        supportingContent = { Text(stringResource(R.string.privacy_desc) + " " + url.removePrefix("https://")) }
+        supportingContent = {
+            Column {
+                Text(stringResource(R.string.privacy_desc) + " " + url.removePrefix("https://"))
+                if (tv) Image(painterResource(R.drawable.qr_privacy), stringResource(R.string.privacy_qr), Modifier.padding(top = 16.dp))
+            }
+        }
     )
 }
 
 @Composable
-private fun ReportCode(@DrawableRes code: Int, description: String, label: String, onClick: () -> Unit) = Column(
-    Modifier.dpadFocus().clickable(role = Role.Button, onClick = onClick).padding(8.dp),
+private fun ReportCode(@DrawableRes code: Int, description: String, label: String) = Column(
+    // the remote must reach it, or the page does not scroll
+    Modifier.dpadFocus().focusable().padding(8.dp),
     horizontalAlignment = Alignment.CenterHorizontally
 ) {
     Image(painterResource(code), contentDescription = description)
     Text(label, Modifier.padding(top = 8.dp), style = MaterialTheme.typography.titleMedium)
 }
 
-/** A phone opens the link; a TV often has no browser, so a phone scans the code. */
+/** A phone opens the link. A TV must not start a browser, so a phone scans the code. */
 @Composable
 private fun Donate() {
     // R8 then removes the texts and the pictures from the Google Play build
@@ -1142,7 +1152,7 @@ private fun Donate() {
     val open = { ctx.openLink(url) }
     val tv = isTv()
     ListItem(
-        modifier = if (tv) Modifier.dpadFocus(RectangleShape).clickable(role = Role.Button, onClick = open) else Modifier,
+        modifier = if (tv) Modifier.dpadFocus(RectangleShape).focusable() else Modifier,
         headlineContent = { Text(stringResource(R.string.donate_title)) },
         supportingContent = {
             Column {

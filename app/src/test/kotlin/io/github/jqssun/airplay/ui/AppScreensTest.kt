@@ -27,11 +27,13 @@ import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertWidthIsAtLeast
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -199,7 +201,51 @@ class AppScreensTest {
         rule.onNodeWithContentDescription("QR code for the issues page on GitHub").assertIsDisplayed()
         rule.onNodeWithContentDescription("QR code for an email to support").assertIsDisplayed()
         picture("tv-report")
+        keys("rolo")
+        rule.onNodeWithContentDescription("QR code for the issues page on GitHub").performTouchInput { click() }
+        assertNull("a TV must not open a browser", shadowOf(rule.activity).nextStartedActivity)
     }
+
+    @Test
+    fun `a TV shows a code for the privacy policy`() {
+        remote()
+        start()
+        keys("roddddd")
+        rule.onNodeWithText("Privacy").assertIsFocused()
+        keys("rddo")
+        rule.onNodeWithContentDescription("QR code for the privacy policy").assertIsDisplayed()
+        rule.onNodeWithText("github.com/elfensky/luftspiel/blob/main/docs/privacy.md", substring = true).assertIsDisplayed()
+        picture("tv-privacy")
+        rule.onNodeWithText("Privacy policy").performTouchInput { click() }
+        assertNull("a TV must not open a browser", shadowOf(rule.activity).nextStartedActivity)
+    }
+
+    // Google allows no small window with a film or music on a TV, so there is no button for it
+    private fun pipButtons(expected: Int) {
+        shadowOf(rule.activity.packageManager).setSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE, true)
+        viewModel.set(Prefs.AUTO_FULLSCREEN, false)
+        state("mirroringActive", true); state("connectionCount", 1)
+        start()
+        rule.onAllNodesWithText("Picture-in-Picture").assertCountEquals(expected)
+        rule.onNodeWithText("Fullscreen").performClick()
+        rule.onAllNodesWithContentDescription("Picture-in-Picture").assertCountEquals(expected)
+        rule.onNodeWithContentDescription("Exit fullscreen").assertExists()
+        state("mirroringActive", false); state("videoPlaybackActive", true)
+        rule.mainClock.autoAdvance = false
+        // the first frames only build the screen of the film
+        rule.mainClock.advanceTimeBy(1_000)
+        viewModel.showVideoOverlay()
+        rule.mainClock.advanceTimeBy(1_000)
+        rule.onNodeWithContentDescription("Lock controls").assertExists()
+        rule.onAllNodesWithContentDescription("Picture-in-Picture").assertCountEquals(expected)
+    }
+
+    @Test
+    fun `a TV has no button for picture-in-picture`() { remote(); pipButtons(0) }
+
+    @Test
+    @Config(qualifiers = PHONE)
+    fun `a phone has a button for picture-in-picture`() = pipButtons(1)
 
     @Test
     fun `a TV asks once and sends nothing without a yes`() {
@@ -259,8 +305,8 @@ class AppScreensTest {
         rule.onNodeWithContentDescription("QR code for the Ko-fi page").assertIsDisplayed()
         rule.onNodeWithText("ko-fi.com/elfensky").assertIsDisplayed()
         picture("tv-donate")
-        // no browser on a TV: the click must not stop the app
         keys("ro")
+        assertNull("a TV must not open a browser", shadowOf(rule.activity).nextStartedActivity)
     }
 
     @Test
@@ -551,6 +597,34 @@ class AppScreensTest {
         assertEquals(ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT, rule.activity.requestedOrientation)
         rule.onNodeWithContentDescription("Rotate screen").assertExists()
     }
+
+    /** Plays a film with hidden controls. Returns if it plays after each of three keys: OK, OK, and a long press of OK. */
+    private fun okDuringFilm(): List<Boolean> {
+        state("videoPlaybackActive", true)
+        rule.mainClock.autoAdvance = false
+        start()
+        rule.mainClock.advanceTimeBy(1_000)
+        rule.onNodeWithContentDescription("Lock controls").assertDoesNotExist()
+        return listOf(50L, 50L, 1_500L).map { ms ->
+            // the test sends repeated key events after 0.5 s, as a remote does
+            rule.onRoot().performKeyInput { keyDown(Key.DirectionCenter); advanceEventTime(ms); keyUp(Key.DirectionCenter) }
+            rule.mainClock.advanceTimeBy(1_000)
+            rule.onNodeWithContentDescription("Lock controls").assertExists()
+            viewModel.videoPlaying.value
+        }
+    }
+
+    // Google's rule TV-PC
+    @Test
+    fun `OK pauses a film on a TV at the first press, and the next OK continues`() {
+        remote()
+        assertEquals(listOf(false, true, false), okDuringFilm())
+    }
+
+    @Test
+    @Config(qualifiers = PHONE)
+    fun `the first OK of a keyboard on a phone only shows the controls`() =
+        assertEquals(listOf(true, false, true), okDuringFilm())
 
     // a dialog window made behind the TV home screen stays empty on Android 9, also when the app comes to the front
     @Test

@@ -33,8 +33,8 @@ android {
         applicationId = "ren.lav.luftspiel"
         minSdk = 23
         targetSdk = 37
-        versionCode = 10301
-        versionName = "1.3.1"
+        versionCode = 10302
+        versionName = "1.3.2"
 
         // -Pplay: the build for Google Play, without the video download and the donation link (docs/publishing.md)
         buildConfigField("boolean", "PLAY", "${providers.gradleProperty("play").isPresent}")

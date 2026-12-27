@@ -8,6 +8,7 @@ import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import androidx.core.content.ContextCompat
+import io.github.jqssun.airplay.ui.isTvDevice
 
 fun Context.hasLocalNetwork() = Build.VERSION.SDK_INT < Build.VERSION_CODES.CINNAMON_BUN ||
     ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_LOCAL_NETWORK) == PackageManager.PERMISSION_GRANTED
@@ -17,7 +18,8 @@ fun Context.appSettingsIntent() =
     Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null))
         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 
-/** Does nothing on a device without an app for the link, such as a TV without a browser. */
+/** Does nothing on a device without an app for the link, and never on a TV: Google's rule TV-WB forbids to start a browser there. */
 fun Context.openLink(url: String) {
+    if (isTvDevice()) return
     runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
 }

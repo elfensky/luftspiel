@@ -61,12 +61,15 @@ Features:
 - After a seek, the receiver reports the new position from the moment the seek arrives. Before, the first position report after the seek could still hold the old position.
 - A `/scrub` or `/rate` request without a valid number is ignored. It no longer stops the app. Before, any device on the network could stop it with one request.
 - The receiver starts again after an app update, if "Start server at boot" is on. Before, it stayed off until somebody opened the app or restarted the device.
+- On Android 17, the receiver starts after the user allows the local network. Before, the first start of a new installation showed "Error starting server", because Android starts a new app also with the signal of a boot. If Android refuses that start, the app no longer stops.
+- Picture-in-picture starts by itself only with a picture (film or mirroring), on phones and tablets. Before, music gave a black window. A TV has no picture-in-picture: [Google does not allow it there for films and music](https://developer.android.com/training/tv/get-started/multitasking#usage-types).
+- On a TV, a film pauses when the user leaves the app. Music continues.
 - The app no longer closes on devices without picture-in-picture ([#110](https://github.com/jqssun/android-airplay-server/issues/110)).
 - New setting "Use the built-in mDNS responder", off by default. Turn it on if senders stop seeing the receiver after some time, for example on Android 14 with many IPv6 addresses ([#101](https://github.com/jqssun/android-airplay-server/issues/101), patch from the reporter of the issue).
 - A video playlist whose address has no `.m3u8` plays ([#111](https://github.com/jqssun/android-airplay-server/issues/111), patch from the reporter of the issue).
 - After a pause from the TV, the app stays on "paused" ([#84](https://github.com/jqssun/android-airplay-server/issues/84)). The position also stops at the right time.
 - The TV remote controls the sender in every session. Before, it did nothing in about 1 of 16 sessions, when the sender's remote-control ID started with a zero.
-- New full-screen music view for TVs. It opens when a sender plays only sound: the album cover fills the height of the screen, with title, artist and album beside it. Any remote key shows the controls, and Back returns to the normal screen. The setting "Enter fullscreen automatically" controls it, and "Album cover side" puts the cover left, right, or on changing sides against OLED burn-in. Design: [tv-music-screen.md](tv-music-screen.md).
+- New full-screen music view for TVs. It opens when a sender plays only sound: the album cover fills the height of the screen, with title, artist and album beside it. Any remote key shows the controls, OK also pauses (from 1.3.2, for a film too), and Back returns to the normal screen. The setting "Enter fullscreen automatically" controls it, and "Album cover side" puts the cover left, right, or on changing sides against OLED burn-in. Design: [tv-music-screen.md](tv-music-screen.md).
 - The cover of an earlier album no longer stays when the next track has no cover, or a cover that cannot be read.
 - A very large cover no longer stops the app. Before, any device on the network could stop it with one picture.
 - When mirroring stops and the sender stays connected, the black full-screen picture goes away.
@@ -82,10 +85,10 @@ Features:
 - Music that a sender plays as a video stream without a picture, for example from Plex, shows the music view. Before, the TV stayed black. The buttons on the TV also work: play and pause, 10 s back and forward, and the next or previous song on the sender.
 - During a film, the media information of Android shows the title of the film if it has one, and not the last song.
 - The receiver tells the sender when a song or video has ended. Before, Plex did not start the next song.
-- The settings have a "Report a problem" group: the mail address support@drunik.be and the issues page on GitHub, as buttons on a phone and as QR codes on a TV.
+- The settings have a "Report a problem" group: the mail address support@drunik.be and the issues page on GitHub, as buttons on a phone and as QR codes on a TV. The app never opens a browser on a TV, so the privacy policy has a QR code too.
 - The settings have a "Donate" group for [Ko-fi](https://ko-fi.com/elfensky): a button on a phone or tablet, a QR code on a TV. A donation unlocks nothing: all features stay free. The Google Play version does not have this group.
 - PIN pairing: the receiver remembers a sender only after the proof of the PIN. Steps in the wrong order no longer stop the app.
-- The PIN stays on the screen while the user types it on the sender, also when the sender closes its connection for that time, as an iPad does. It goes away when sound, picture or video starts, when the user closes it, or 2 minutes after the last request. If the app opened only for the PIN, "When AirPlay stops" then applies.
+- The PIN stays on the screen while the user types it on the sender, also when the sender closes its connection for that time, as an iPad does. It goes away when sound, picture or video starts, when the user closes it, or 2 minutes after the last request. If the app opened only for the PIN, "When AirPlay stops" then applies. The device stays awake for that time.
 - The receiver handles a second event connection and malformed event messages of an AirPlay video: it refuses them and continues to work.
 - When a sender leaves the network during an AirPlay video, the receiver closes its connections after about 5 minutes. Before, they stayed open, and the next video did not start. A paused video stays while the sender is on the network.
 - With the PIN on, a sender that did not pair with the PIN cannot start mirroring or sound. AirPlay video does not check this yet ([roadmap.md](roadmap.md)).

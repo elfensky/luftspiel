@@ -2,7 +2,6 @@ package io.github.jqssun.airplay.ui
 
 import android.app.Activity
 import android.content.pm.ActivityInfo
-import android.content.pm.PackageManager
 import android.content.res.Configuration
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.setValue
@@ -133,6 +132,9 @@ fun MainScreen(
         onDispose { viewModel.mirrorFullscreen = false }
     }
 
+    val ctx = LocalContext.current
+    val pip = if (remember(ctx) { ctx.hasPip() }) onPip else null
+
     val track by viewModel.trackInfo.collectAsState()
     val videoScreen = videoPlaybackActive || videoSessionPending
     val window = LocalConfiguration.current
@@ -242,9 +244,6 @@ fun MainScreen(
         val videoTitle by viewModel.videoTitle.collectAsState()
         val videoLocation by viewModel.videoLocation.collectAsState()
         val speed by viewModel.videoSpeed.collectAsState()
-        val isPipSupported = remember {
-            context.packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)
-        }
         var showSpeedSelector by remember { mutableStateOf(false) }
         BackHandler { viewModel.stopVideoPlayback() }
 
@@ -296,6 +295,7 @@ fun MainScreen(
                     } else {
                         handlePlayerKeyEvent(
                             keyEvent = keyEvent,
+                            tv = tv,
                             controlsVisible = overlayVisible,
                             controlsLocked = controlsLocked,
                             isPlayPauseFocused = isPlayPauseFocused,
@@ -449,7 +449,6 @@ fun MainScreen(
                         positionMs = scrubPositionMs ?: positionMs,
                         durationMs = durationMs,
                         contentScale = zoomState.contentScale,
-                        isPipSupported = isPipSupported,
                         onRotateClick = if (tv) null else ({
                             activity?.let {
                                 it.requestedOrientation =
@@ -468,7 +467,7 @@ fun MainScreen(
                             viewModel.showVideoOverlay()
                             zoomState.switchToNextContentScale()
                         },
-                        onPipClick = onPip,
+                        onPipClick = pip,
                         onSeek = { seekGestureState.onSeek(it) },
                         onSeekEnd = { seekGestureState.onSeekEnd() },
                         seekBarModifier = Modifier
@@ -541,7 +540,7 @@ fun MainScreen(
                 viewModel = viewModel,
                 video = video,
                 onExitFullscreen = { fullscreen = false },
-                onPip = onPip
+                onPip = pip
             )
         }
     } else {
@@ -550,7 +549,7 @@ fun MainScreen(
             if (tab == Tab.OVERVIEW) {
                 HomeScreen(
                     viewModel, viewModel.dacpPlayer, video,
-                    onFullscreen = { fullscreen = true }, onPip = onPip, onLocalNetwork = onLocalNetwork,
+                    onFullscreen = { fullscreen = true }, onPip = pip, onLocalNetwork = onLocalNetwork,
                     onMusicFullscreen = if (musicAvailable) ({ musicFullscreen = true }) else null,
                     onSettings = { tab = Tab.SETTINGS },
                     showAudioMode = audioOnly
@@ -658,7 +657,7 @@ private fun FullscreenVideo(
     viewModel: MainViewModel,
     video: @Composable () -> Unit,
     onExitFullscreen: () -> Unit,
-    onPip: () -> Unit
+    onPip: (() -> Unit)?
 ) {
     val videoResolution by viewModel.videoResolution.collectAsState()
     val debugEnabled by viewModel.pref(Prefs.DEBUG_ENABLED).collectAsState()
@@ -693,7 +692,7 @@ private fun FullscreenVideo(
             modifier = Modifier.align(Alignment.TopEnd)
         ) {
             Row(modifier = Modifier.padding(8.dp)) {
-                IconButton(onClick = onPip, modifier = Modifier.dpadFocus().onFocusChanged { pipFocused = it.isFocused }) {
+                if (onPip != null) IconButton(onClick = onPip, modifier = Modifier.dpadFocus().onFocusChanged { pipFocused = it.isFocused }) {
                     Icon(
                         painterResource(R.drawable.ic_pip), contentDescription = stringResource(R.string.cd_pip),
                         tint = Color.White.copy(alpha = 0.7f)

@@ -410,7 +410,8 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
         if (_serverState.value == ServerState.RUNNING) return
         if (!hasLocalNetwork()) {
             log("Local network permission denied")
-            _failStart()
+            // not an error: MainActivity starts a stopped server when the user allows it
+            _failStart(ServerState.STOPPED)
             return
         }
         val effectiveName = prefs[Prefs.SERVER_NAME].ifBlank { deviceName() }
@@ -550,7 +551,7 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
         log("Advertising ${w}x${h} from next session")
     }
 
-    private fun _failStart() {
+    private fun _failStart(state: ServerState = ServerState.ERROR) {
         audioRenderer.detachEngine()
         if (nativeHandle != 0L) {
             NativeBridge.nativeDestroy(nativeHandle)
@@ -560,7 +561,7 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
         nsdManager = null
         wakeLock?.release()
         wakeLock = null
-        _serverState.value = ServerState.ERROR
+        _serverState.value = state
         if (foregroundStarted) {
             ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
             foregroundStarted = false

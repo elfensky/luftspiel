@@ -54,7 +54,7 @@ GitHub keeps a build for 90 days. After that, publish a new version. Do not use 
    |---|---|
    | Privacy policy | [privacy.md](https://github.com/elfensky/luftspiel/blob/main/docs/privacy.md), [necessary for each app](https://support.google.com/googleplay/android-developer/answer/10144311). Change it when the app uses other data. The app shows the same address in the settings, under "Privacy" |
    | Data safety | "App interactions" (purpose: analytics), and "Crash logs" and "Diagnostics" (purpose: app functionality). Each is collected, not shared, optional, and encrypted in transit. A user can ask for deletion |
-   | [Foreground services](https://support.google.com/googleplay/android-developer/answer/13392821) | One entry with a video link for each type in the manifest. Declare only a type that the code uses |
+   | [Foreground services](https://support.google.com/googleplay/android-developer/answer/13392821) | One entry with a video link for each type in the manifest: only "connected device" from version 1.3.2. Declare only a type that the code uses |
    | Content rating, target audience, ads, sign-in details | The app has no ads and no account, and is not for children |
    | Government, financial features, health | None. Google asks for these forms also when the answer is "none" |
 

@@ -291,6 +291,7 @@
     <string name="btn_save_choice">Save my choice</string>
     <string name="privacy_title">Privacy policy</string>
     <string name="privacy_desc">Luftspiel has no account and no ads. It sends nothing to its developer while the two switches here are off. The log stays on this device until you export it. Full text:</string>
+    <string name="privacy_qr">QR code for the privacy policy</string>
     <string name="privacy_url" translatable="false">https://github.com/elfensky/luftspiel/blob/main/docs/privacy.md</string>
     <string name="donate_title">Support Luftspiel</string>
     <string name="donate_desc">The app is free, and all features stay free. If you like it, you can give a small amount on Ko-fi.</string>
