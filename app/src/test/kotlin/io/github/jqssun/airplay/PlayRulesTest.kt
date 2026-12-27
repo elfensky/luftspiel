@@ -124,4 +124,15 @@ class PlayRulesTest {
         }
     }
 
+    @Test
+    fun `the service declares only the type that it uses`() {
+        // each declared type needs a form and a video in the Play Console
+        val service = app.packageManager.getServiceInfo(ComponentName(app, AirPlayService::class.java), 0)
+        assertEquals(ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE, service.foregroundServiceType)
+        val permissions = app.packageManager.getPackageInfo(app.packageName, PackageManager.GET_PERMISSIONS).requestedPermissions!!
+        assertEquals(
+            listOf("android.permission.FOREGROUND_SERVICE", "android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE"),
+            permissions.filter { it.startsWith("android.permission.FOREGROUND_SERVICE") }.sorted()
+        )
+    }
 }
