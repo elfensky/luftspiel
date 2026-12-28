@@ -229,7 +229,7 @@ class AppScreensTest {
         rule.onNodeWithText("Privacy").assertIsFocused()
         keys("rddo")
         rule.onNodeWithContentDescription("QR code for the privacy policy").assertIsDisplayed()
-        rule.onNodeWithText("github.com/elfensky/luftspiel/blob/main/docs/privacy.md", substring = true).assertIsDisplayed()
+        rule.onNodeWithText("drunik.be/privacy/luftspiel", substring = true).assertIsDisplayed()
         picture("tv-privacy")
         rule.onNodeWithText("Privacy policy").performTouchInput { click() }
         assertNull("a TV must not open a browser", shadowOf(rule.activity).nextStartedActivity)
@@ -269,6 +269,8 @@ class AppScreensTest {
         start()
         rule.onNodeWithText("Help to improve Luftspiel?").assertIsDisplayed()
         rule.onNodeWithText("Save my choice").assertIsDisplayed()
+        rule.onNodeWithContentDescription("QR code for the privacy policy").assertIsDisplayed()
+        rule.onNodeWithText("drunik.be/privacy/luftspiel", substring = true).assertIsDisplayed()
         // a remote moves between the boxes only, so text that must scroll stays out of reach
         assertEquals(0f, rule.onNode(hasScrollAction() and hasAnyAncestor(isDialog())).fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange].maxValue())
         picture("tv-telemetry", ShadowDialog.getLatestDialog().window!!.decorView)
@@ -283,6 +285,8 @@ class AppScreensTest {
         viewModel.set(Prefs.TELEMETRY_CHOICE, "")
         start()
         rule.onNodeWithText("Send crash reports").performScrollTo().performClick()
+        rule.onNodeWithText("Privacy policy:", substring = true).performScrollTo().performClick()
+        assertEquals("https://drunik.be/privacy/luftspiel#luftspiel", shadowOf(rule.activity).nextStartedActivity.dataString)
         // another device looks at the receiver for a moment
         state("connectionCount", 1); rule.waitForIdle()
         state("connectionCount", 0); rule.waitForIdle()
@@ -308,7 +312,7 @@ class AppScreensTest {
         rule.onNodeWithText("Email").performClick()
         assertEquals("mailto:support@drunik.be", shadowOf(rule.activity).nextStartedActivity.dataString)
         rule.onNodeWithText("Privacy policy").performScrollTo().performClick()
-        assertEquals("https://github.com/elfensky/luftspiel/blob/main/docs/privacy.md", shadowOf(rule.activity).nextStartedActivity.dataString)
+        assertEquals("https://drunik.be/privacy/luftspiel#luftspiel", shadowOf(rule.activity).nextStartedActivity.dataString)
     }
 
     @Test
