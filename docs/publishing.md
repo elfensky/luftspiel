@@ -26,7 +26,7 @@ GitHub keeps a build for 90 days. After that, publish a new version. Do not use 
 
 ## Usage statistics and crash reports
 
-- `Telemetry.kt` sends usage to Umami and crashes to GlitchTip, only after a yes. `docs/privacy.md` and the data safety form list the fields: change all three together.
+- `Telemetry.kt` sends usage to Umami and crashes to GlitchTip, only after a yes. Keep the Drunik privacy notice (section 21), the copy in `docs/privacy.md` for older releases and the Play Data safety form in sync with those fields.
 - **Read the numbers in Umami:** each message is a page view. The page tells what is new, and the page title is the model.
 
   | Question | Where |
@@ -52,7 +52,7 @@ GitHub keeps a build for 90 days. After that, publish a new version. Do not use 
 
    | Form | Answer |
    |---|---|
-   | Privacy policy | [privacy.md](https://github.com/elfensky/luftspiel/blob/main/docs/privacy.md), [necessary for each app](https://support.google.com/googleplay/android-developer/answer/10144311). Change it when the app uses other data. The app shows the same address in the settings, under "Privacy" |
+   | Privacy policy | [Luftspiel privacy policy](https://drunik.be/privacy/luftspiel#luftspiel), [necessary for each app](https://support.google.com/googleplay/android-developer/answer/10144311). Change it when the app uses other data. The setup dialog and Settings > Privacy link to the same section |
    | Data safety | "App interactions" (purpose: analytics), and "Crash logs" and "Diagnostics" (purpose: app functionality). Each is collected, not shared, optional, and encrypted in transit. A user can ask for deletion |
    | [Foreground services](https://support.google.com/googleplay/android-developer/answer/13392821) | One entry with a video link for each type in the manifest: only "connected device" from version 1.3.2. Declare only a type that the code uses |
    | Content rating, target audience, ads, sign-in details | The app has no ads and no account, and is not for children |

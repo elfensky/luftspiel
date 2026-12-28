@@ -33,7 +33,7 @@ import java.util.UUID
 
 /**
  * Usage statistics (Umami) and crash reports (GlitchTip). Both are off until the user turns them on.
- * docs/privacy.md lists every field that leaves the device: change it together with this file.
+ * Update section 21 of the Drunik privacy notice and docs/privacy.md when these fields change.
  */
 object Telemetry {
     private const val TAG = "Telemetry"

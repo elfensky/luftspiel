@@ -1,5 +1,6 @@
 package io.github.jqssun.airplay.ui
 
+import io.github.jqssun.airplay.openLink
 import android.app.Activity
 import android.content.pm.ActivityInfo
 import android.content.res.Configuration
@@ -10,6 +11,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
 import androidx.annotation.OptIn as AndroidxOptIn
 import androidx.annotation.StringRes
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
@@ -662,18 +664,33 @@ private fun TelemetryQuestion(
 ) {
     var usage by usageTick
     var crashes by crashTick
+    val tv = isTv()
     AlertDialog(
         onDismissRequest = onDismiss,
         // the default width can be 320dp on a TV, so small that the text must scroll, and a remote cannot do that
         properties = DialogProperties(usePlatformDefaultWidth = false),
-        modifier = Modifier.padding(24.dp),
+        modifier = Modifier.padding(24.dp).then(if (tv) Modifier.width(864.dp) else Modifier),
         title = { Text(stringResource(R.string.telemetry_title)) },
         text = {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
-                Text(stringResource(R.string.telemetry_desc), Modifier.padding(bottom = 8.dp))
-                TelemetryOption(R.string.setting_usage_stats, R.string.setting_usage_stats_desc, usage) { usage = it }
-                TelemetryOption(R.string.setting_crash_reports, R.string.setting_crash_reports_desc, crashes) { crashes = it }
-                Text(stringResource(R.string.telemetry_policy, stringResource(R.string.privacy_url).removePrefix("https://")))
+            val context = LocalContext.current
+            val url = stringResource(R.string.privacy_url)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+                    Text(stringResource(R.string.telemetry_desc), Modifier.padding(bottom = 8.dp))
+                    TelemetryOption(R.string.setting_usage_stats, R.string.setting_usage_stats_desc, usage) { usage = it }
+                    TelemetryOption(R.string.setting_crash_reports, R.string.setting_crash_reports_desc, crashes) { crashes = it }
+                    Text(
+                        stringResource(R.string.telemetry_policy, url.removePrefix("https://").substringBefore('#')),
+                        if (tv) Modifier else Modifier.clickable(role = Role.Button) { context.openLink(url) }.padding(vertical = 12.dp)
+                    )
+                }
+                if (tv) {
+                    Image(
+                        painterResource(R.drawable.qr_privacy),
+                        stringResource(R.string.privacy_qr),
+                        Modifier.padding(start = 16.dp).size(164.dp)
+                    )
+                }
             }
         },
         dismissButton = { TextButton({ onChoose(false, false) }, Modifier.dpadFocus()) { Text(stringResource(R.string.btn_no_thanks)) } },

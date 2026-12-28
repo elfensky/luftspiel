@@ -1136,7 +1136,7 @@ private fun Privacy() {
         headlineContent = { Text(stringResource(R.string.privacy_title)) },
         supportingContent = {
             Column {
-                Text(stringResource(R.string.privacy_desc) + " " + url.removePrefix("https://"))
+                Text(stringResource(R.string.privacy_desc) + " " + url.removePrefix("https://").substringBefore('#'))
                 if (tv) Image(painterResource(R.drawable.qr_privacy), stringResource(R.string.privacy_qr), Modifier.padding(top = 16.dp))
             }
         }
