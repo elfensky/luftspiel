@@ -105,6 +105,16 @@ android {
         prefab = true
     }
 
+    // Android 13 and later: a language for this app only. A new values-* folder is in the list by itself.
+    androidResources.generateLocaleConfig = true
+
+    lint {
+        // lintVitalRelease in CI stops at these: a wrong or missing placeholder, a list that is too short, a text that English
+        // does not have. A text without a translation is allowed and shows in English.
+        fatal += listOf("StringFormatCount", "StringFormatInvalid", "StringFormatMatches", "InconsistentArrays", "ExtraTranslation")
+        disable += "MissingTranslation"
+    }
+
     // TvMusicScreenTest renders a screen with the app's strings
     testOptions.unitTests.isIncludeAndroidResources = true
 }

@@ -700,7 +700,8 @@ private fun TelemetryQuestion(
 
 @Composable
 private fun TelemetryOption(@StringRes title: Int, @StringRes description: Int, checked: Boolean, onChange: (Boolean) -> Unit) = Row(
-    Modifier.fillMaxWidth().dpadFocus().toggleable(checked, role = Role.Checkbox, onValueChange = onChange).padding(vertical = 12.dp),
+    // with 12dp, the German text is one line too high for a TV
+    Modifier.fillMaxWidth().dpadFocus().toggleable(checked, role = Role.Checkbox, onValueChange = onChange).padding(vertical = 6.dp),
     verticalAlignment = Alignment.CenterVertically
 ) {
     Checkbox(checked, onCheckedChange = null, Modifier.padding(horizontal = 12.dp))

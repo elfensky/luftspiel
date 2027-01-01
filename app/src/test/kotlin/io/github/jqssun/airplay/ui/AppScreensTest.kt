@@ -34,6 +34,7 @@ import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.hasText
@@ -54,12 +55,14 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.platform.app.InstrumentationRegistry
 import io.github.jqssun.airplay.Prefs
+import io.github.jqssun.airplay.R
 import io.github.jqssun.airplay.audio.DacpPlayer
 import io.github.jqssun.airplay.audio.TrackInfo
 import io.github.jqssun.airplay.service.AirPlayService
@@ -68,6 +71,7 @@ import io.github.jqssun.airplay.ui.theme.AirPlayTheme
 import io.github.jqssun.airplay.viewmodel.MainViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -93,6 +97,7 @@ private const val PHONE = "w411dp-h891dp-port-xhdpi"
 private const val SMALL_PHONE = "w360dp-h640dp-port-xhdpi"
 // long enough for all settings
 private const val LONG_PHONE = "w411dp-h7000dp-port-mdpi"
+private const val LONG_SMALL_PHONE = "w360dp-h7000dp-port-mdpi"
 private const val PHONE_LANDSCAPE = "w891dp-h411dp-land-xhdpi"
 private const val SMALL_LANDSCAPE = "w640dp-h360dp-land-xhdpi"
 private const val TABLET = "w1024dp-h768dp-land-xhdpi"
@@ -889,4 +894,58 @@ class AppScreensTest {
         start()
         rule.onNodeWithText("Bedroom TV").assertIsDisplayed()
     }
+
+    // the pictures of a language are for its reader, the test looks for cut text
+    private fun language(tv: Boolean) {
+        val name = "language-${rule.activity.resources.configuration.locales[0].toLanguageTag()}-${if (tv) "tv" else "phone"}"
+        fun text(id: Int) = rule.activity.getString(id)
+        fun look(screen: String, view: View = rule.activity.window.decorView) {
+            rule.waitForIdle()
+            picture("$name-$screen", view)
+            rule.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult), useUnmergedTree = true).fetchSemanticsNodes().forEach { node ->
+                val result = mutableListOf<TextLayoutResult>()
+                node.config[SemanticsActions.GetTextLayoutResult].action!!(result)
+                // not hasVisualOverflow: it is also true for half a pixel
+                result.forEach { assertFalse("$name-$screen: ${it.layoutInput.text}", it.multiParagraph.didExceedMaxLines || it.didOverflowHeight || it.isLineEllipsized(it.lineCount - 1)) }
+            }
+        }
+        if (tv) remote()
+        viewModel.set(Prefs.TELEMETRY_CHOICE, "")
+        viewModel.set(Prefs.REQUIRE_PIN, true)
+        viewModel.set(Prefs.DEVELOPER_OPTIONS, true)
+        startWithoutOverlay()
+        look("telemetry", ShadowDialog.getLatestDialog().window!!.decorView)
+        // a remote cannot scroll this text
+        if (tv) assertEquals(0f, rule.onNode(hasScrollAction() and hasAnyAncestor(isDialog())).fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange].maxValue())
+        rule.onNode(hasText(text(R.string.btn_no_thanks)) and hasAnyAncestor(isDialog())).performClick()
+        look("home")
+        showPin("4071")
+        look("pin", ShadowDialog.getLatestDialog().window!!.decorView)
+        viewModel.showPin(null)
+        rule.onNodeWithText(text(R.string.tab_settings)).performClick()
+        if (tv) listOf(
+            R.string.section_server, R.string.section_connection, R.string.section_display, R.string.section_decode,
+            R.string.section_developer, R.string.section_privacy, R.string.section_report, R.string.section_donate
+        ).forEachIndexed { i, group ->
+            // the groups stand before the settings, and a choice can have the same word
+            rule.onAllNodes(hasText(text(group)) and hasClickAction())[0].performClick()
+            look("settings-${i + 1}")
+        } else look("settings")
+        if (tv) rule.onAllNodes(hasText(text(R.string.section_developer)) and hasClickAction())[0].performClick()
+        rule.onNodeWithText(text(R.string.tab_logs)).performScrollTo().performClick()
+        look("logs")
+    }
+
+    @Test @Config(qualifiers = "zh-rCN-$TV") fun `Chinese fits on a TV`() = language(tv = true)
+    @Test @Config(qualifiers = "pt-rBR-$TV") fun `Portuguese fits on a TV`() = language(tv = true)
+    @Test @Config(qualifiers = "nl-$TV") fun `Dutch fits on a TV`() = language(tv = true)
+    @Test @Config(qualifiers = "fr-$TV") fun `French fits on a TV`() = language(tv = true)
+    @Test @Config(qualifiers = "de-$TV") fun `German fits on a TV`() = language(tv = true)
+    @Test @Config(qualifiers = "ru-$TV") fun `Russian fits on a TV`() = language(tv = true)
+    @Test @Config(qualifiers = "zh-rCN-$LONG_SMALL_PHONE") fun `Chinese fits on a phone`() = language(tv = false)
+    @Test @Config(qualifiers = "pt-rBR-$LONG_SMALL_PHONE") fun `Portuguese fits on a phone`() = language(tv = false)
+    @Test @Config(qualifiers = "nl-$LONG_SMALL_PHONE") fun `Dutch fits on a phone`() = language(tv = false)
+    @Test @Config(qualifiers = "fr-$LONG_SMALL_PHONE") fun `French fits on a phone`() = language(tv = false)
+    @Test @Config(qualifiers = "de-$LONG_SMALL_PHONE") fun `German fits on a phone`() = language(tv = false)
+    @Test @Config(qualifiers = "ru-$LONG_SMALL_PHONE") fun `Russian fits on a phone`() = language(tv = false)
 }

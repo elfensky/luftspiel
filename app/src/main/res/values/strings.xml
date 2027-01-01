@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Luftspiel</string>
+    <string name="app_name" translatable="false">Luftspiel</string>
 
     <!-- Notification -->
     <string name="notification_channel">AirPlay Service</string>
@@ -67,7 +67,7 @@
     <string name="scale_best_fit">Best fit</string>
     <string name="scale_stretch">Stretch</string>
     <string name="scale_crop">Crop</string>
-    <string name="scale_hundred_percent">100%</string>
+    <string name="scale_hundred_percent" translatable="false">100%</string>
 
     <!-- Dialogs -->
     <string name="dialog_pin_title">AirPlay PIN</string>
@@ -197,9 +197,9 @@
     <string name="chip_black">Black (OLED)</string>
 
     <!-- Settings: Decode -->
-    <string name="setting_h265">H.265 (HEVC)</string>
+    <string name="setting_h265" translatable="false">H.265 (HEVC)</string>
     <string name="setting_h265_desc">A newer video format that needs less data for the same quality. Auto: only on decoders known to work, or where H.264 is too slow. On: whenever this device has a decoder. Off: always H.264. Choose Off if the picture is black or broken.</string>
-    <string name="setting_enforce_sdr">MediaFormat.KEY_COLOR_TRANSFER</string>
+    <string name="setting_enforce_sdr" translatable="false">MediaFormat.KEY_COLOR_TRANSFER</string>
     <string name="setting_enforce_sdr_desc">Tag video as limited SDR; disable to allow HDR sources to pass through</string>
     <string name="setting_sw_alac">Force software ALAC decoder</string>
     <string name="setting_sw_alac_desc">Always use software ALAC decoder instead of system decoder, may affect latency</string>
@@ -242,11 +242,11 @@
     <string name="setting_logs_desc">Look at, export or clear the log, for example for a bug report</string>
     <string name="setting_developer_options">Developer options</string>
     <string name="setting_developer_options_desc">Show options for advanced users</string>
-    <string name="setting_key_allow_frame_drop">MediaFormat.KEY_ALLOW_FRAME_DROP</string>
+    <string name="setting_key_allow_frame_drop" translatable="false">MediaFormat.KEY_ALLOW_FRAME_DROP</string>
     <string name="setting_key_allow_frame_drop_desc">Allow video decoders to drop frames internally to keep up on Android 10+</string>
-    <string name="setting_realtime_decoder_priority">MediaFormat.KEY_PRIORITY</string>
+    <string name="setting_realtime_decoder_priority" translatable="false">MediaFormat.KEY_PRIORITY</string>
     <string name="setting_realtime_decoder_priority_desc">Request real-time scheduling for audio decoder</string>
-    <string name="setting_operating_rate">MediaFormat.KEY_OPERATING_RATE</string>
+    <string name="setting_operating_rate" translatable="false">MediaFormat.KEY_OPERATING_RATE</string>
     <string name="setting_operating_rate_desc">Request maximum operating rate from decoder</string>
     <string name="chip_auto">Auto</string>
     <string name="chip_on">On</string>
@@ -284,7 +284,7 @@
     <string name="report_desc">Tell us on GitHub or by email what you did and what happened. A log helps: Developer &gt; Logs &gt; Export.</string>
     <string name="report_scan">Scan a code with your phone.</string>
     <string name="report_email">Email</string>
-    <string name="report_github">GitHub</string>
+    <string name="report_github" translatable="false">GitHub</string>
     <string name="report_qr_github">QR code for the issues page on GitHub</string>
     <string name="report_qr_mail">QR code for an email to support</string>
     <string name="report_url" translatable="false">https://github.com/elfensky/luftspiel/issues</string>
@@ -313,7 +313,7 @@
     <string name="debug_section_video">Video</string>
     <string name="debug_section_audio">Audio</string>
     <string name="debug_section_network">Network</string>
-    <string name="debug_video">%1$s %2$s</string>
+    <string name="debug_video" translatable="false">%1$s %2$s</string>
     <string name="debug_fps_bitrate">FPS: %1$d  Bitrate: %2$s</string>
     <string name="debug_frames_drops">Frames: %1$d  Drops: %2$d</string>
     <string name="debug_jitter">Jitter: %1$s</string>

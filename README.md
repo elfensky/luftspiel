@@ -47,6 +47,7 @@ The app itself rendered these pictures. The cover is a drawing and the song does
 - Optional PIN pairing: a paired sender stays paired until you forget it, or types a new PIN for each session
 - Video resolution, overscan, and frame rate control
 - Light, dark and black (OLED) themes with an accent color of your choice, and a choice of app icons
+- In English, German, French, Dutch, Brazilian Portuguese, Russian and Simplified Chinese. From Android 13, with a language choice for this app only
 - Audio latency control and support for software decoder fallback
 - Video lip sync offset for soundbars and AV receivers that delay audio (e.g. over HDMI ARC)
 - Debug overlay with real-time statistics (FPS, bitrate, codec, resolution, frame count, audio volume, etc.)

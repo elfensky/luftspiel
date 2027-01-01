@@ -3,7 +3,10 @@ package io.github.jqssun.airplay.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -39,10 +42,13 @@ fun LogsScreen(viewModel: MainViewModel, onBack: () -> Unit) {
     }
 
     Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = edge(), vertical = if (tv) 27.dp else 8.dp)) {
-        ScreenTitle(stringResource(R.string.tab_logs), onBack) {
+        val buttons: @Composable RowScope.() -> Unit = {
             Pill(stringResource(R.string.btn_export), viewModel::exportLogs, Modifier.focusRequester(firstFocus))
             Pill(stringResource(R.string.btn_clear), viewModel::clearLogs)
         }
+        // beside "Exportieren" and "Leeren", a phone has no space for "Protokoll"
+        ScreenTitle(stringResource(R.string.tab_logs), onBack) { if (tv) buttons() }
+        if (!tv) Row(Modifier.fillMaxWidth(), Arrangement.End, content = buttons)
         SelectionContainer {
             LazyColumn(
                 state = listState,
