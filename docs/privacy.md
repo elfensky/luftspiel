@@ -1,6 +1,6 @@
 # Privacy policy of Luftspiel
 
-Last change: 2026-12-23. This policy is for the Android app Luftspiel (`ren.lav.luftspiel`), from version 1.1.1. DRUNIK BV (Belgium) makes the app and is responsible for the data.
+Last change: 2026-12-27. This policy is for the Android app Luftspiel (`ren.lav.luftspiel`), from version 1.1.1. DRUNIK BV (Belgium) makes the app and is responsible for the data.
 
 **The app sends no data to its developer unless you turn it on.** It has no account and no ads. Two settings are off at the start: "Share usage" and "Send crash reports".
 
@@ -40,8 +40,9 @@ The data goes to servers of DRUNIK BV in Belgium. Like each internet connection,
 
 - **Your own network:** the app shows the name of the receiver to devices in your network, and exchanges sound, video and commands with the device that plays.
 - **Internet:** when an app on your Apple device sends a video address, Luftspiel loads the video from that address. That server then sees your IP address, as with each video player. Its own privacy policy applies.
+- **Check for updates** (after version 1.4.0, not in the version from Google Play or F-Droid): the app asks GitHub for the number of the newest version. It does this when you press "Check for updates". With "Tell me about new versions" on, it also does this at most once per day, when the start screen opens. This setting is off at the start. The question contains the name of the app and nothing about you or your device. Like each internet connection, it shows your IP address to GitHub, a company in the United States. The [privacy policy of GitHub](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement) applies. The legal basis is your consent (GDPR article 6(1)(a)). DRUNIK BV gets no data from this. The app keeps the day of the last question, the newest version and a version that you skip on the device. To stop, turn the setting off in Settings > General.
 
-Except for the two settings above, the app shares no data with other parties. You can export the log and send it to a person that you choose.
+Except for the two settings and the check for updates above, the app shares no data with other parties. You can export the log and send it to a person that you choose.
 
 ## Delete the data
 

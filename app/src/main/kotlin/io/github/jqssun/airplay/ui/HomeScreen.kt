@@ -46,11 +46,16 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.media3.common.Player
+import io.github.jqssun.airplay.BuildConfig
 import io.github.jqssun.airplay.Prefs
 import io.github.jqssun.airplay.R
+import io.github.jqssun.airplay.Updates
 import io.github.jqssun.airplay.audio.TrackInfo
 import io.github.jqssun.airplay.deviceName
+import io.github.jqssun.airplay.hasUpdateCheck
+import io.github.jqssun.airplay.openLink
 import io.github.jqssun.airplay.openOverlaySettings
 import io.github.jqssun.airplay.service.AirPlayService.ServerState
 import io.github.jqssun.airplay.ui.gestures.ServerVolumeState
@@ -144,10 +149,22 @@ internal fun HomeScreen(
     val askOverlay by viewModel.pref(Prefs.ASK_OVERLAY).collectAsState()
     // one question at a time, and none under a picture
     val overlayLine = openForSender && askOverlay && !rememberCanAutoLaunch() && !grant && !mirroring
+    val updateNotice by viewModel.pref(Prefs.UPDATE_NOTICE).collectAsState()
+    val newest by viewModel.pref(Prefs.UPDATE_VERSION).collectAsState()
+    val skipped by viewModel.pref(Prefs.UPDATE_SKIPPED).collectAsState()
+    val context = LocalContext.current
+    val updateLine = remember(context) { context.hasUpdateCheck() } && updateNotice && newest != skipped && Updates.isNewer(newest) &&
+        !overlayLine && !grant && !mirroring
+    LifecycleResumeEffect(Unit) {
+        viewModel.checkForUpdateDaily()
+        onPauseOrDispose { }
+    }
 
     val startFocus = remember { FocusRequester() }
     var startFocused by remember { mutableStateOf(false) }
     LaunchedEffect(music, overlayLine) { if (tv) startFocus.requestFocusUntilLanded(attempts = 20) { startFocused } }
+    // only when the line goes away: it can come while the user is on another button
+    LaunchedEffect(updateLine) { if (tv && !updateLine) startFocus.requestFocusUntilLanded(attempts = 20) { startFocused } }
 
     val pills: @Composable (Color) -> Unit = { container ->
         val (label, action) = when {
@@ -222,6 +239,7 @@ internal fun HomeScreen(
                         )
                     }
                     if (overlayLine) OverlayLine(onClose = { viewModel.set(Prefs.ASK_OVERLAY, false) })
+                    if (updateLine) UpdateLine(newest, onSkip = { viewModel.set(Prefs.UPDATE_SKIPPED, newest) })
                 }
             }
         }
@@ -251,6 +269,32 @@ private fun OverlayLine(onClose: () -> Unit) {
         val container = MaterialTheme.colorScheme.surfaceVariant
         Pill(stringResource(R.string.btn_open_settings), { context.openOverlaySettings(); tried = true }, Modifier.focusRequester(openFocus), container = container)
         Pill(stringResource(R.string.btn_no_thanks), onClose, container = container)
+    }
+}
+
+/** A phone opens the page. A TV must not start a browser, so it shows the address and its code. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun UpdateLine(version: String, onSkip: () -> Unit) {
+    // as in Donate: R8 then removes the texts and the code from the Google Play build
+    if (BuildConfig.PLAY) return
+    val context = LocalContext.current
+    val url = stringResource(R.string.releases_url)
+    val tv = isTv()
+    val text = stringResource(R.string.update_available, version)
+    Row(Modifier.padding(top = 24.dp), Arrangement.spacedBy(24.dp), Alignment.Bottom) {
+        Column(Modifier.weight(1f)) {
+            Text(
+                if (tv) text + ": " + url.removePrefix("https://") else text,
+                fontSize = 17.sp, lineHeight = 22.sp, modifier = Modifier.padding(bottom = 8.dp)
+            )
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                val container = MaterialTheme.colorScheme.surfaceVariant
+                if (!tv) Pill(stringResource(R.string.btn_release_page), { context.openLink(url) }, container = container)
+                Pill(stringResource(R.string.btn_skip_version), onSkip, container = container)
+            }
+        }
+        if (tv) Image(painterResource(R.drawable.qr_releases), stringResource(R.string.update_qr), Modifier.size(160.dp))
     }
 }
 

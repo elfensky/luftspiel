@@ -3,10 +3,11 @@
 | Version | Where | Differences |
 |---|---|---|
 | Full | GitHub, F-Droid | - |
-| Google Play (`-Pplay`) | Google Play | No video download, no "Donate" group |
+| Google Play (`-Pplay`) | Google Play | No video download, no "Donate" group, no check for updates |
 
 - **Video download:** Google Play [lists it as a violation](https://support.google.com/googleplay/android-developer/answer/9888072) when an app saves copyrighted content without permission.
 - **Donation link:** the [payments policy](https://support.google.com/googleplay/android-developer/answer/9858738) forbids links to other ways to pay, also in the store listing. It names exceptions for tips, but not clearly for a Ko-fi link. So the Google Play version has no link. CI fails if the link, the cup of Ko-fi or the downloader is in that build.
+- **Check for updates:** a store does this itself. F-Droid gets the same APK as GitHub, so there the app looks at its installer and hides the check. CI fails if the check is in the Google Play build.
 - One signing key signs both versions, if the key is also set in the Play Console. An installed GitHub version can then update from Google Play, and the reverse.
 
 ## Release

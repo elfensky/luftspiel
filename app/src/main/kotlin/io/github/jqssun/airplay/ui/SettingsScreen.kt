@@ -36,8 +36,10 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -47,12 +49,15 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import io.github.jqssun.airplay.BuildConfig
 import io.github.jqssun.airplay.Prefs
 import io.github.jqssun.airplay.R
+import io.github.jqssun.airplay.Updates
 import io.github.jqssun.airplay.appSettingsIntent
 import io.github.jqssun.airplay.canAutoLaunch
 import io.github.jqssun.airplay.openOverlaySettings
 import io.github.jqssun.airplay.deviceName
+import io.github.jqssun.airplay.hasUpdateCheck
 import io.github.jqssun.airplay.openLink
 import io.github.jqssun.airplay.viewmodel.MainViewModel
+import io.github.jqssun.airplay.viewmodel.UpdateCheck
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import kotlin.math.roundToInt
@@ -167,6 +172,8 @@ fun SettingsScreen(viewModel: MainViewModel, onLogs: () -> Unit, onBack: () -> U
                 off = Effect(stringResource(R.string.pause_other_off), twoPlayers(otherPauses = false)),
                 on = Effect(stringResource(R.string.pause_other_on), twoPlayers(otherPauses = true))
             )
+
+            UpdateSettings(viewModel)
         }
         group(R.string.section_connection) {
             SettingPictures(
@@ -1089,6 +1096,55 @@ private fun SettingChips(
                 ChipRow(value, options, onValueChange)
             }
         }
+    )
+}
+
+@Composable
+private fun UpdateSettings(viewModel: MainViewModel) {
+    val ctx = LocalContext.current
+    if (BuildConfig.PLAY || !remember(ctx) { ctx.hasUpdateCheck() }) return
+    val check by viewModel.updateCheck.collectAsState()
+    val newest by viewModel.pref(Prefs.UPDATE_VERSION).collectAsState()
+    val notice by viewModel.pref(Prefs.UPDATE_NOTICE).collectAsState()
+    val isNew = Updates.isNewer(newest)
+    val result = when (check) {
+        UpdateCheck.RUNNING -> R.string.update_running
+        UpdateCheck.FAILED -> R.string.update_failed
+        UpdateCheck.DONE -> if (isNew) null else R.string.update_none
+        UpdateCheck.IDLE -> null
+    }
+    ListItem(
+        modifier = Modifier.dpadFocus(RectangleShape).clickable(role = Role.Button) { viewModel.checkForUpdate() },
+        headlineContent = { Text(stringResource(R.string.setting_update_check)) },
+        supportingContent = {
+            Column {
+                Text(stringResource(R.string.setting_update_check_desc, BuildConfig.VERSION_NAME))
+                if (result != null) Text(stringResource(result), Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = MaterialTheme.colorScheme.onSurface)
+            }
+        }
+    )
+    if (isNew) {
+        val url = stringResource(R.string.releases_url)
+        val tv = isTv()
+        ListItem(
+            // the remote must reach it, or the page does not scroll to the code
+            modifier = Modifier.dpadFocus(RectangleShape).then(
+                if (tv) Modifier.focusable() else Modifier.clickable(role = Role.Button) { ctx.openLink(url) }
+            ),
+            headlineContent = { Text(stringResource(R.string.update_available, newest)) },
+            supportingContent = {
+                Column {
+                    Text(url.removePrefix("https://"))
+                    if (tv) Image(painterResource(R.drawable.qr_releases), stringResource(R.string.update_qr), Modifier.padding(top = 16.dp))
+                }
+            }
+        )
+    }
+    SettingSwitch(
+        title = stringResource(R.string.setting_update_notice),
+        description = stringResource(R.string.setting_update_notice_desc),
+        checked = notice,
+        onCheckedChange = { viewModel.set(Prefs.UPDATE_NOTICE, it) }
     )
 }
 
