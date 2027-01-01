@@ -72,6 +72,7 @@ import io.github.jqssun.airplay.ui.gestures.ZoomState
 import io.github.jqssun.airplay.viewmodel.DebugInfo
 import io.github.jqssun.airplay.ui.theme.PictureTheme
 import io.github.jqssun.airplay.ui.theme.accentField
+import io.github.jqssun.airplay.service.SenderQuestion
 import io.github.jqssun.airplay.viewmodel.MainViewModel
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -104,6 +105,13 @@ fun MainScreen(
     val videoSessionPending by viewModel.videoSessionPending.collectAsState()
     val mirroringActive by viewModel.mirroringActive.collectAsState()
     val autoFullscreen by viewModel.pref(Prefs.AUTO_FULLSCREEN).collectAsState()
+
+    val question by viewModel.question.collectAsStateWithLifecycle()
+    // here and not below: it also comes over a film, which goes on
+    if (!isInPip) question?.let {
+        val dialog = @Composable { SenderDialog(it) { allow -> viewModel.answerSender(it, allow) } }
+        if (isTv()) PictureTheme { dialog() } else dialog()
+    }
 
     // don't use movableContentOf: moving AndroidView across subcomposition boundaries makes it crash on reparent
     val video: @Composable () -> Unit = {
@@ -592,7 +600,7 @@ fun MainScreen(
     // kept here: a short connection takes the question away for a moment, but not the ticks
     val usageTick = rememberSaveable { mutableStateOf(false) }
     val crashTick = rememberSaveable { mutableStateOf(viewModel.pref(Prefs.CRASH_REPORTS).value) }
-    if (Telemetry.mustAsk(telemetryChoice) && tab == Tab.OVERVIEW && connections == 0 && pin == null) {
+    if (Telemetry.mustAsk(telemetryChoice) && tab == Tab.OVERVIEW && connections == 0 && pin == null && question == null) {
         TelemetryQuestion(
             usageTick, crashTick, viewModel::chooseTelemetry,
             // "Back" is no answer about crash reports: an earlier yes stays
@@ -652,6 +660,41 @@ private fun TvPin(pin: String, accent: String, onClose: () -> Unit) = Dialog(
             textAlign = TextAlign.Center, modifier = Modifier.padding(top = 16.dp)
         )
     }
+}
+
+/** "Refuse" has the focus: an OK that was meant for something else must not let a device in. */
+@Composable
+private fun SenderDialog(question: SenderQuestion, onAnswer: (allow: Boolean) -> Unit) {
+    val focus = remember { FocusRequester() }
+    var focused by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { focus.requestFocusUntilLanded(attempts = 20) { focused } }
+    val tv = isTv()
+    val text = MaterialTheme.typography
+    val button = if (tv) text.titleLarge else text.labelLarge
+    AlertDialog(
+        onDismissRequest = { onAnswer(false) },
+        properties = DialogProperties(dismissOnClickOutside = false, usePlatformDefaultWidth = false),
+        modifier = Modifier.padding(24.dp),
+        title = { Text(stringResource(R.string.ask_title), style = if (tv) text.headlineLarge else text.headlineSmall) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                Text(
+                    question.name.ifEmpty { stringResource(R.string.ask_no_name, question.address) },
+                    color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold,
+                    style = if (tv) text.headlineMedium else text.titleLarge
+                )
+                val hint = if (tv) text.titleLarge else text.bodyMedium
+                if (question.name.isNotEmpty()) Text(stringResource(R.string.ask_name_hint), style = hint)
+                Text(stringResource(R.string.ask_time_hint), style = hint)
+            }
+        },
+        dismissButton = {
+            TextButton({ onAnswer(false) }, Modifier.focusRequester(focus).onFocusChanged { focused = it.isFocused }.dpadFocus()) {
+                Text(stringResource(R.string.btn_refuse), style = button)
+            }
+        },
+        confirmButton = { TextButton({ onAnswer(true) }, Modifier.dpadFocus()) { Text(stringResource(R.string.btn_allow), style = button) } }
+    )
 }
 
 /** Nothing is on before the user chooses it, and "No thanks" is as easy as the other button. */

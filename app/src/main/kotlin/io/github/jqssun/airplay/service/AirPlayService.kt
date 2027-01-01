@@ -234,6 +234,10 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
             value?.invoke(_lastPin)
         }
 
+    private val _question = MutableStateFlow<SenderQuestion?>(null)
+    /** A new sender that waits for [answerSender]. */
+    val question = _question.asStateFlow()
+
     private fun log(msg: String) {
         Log.i(TAG, msg)
         logCallback?.invoke(msg)
@@ -507,6 +511,7 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
         NativeBridge.nativeSetFeature(nativeHandle, NativeBridge.FT_AUDIO, advertiseAudio)
         NativeBridge.nativeSetPlist(nativeHandle, "overscanned", if (overscanned) 1 else 0)
         NativeBridge.nativeSetPlist(nativeHandle, "pin_each_time", if (prefs[Prefs.PIN_EACH_TIME]) 1 else 0)
+        NativeBridge.nativeSetPlist(nativeHandle, "ask", if (!requirePin && prefs[Prefs.ASK_SENDER]) 1 else 0)
         if (audioLatencyMs >= 0) {
             NativeBridge.nativeSetPlist(nativeHandle, "audio_delay_micros", audioLatencyMs * 1000)
         }
@@ -685,6 +690,7 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
         _sessionOpen.set(false)
         // the next start makes a new PIN
         endPin()
+        _question.value?.let { answerSender(it.id, false) }
         _clientVol = null
         _clientVolDriveEnd()
         _applyClientVol()
@@ -1046,11 +1052,11 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
      * connect for some milliseconds only to see if the receiver answers, and that must not open the app.
      * Returns false if the session was open before.
      */
-    private fun _openSession(): Boolean {
+    private fun _openSession(plays: Boolean = true): Boolean {
         if (_connectionCount.value == 0 || !_sessionOpen.compareAndSet(false, true)) return false
         // the sender comes back with the typed PIN: still the session that opened the app
         val session = if (_sessionLeft.getAndSet(false)) _sessionId else ++_sessionId
-        _mainHandler.post { _takeAudioFocus() }
+        if (plays) _mainHandler.post { _takeAudioFocus() }
         if (shouldLaunchOnConnect()) launchMainActivity(session)
         return true
     }
@@ -1083,8 +1089,9 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
             _updateMediaNotification()
             if (_sessionOpen.getAndSet(false) && !_shuttingDown) {
                 _sessionLeft.set(true)
-                // an iPhone or iPad closes its connection while the user types the PIN: [endPin] ends that session
-                if (_lastPin == null) _sessionOver()
+                // an iPhone or iPad closes its connection while the user types the PIN: [endPin] ends that session.
+                // A sender can also leave before the user answers: [answerSender]
+                if (_lastPin == null && _question.value == null) _sessionOver()
             }
             _mainHandler.post { _releaseAudioFocus() }
         }
@@ -1110,6 +1117,27 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
     /** The user closed the PIN, or nobody typed it in time. */
     fun endPin() {
         clearPin()
+        _sessionOver()
+    }
+
+    override fun onAskSender(id: Int, name: ByteArray, address: String) {
+        _question.value = SenderQuestion(id, senderName(name), address)
+        // other players pause only after "Allow". During a session, the app can be behind another one or in a small window
+        if (!_openSession(plays = false) && shouldLaunchOnConnect()) launchMainActivity(_sessionId)
+        _updateMediaNotification()
+        _mainHandler.removeCallbacks(_noAnswer)
+        _mainHandler.postDelayed(_noAnswer, ANSWER_MS)
+    }
+
+    private val _noAnswer = Runnable { _question.value?.let { answerSender(it.id, false) } }
+
+    fun answerSender(id: Int, allow: Boolean) {
+        if (_question.value?.id != id) return
+        _mainHandler.removeCallbacks(_noAnswer)
+        _question.value = null
+        if (nativeHandle != 0L) NativeBridge.nativeAnswerSender(nativeHandle, id, allow)
+        if (allow && _sessionOpen.get()) _takeAudioFocus()
+        _updateMediaNotification()
         _sessionOver()
     }
 
@@ -1493,9 +1521,12 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
                 builder.addAction(android.R.drawable.ic_media_next, "Next", _mediaAction(ACTION_NEXT))
             }
         } else {
+            val question = _question.value
             if (_lastPin != null) {
                 builder.setContentTitle(getString(R.string.notification_pin_title))
                     .setContentText(getString(R.string.notification_pin_text, _lastPin))
+            } else if (question != null) {
+                builder.setContentTitle(getString(R.string.ask_title)).setContentText(question.name.ifEmpty { question.address })
             } else {
                 builder.setContentTitle(getString(R.string.notification_title))
                     .setContentText(getString(R.string.notification_text))
@@ -1572,6 +1603,8 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
 
         // the PIN leaves the screen this long after the last request for it
         private const val PIN_SHOWN_MS = 120_000L
+        // no answer to the question about a new sender means "Refuse"
+        private const val ANSWER_MS = 30_000L
         /** One key per line; nativeInit makes this name from its key file. */
         fun pairedSendersFile(context: Context) = context.filesDir.resolve("airplay.pem.clients")
         // measured on iPadOS: the report of a pause comes after 0.3 s, of a quick resume after 4 s

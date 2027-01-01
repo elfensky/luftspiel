@@ -16,6 +16,7 @@ import io.github.jqssun.airplay.audio.TrackInfo
 import io.github.jqssun.airplay.get
 import io.github.jqssun.airplay.observe
 import io.github.jqssun.airplay.service.AirPlayService
+import io.github.jqssun.airplay.service.SenderQuestion
 import io.github.jqssun.airplay.service.AirPlayService.ServerState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
@@ -107,6 +108,9 @@ class MainViewModel @Inject constructor(app: Application) : AndroidViewModel(app
 
     private val _pinCode = MutableStateFlow<String?>(null)
     val pinCode: StateFlow<String?> = _pinCode.asStateFlow()
+
+    private val _question = MutableStateFlow<SenderQuestion?>(null)
+    val question: StateFlow<SenderQuestion?> = _question.asStateFlow()
 
     private val _videoAspect = MutableStateFlow(16f / 9f)
     val videoAspect: StateFlow<Float> = _videoAspect.asStateFlow()
@@ -396,8 +400,14 @@ class MainViewModel @Inject constructor(app: Application) : AndroidViewModel(app
         _pinCode.value = pin
     }
 
+    fun answerSender(question: SenderQuestion, allow: Boolean) {
+        _question.value = null
+        service?.answerSender(question.id, allow)
+    }
+
     fun updateFromService() {
         service?.let {
+            _question.value = it.question.value
             _serverState.value = it.serverState.value
             _connectionCount.value = it.connectionCount.value
             _videoAspect.value = it.videoAspect.value

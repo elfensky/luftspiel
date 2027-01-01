@@ -17,6 +17,8 @@ interface RaopCallbackHandler {
     fun onConnectionDestroy()
     fun onConnectionReset(reason: Int)
     fun onDisplayPin(pin: String)
+    // a new sender waits for [NativeBridge.nativeAnswerSender]. The name is any text that it sent, empty if none
+    fun onAskSender(id: Int, name: ByteArray, address: String)
     fun onMetadata(data: ByteArray)
     fun onCoverArt(data: ByteArray)
     fun onProgress(start: Long, curr: Long, end: Long)

@@ -73,6 +73,11 @@
     <string name="dialog_pin_title">AirPlay PIN</string>
     <string name="pin_hint">Type this code on your iPhone, iPad or Mac</string>
     <string name="btn_ok">OK</string>
+    <string name="ask_title">Allow this device?</string>
+    <string name="ask_no_name">A device without a name (%1$s)</string>
+    <string name="ask_name_hint">The device itself sent this name, so it can be false.</string>
+    <string name="ask_time_hint">No answer in 30 seconds means Refuse.</string>
+    <string name="btn_refuse">Refuse</string>
 
     <!-- Logs screen -->
     <string name="btn_export">Export</string>
@@ -111,6 +116,8 @@
     <string name="setting_pin_each_time_desc">For a shared screen. The PIN works once. A sender that connects again within 1 minute does not need a new PIN.</string>
     <string name="setting_forget_senders">Forget paired senders (%1$d)</string>
     <string name="setting_forget_senders_desc">Each sender must then type the PIN again. If a sender plays now, it stops.</string>
+    <string name="setting_ask_sender">Ask on this screen</string>
+    <string name="setting_ask_sender_desc">A question with the name of the new sender: Allow or Refuse. A sender that connects again within 1 minute makes no new question.</string>
     <string name="setting_allow_new_conn">Allow new connections</string>
     <string name="setting_allow_new_conn_desc">Drop current sender when a new one connects</string>
 
@@ -223,6 +230,8 @@
     <string name="pin_on">The sender must type the code on this screen</string>
     <string name="pin_each_time_off">A sender types the PIN one time, and this receiver remembers the sender</string>
     <string name="pin_each_time_on">A sender types a new PIN for each session</string>
+    <string name="ask_sender_off">A new sender plays at once</string>
+    <string name="ask_sender_on">A new sender waits until you press Allow</string>
     <string name="new_conn_off">The first sender stays, the new one is refused</string>
     <string name="new_conn_on">The new sender takes over</string>
     <string name="launch_off">The screen stays as it is</string>

@@ -64,6 +64,7 @@ import io.github.jqssun.airplay.audio.DacpPlayer
 import io.github.jqssun.airplay.audio.TrackInfo
 import io.github.jqssun.airplay.service.AirPlayService
 import io.github.jqssun.airplay.service.AirPlayService.ServerState
+import io.github.jqssun.airplay.service.SenderQuestion
 import io.github.jqssun.airplay.ui.theme.AirPlayTheme
 import io.github.jqssun.airplay.viewmodel.MainViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -800,6 +801,124 @@ class AppScreensTest {
 
     @Test @Config(qualifiers = PHONE) fun `PIN on a phone in the light theme`() = pinPicture("phone-pin-light", tv = false, dark = false)
     @Test @Config(qualifiers = PHONE) fun `PIN on a phone in the black theme`() = pinPicture("phone-pin-black", tv = false, black = true)
+
+    private fun ask(name: String = "Anna’s iPhone") {
+        state("question", SenderQuestion(1, name, "192.168.1.20"))
+        rule.waitForIdle()
+    }
+
+    private fun questionKey(key: Key) {
+        rule.onNode(isRoot() and hasAnyDescendant(hasText("Allow this device?"))).performKeyInput { pressKey(key) }
+        rule.waitForIdle()
+    }
+
+    @Test
+    fun `the remote reaches both buttons of the question, and Refuse is first`() {
+        remote()
+        start()
+        ask()
+        rule.onNodeWithText("Refuse").assertIsFocused()
+        questionKey(Key.DirectionRight)
+        rule.onNodeWithText("Allow").assertIsFocused()
+        picture("tv-ask-allow", ShadowDialog.getLatestDialog().window!!.decorView)
+        questionKey(Key.DirectionLeft)
+        rule.onNodeWithText("Refuse").assertIsFocused()
+        questionKey(Key.DirectionCenter)
+        rule.onNodeWithText("Allow this device?").assertDoesNotExist()
+        assertEquals(ServerState.RUNNING, viewModel.serverState.value)
+        rule.onNodeWithText("Stop").assertIsFocused()
+    }
+
+    @Test
+    fun `Back closes the question`() {
+        remote()
+        start()
+        ask()
+        rule.runOnUiThread { (ShadowDialog.getLatestDialog() as ComponentDialog).onBackPressedDispatcher.onBackPressed() }
+        rule.waitForIdle()
+        assertNull(viewModel.question.value)
+        rule.onNodeWithText("Allow this device?").assertDoesNotExist()
+    }
+
+    @Test
+    fun `a question comes over a film, and the film goes on`() {
+        remote()
+        state("connectionCount", 1); state("videoPlaybackActive", true)
+        start()
+        ask()
+        rule.onNodeWithText("Refuse").assertIsFocused()
+        assertTrue(viewModel.videoPlaybackActive.value)
+        assertTrue(viewModel.videoPlaying.value)
+    }
+
+    @Test
+    fun `a question comes over the full screen of a mirror, which stays`() {
+        remote()
+        start()
+        state("connectionCount", 1); state("mirroringActive", true)
+        rule.waitForIdle()
+        assertTrue(viewModel.mirrorFullscreen)
+        ask()
+        rule.onNodeWithText("Refuse").assertIsFocused()
+        assertTrue(viewModel.mirrorFullscreen)
+    }
+
+    @Test
+    fun `a question that comes in the background opens only when the app is in front`() {
+        start()
+        rule.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
+        ask()
+        assertNull(ShadowDialog.getLatestDialog())
+        rule.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
+        rule.onNodeWithText("Anna’s iPhone").assertIsDisplayed()
+    }
+
+    private fun askPicture(name: String, tv: Boolean, dark: Boolean = true, black: Boolean = false, sender: String = "Anna’s iPhone") {
+        if (tv) remote()
+        start(dark, black)
+        ask(sender)
+        rule.onNodeWithText("Refuse").assertIsDisplayed().assertIsFocused()
+        rule.onNodeWithText("Allow").assertIsDisplayed()
+        rule.onNodeWithText("No answer in 30 seconds means Refuse.").assertIsDisplayed()
+        rule.onAllNodesWithText("can be false", substring = true).assertCountEquals(if (sender.isEmpty()) 0 else 1)
+        picture(name, ShadowDialog.getLatestDialog().window!!.decorView)
+    }
+
+    @Test fun `question on a TV`() = askPicture("tv-ask-dark", tv = true)
+    @Test fun `question on a TV in the light theme`() = askPicture("tv-ask-light", tv = true, dark = false)
+    @Test fun `question on a TV in the black theme`() = askPicture("tv-ask-black", tv = true, black = true)
+    @Test fun `question on a TV about a device without a name`() = askPicture("tv-ask-no-name", tv = true, sender = "")
+    @Test @Config(sdk = [28]) fun `question on a TV with a large font and the longest name`() {
+        RuntimeEnvironment.setFontScale(1.5f)
+        askPicture("tv-ask-large-font", tv = true, sender = "W".repeat(39) + "…")
+    }
+    @Test @Config(qualifiers = PHONE) fun `question on a phone`() = askPicture("phone-ask-dark", tv = false)
+    @Test @Config(qualifiers = PHONE) fun `question on a phone in the light theme`() = askPicture("phone-ask-light", tv = false, dark = false)
+    @Test @Config(qualifiers = PHONE) fun `question on a phone in the black theme`() = askPicture("phone-ask-black", tv = false, black = true)
+    @Test @Config(qualifiers = SMALL_LANDSCAPE) fun `question on a small phone in landscape`() =
+        askPicture("phone-ask-landscape", tv = false, sender = "W".repeat(39) + "…")
+
+    private fun askSetting(name: String) {
+        start()
+        rule.onNodeWithText("Settings").performClick()
+        rule.onNodeWithText("Ask on this screen").performScrollTo().performClick()
+        assertEquals(true, viewModel.pref(Prefs.ASK_SENDER).value)
+        picture(name)
+        // the PIN is the stronger rule and replaces the question
+        rule.onNodeWithText("Require PIN (Beta)").performScrollTo().performClick()
+        rule.onAllNodesWithText("Ask on this screen").assertCountEquals(0)
+    }
+
+    @Test @Config(qualifiers = PHONE) fun `setting for the question on a phone`() = askSetting("phone-ask-setting")
+
+    @Test
+    fun `setting for the question on a TV`() {
+        remote()
+        start()
+        keys("rodrddo")
+        assertEquals(true, viewModel.pref(Prefs.ASK_SENDER).value)
+        picture("tv-ask-setting")
+    }
 
     private val overlayLine = "Display over other apps"
     private val overlayCommand = "SYSTEM_ALERT_WINDOW allow"

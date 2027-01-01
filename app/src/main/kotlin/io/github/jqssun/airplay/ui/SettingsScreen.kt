@@ -85,6 +85,7 @@ fun SettingsScreen(viewModel: MainViewModel, onLogs: () -> Unit, onBack: () -> U
     val appIconMinimal by viewModel.pref(Prefs.APP_ICON_MINIMAL).collectAsState()
     val requirePin by viewModel.pref(Prefs.REQUIRE_PIN).collectAsState()
     val pinEachTime by viewModel.pref(Prefs.PIN_EACH_TIME).collectAsState()
+    val askSender by viewModel.pref(Prefs.ASK_SENDER).collectAsState()
     val allowNewConn by viewModel.pref(Prefs.ALLOW_NEW_CONN).collectAsState()
     val usbOnly by viewModel.pref(Prefs.USB_ONLY).collectAsState()
     val ownMdns by viewModel.pref(Prefs.OWN_MDNS).collectAsState()
@@ -221,6 +222,15 @@ fun SettingsScreen(viewModel: MainViewModel, onLogs: () -> Unit, onBack: () -> U
                     headlineContent = { Text(stringResource(R.string.setting_forget_senders, senders)) },
                     supportingContent = { Text(stringResource(R.string.setting_forget_senders_desc)) },
                     trailingContent = { Icon(Icons.Default.Delete, contentDescription = null) }
+                )
+            } else {
+                SettingSwitch(
+                    title = stringResource(R.string.setting_ask_sender),
+                    description = stringResource(R.string.setting_ask_sender_desc),
+                    checked = askSender,
+                    onCheckedChange = { viewModel.set(Prefs.ASK_SENDER, it) },
+                    off = Effect(stringResource(R.string.ask_sender_off)),
+                    on = Effect(stringResource(R.string.ask_sender_on))
                 )
             }
 
